@@ -3328,3 +3328,33 @@ ENOENT、或存储没开都返回这组默认值。文件仍是只读，拼错�
   （`docs/images/readme-hero.png`）和 twitter:card。
 - **不变**：SPEC、PAD、存储、手机上的一切。
 - **代码**：`runtime/index.html`、`lopda.css`、`core.js` 和 `sw.js`（1.20.2）。
+
+
+## 109. 终端：脚本、`saves set --create` 和应用自带的作弊码（1.21.0）
+
+2026-12-13。主人在测夜市：想把所有奖品都摆出来看一遍，不想一路玩到底。他要两条路：一条「黑客」的，
+在终端里写个循环、给存档新建 key；一条普通玩家也能用的作弊码，游戏测试员多半也走这条。不要特殊 URL 参数。
+
+- **脚本是一个定死的小子集，不是 bash**：变量（`x=1`，`$x`、`${x}`、`$?`、`$#`、`$@`、`$1`…`$9`）、
+  `for … in … do … done`、`if / elif / else / fi`、`||`、`test` 和 `[ ]`、`true` / `false`、`source` 和 `.`。
+  没有 glob、`$( )`、算术、`~`；子集外的写法一律是语法错误，不猜。单引号和反斜杠里的 `$` 不展开，双引号里
+  展开不拆词。提示行仍然只有一行；脚本文件（`/tmp` 里一行行 `echo >>` 出来的，或者一篇笔记
+  `source /notes/<id>.md`）可以换行、用 `#` 注释、行尾 `\` 续行。一行命令连同它的循环和读入的脚本，最多跑
+  10000 次循环、嵌套 8 层、脚本 64 KiB，超了就停，STOP 仍然随时能停。文法冻结在
+  `docs/design/terminal-progress.md` 第 13 节。
+- **`saves set --create`**：给存档写一个还不存在的路径；路径上缺的对象会建出来，数组只能长到下一个下标；
+  `__proto__` 这类键仍然拒绝。只改工作副本，真正写入仍然只有 `saves commit --yes` 一次。不加 `--create`
+  的 `set` 仍然拒绝不存在的路径。
+- **作弊码由应用在 manifest 里声明**（SPEC.md 2.1）：每条一个 id、中英说明，可选一个参数（整数范围或几个选项），
+  和一串对存档的操作（`set`、`merge`、`add`、`union`）。它是数据，不是代码：运行时读存档、在副本上做完所有
+  操作、全部成功才带着读到的 `updated` 写回；应用正在运行、存档被改过、或者还没有存档（先打开玩一次）都拒绝。
+  `cheat` 列出有作弊码的应用，`cheat <app>` 用玩家的语言列出它的作弊码，`cheat <app> <名字> [值]` 先只显示
+  会改什么和一句警告，加 `--yes` 才写。和 `saves commit` 一样要 `--yes`：多打几个字，换来不会手滑改坏存档。
+  规则只写一份（`runtime/cheats.js`），商店、终端和 `tools/check-app.mjs` 都用它，所以检查器放行的商店一定收。
+- **不变**：PAD、应用看不到作弊码，也不会知道用过；旧运行时忽略 `cheats` 字段；终端仍然只在开发者模式下显示。
+  夜市自己的作弊码由夜市的 PR 加，这次不动应用。
+- **代码**：`runtime/cheats.js`（新）、`terminal/term-lexer.js`、`term-parser.js`、`term-exec.js`、`term-engine.js`、
+  `term-commands-shell.js`（新）、`term-commands-cheat.js`（新）、`term-commands-saves.js`、`term-providers.js`、
+  `apps/terminal.js`、`apps/store.js`、`strings.js`、`index.html`、`sw.js`、`core.js`（1.21.0）、
+  `tools/check-app.mjs`、`tools/build-index.mjs`、`SPEC.md`；测试 `tests/terminal-scripting.test.mjs`、
+  `tests/cheats.test.mjs` 和 lexer / parser / check-app 的新用例。

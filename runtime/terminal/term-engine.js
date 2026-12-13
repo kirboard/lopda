@@ -12,7 +12,8 @@
  * run is lex -> parse -> exec. An empty or all-whitespace line runs nothing and succeeds. A lexer
  * or parser error is reported through term.err.syntax (a term.syntax.<key> translation when one
  * exists, else the internal message) and returns 2; it never throws at the UI. Exit codes of the
- * language itself are 0/1/2/126/127/130.
+ * language itself are 0/1/2/126/127/130. M9: the line is lexed with parts, so `$` expansion,
+ * assignments, `||`, for and if work at the prompt (terminal-progress.md 13).
  * Copyright (c) 2026 Haowei Wu. MIT License, see LICENSE.
  */
 (function(){
@@ -67,7 +68,7 @@ function create(opts){
 
     var lexer=window.LopdaTermLexer;
     if(!lexer) throw new Error("the terminal lexer is not loaded");
-    var lexed=lexer.lex(text);
+    var lexed=lexer.lex(text, {parts:true});
     if(!lexed || !lexed.ok) return syntax(io, lexed && lexed.error);
 
     var parser=window.LopdaTermParser;

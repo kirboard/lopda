@@ -4,9 +4,20 @@
 import { readFileSync, existsSync, statSync, readdirSync } from "node:fs";
 import { join, basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { runInNewContext } from "node:vm";
 import { sha, fontBlock, fillSrc, released, FONT_BLOCK, LIB_BLOCK, LIB3D_BLOCK, LIBT_BLOCK, LIBL_BLOCK, LIBC_BLOCK, SRC_BLOCK } from "./lo-game-lib.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
+/* the runtime's own cheat rules (runtime/cheats.js), so the checker and the store never disagree */
+let cheatRules = null;
+function cheatsApi() {
+  if (!cheatRules) {
+    const sandbox = { window: {} };
+    runInNewContext(readFileSync(join(ROOT, "runtime", "cheats.js"), "utf8"), sandbox);
+    cheatRules = sandbox.window.LopdaCheats;
+  }
+  return cheatRules;
+}
 /* known releases of the framework libraries: sdk/<name>.versions.json plus the current sdk copy */
 const LO_GAME = released("lo-game");
 const LO_3D = released("lo-3d");
@@ -149,6 +160,14 @@ export function checkApp(dir) {
   if (m.buttons !== undefined) {
     if (m.spec !== "lopda/1") errors.push('buttons needs spec "lopda/1"');
     else if (typeof m.buttons !== "boolean") errors.push("buttons must be true or false");
+  }
+  /* optional cheats for players and testers (SPEC.md 2.1): data the Terminal applies to the save */
+  if (m.cheats !== undefined) {
+    if (m.spec !== "lopda/1") errors.push('cheats need spec "lopda/1"');
+    else {
+      const r = cheatsApi().validate(m.cheats);
+      if (!r.ok) for (const e of r.errors) errors.push(e);
+    }
   }
 
   const size = statSync(hPath).size;

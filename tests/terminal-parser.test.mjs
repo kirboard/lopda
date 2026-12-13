@@ -203,7 +203,7 @@ test("syntax errors carry a localization key besides code, message and position"
     [[w("a"), o(">"), w("f"), o("|"), w("b")], "redirectpipe"],
     [[w("a"), o(">>"), w("f"), o("|"), w("b")], "redirectpipe"],
     /* the only way a token that is neither a separator nor part of a call reaches the
-       "expected ; or &&" path: a malformed op. It still pins that message's key. */
+       "expected ;, && or ||" path: a malformed op. It still pins that message's key. */
     [[w("a"), { type: "op", value: "&", at: 2 }], "separator"],
   ];
   for (const [tokens, key] of cases) {
@@ -215,4 +215,42 @@ test("syntax errors carry a localization key besides code, message and position"
     assert.ok(r.error.message.length > 0, JSON.stringify(tokens));
     assert.equal(typeof r.error.at, "number", JSON.stringify(tokens));
   }
+});
+
+/* M9 (terminal-progress.md 13.1): keywords and assignments exist only over word parts */
+const Lx = runScript("runtime/terminal/term-lexer.js", {}).LopdaTermLexer;
+const parseLine = (line, script) => plain(P.parse(Lx.lex(line, { parts: true, script: !!script }).tokens));
+
+test("for, if and assignments parse over word parts", () => {
+  let r = parseLine("x=1; for i in a b; do echo $i; done || if true; then echo y; elif false; then echo z; else echo n; fi");
+  assert.equal(r.ok, true, JSON.stringify(r.error));
+  const types = r.ast.items.map((i) => i.type);
+  assert.deepEqual(types, ["pipeline", "for", "if"]);
+  assert.deepEqual(r.ast.items[0].calls[0].assigns.map((a) => [a.name, a.value]), [["x", "1"]]);
+  assert.equal(r.ast.items[1].name, "i");
+  assert.equal(r.ast.items[2].sep, "||");
+  assert.equal(r.ast.items[2].clauses.length, 2);
+  r = parseLine("echo done if 'for'");
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.ast.items[0].calls[0].argv, ["echo", "done", "if", "for"]);
+});
+
+test("scripting syntax errors carry their keys", () => {
+  const cases = [
+    ["x=1 echo", "assigncmd"], ["for i in a; do echo; done | cat", "compound"],
+    ["for 1 in a; do echo; done", "forname"], ["for i a; do echo; done", "forin"],
+    ["for i in a; echo; done", "fordo"], ["for i in a; do echo", "fordone"],
+    ["if true; echo", "ifthen"], ["if true; echo; fi", "keyword"], ["if true; then echo", "iffi"], ["then echo", "keyword"], ["for i in 1; do echo; done x=5", "aftercompound"], ["if true; then echo; fi echo", "aftercompound"],
+  ];
+  for (const [line, key] of cases) {
+    const r = parseLine(line);
+    assert.equal(r.ok, false, line);
+    assert.equal(r.error.key, key, line);
+  }
+});
+
+test("a file may span lines", () => {
+  const r = parseLine("for i in a b\ndo\n  echo $i\ndone\n", true);
+  assert.equal(r.ok, true, JSON.stringify(r.error));
+  assert.equal(r.ast.items[0].type, "for");
 });

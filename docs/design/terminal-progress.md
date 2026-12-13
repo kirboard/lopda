@@ -1,7 +1,7 @@
 # Lo-PDA Terminal — project ledger
 
 Spec: `docs/design/terminal.md`.
-Status: **M0-M5 MERGED (1.16.0). M8 polish = IMPLEMENTED AND REVIEWED (Tab completion, help polish, localized syntax errors; PR pending owner, 1.20.0). Hidden from the home screen unless Settings -> About -> developer mode is on (owner 2026-12-06, decisions.md §106). No new writes; persisted history stays out unless the owner asks (D10). Python is out of the 1.0 roadmap.**
+Status: **M0-M5 MERGED (1.16.0). M8 polish = IMPLEMENTED AND REVIEWED (Tab completion, help polish, localized syntax errors; PR pending owner, 1.20.0). Hidden from the home screen unless Settings -> About -> developer mode is on (owner 2026-12-06, decisions.md §106). No new writes; persisted history stays out unless the owner asks (D10). Python is out of the 1.0 roadmap. M9 scripting, `saves set --create` and app cheats = IMPLEMENTED (1.21.0, section 13, decisions.md §109; PR pending owner).**
 M1 is the first implementation module; M2 and later stay blocked until M1 is independently
 reviewed and approved. The two M5 write-gate blockers from the audit are already fixed in §4.4.
 
@@ -1469,3 +1469,118 @@ Verdict: **APPROVED; no blockers.**
 | 5 | minor | Double-Tab during an async path lookup restarts the query. | Accepted; only very fast repeats, no corruption. |
 | 6 | minor | Some Tab/help/syntax paths lacked explicit e2e assertions. | **Added:** descent, empty/whitespace, trailing-space path, quoted/`-`, `../`, English fallback. |
 | 7 | process | Ledger still said IN PROGRESS; decisions section missing. | Closed in this evidence and `docs/decisions.md` §106. |
+
+## 13. M9 — Scripting, `saves set --create` and app cheats
+
+Branch `claude/project-thread-hu9azt`, from main `1c4bf48` (runtime 1.20.2). Version: **1.21.0**.
+Owner, 2026-12-13: testing a game should not mean playing it to the end. The terminal gets a "hacker
+way" (a small script language, and save paths that may be created) and an easy way (cheats an app
+declares itself). Both end in the same native write, `LP.appSaves.write`, over a save that exists.
+Not full bash: the subset below is all of it, and anything outside it is a syntax error, never a
+guess.
+
+### 13.1 Language subset (frozen)
+
+```text
+script    := list
+list      := sep* and_or (sep+ and_or)* sep*      sep := ";" | NEWLINE (NEWLINE only in a file)
+and_or    := command (("&&" | "||") command)*
+command   := pipeline | for | if
+pipeline  := call ("|" call)*
+call      := ASSIGN+                                 (only assignments: set shell variables)
+           | WORD (WORD | (">" | ">>") WORD)*
+for       := "for" NAME "in" WORD* sep+ "do" list "done"
+if        := "if" list "then" list ("elif" list "then" list)* ("else" list)? "fi"
+```
+
+- `NAME` is `[A-Za-z_][A-Za-z0-9_]*`. `ASSIGN` is an unquoted `NAME=` followed by any word text
+  (`x=1`, `msg="a b"`, `x=`). A call that mixes assignments and a command (`x=1 echo`) is a
+  syntax error (`assigncmd`); a later `a=b` argument is an ordinary word.
+- Reserved words (`for in do done if then elif else fi`) are reserved only unquoted and only where
+  a command starts (`in` right after the `for` name); `echo done` prints `done`, `'if'` is a word.
+- `||` runs the next command only when the last code is not 0. `&&`/`||` bind left to right with
+  `;` resetting, as before. A `for`/`if` cannot be piped or redirected (`compound`); the calls
+  inside it can.
+- Expansion happens when a call runs, never in the parser: `$NAME`, `${NAME}`, `$?` (the last
+  code), `$#`, `$@`, `$1`…`$9`. Unset is empty. Single quotes and a backslash keep `$` literal;
+  double quotes expand without splitting; an unquoted expansion is split on spaces/tabs/newlines,
+  and an unquoted expansion that is empty leaves no word. `$@` gives one word per argument unquoted; inside double quotes it is the arguments joined by spaces, one word. A `$`
+  that starts none of these stays a `$` (`json get $.x`, `grep a$`). No globbing, no `$(...)`, no
+  arithmetic, no `~`.
+- Variables live in `session.env` (the `env` command lists them); they last until the terminal
+  is entered again, like the rest of the session. `$?` is `session.status`, updated after every
+  command, including across lines.
+- A redirect target must expand to exactly one word (`term.err.redirectword`, 1).
+- `#` starts a comment only in a file read by `source`, at the start of a word. A file may continue
+  a line with a trailing `\`, and quotes may span lines there. The prompt itself stays one line.
+
+### 13.2 New commands
+
+| Command | Behaviour |
+|---|---|
+| `source <file> [args...]`, `. <file>` | Read a VFS text file (`/tmp`, `/notes/<id>.md`, ...) and run it in this shell: variables it sets stay; `$1`… are its args. Code: its last command's. Max 64 KiB of text, nesting depth 8 (`term.err.depth`, 1). |
+| `test <expr>`, `[ <expr> ]` | `-z s`, `-n s`, `s`, `s1 = s2`, `s1 != s2`, `n1 -eq/-ne/-lt/-le/-gt/-ge n2` (integers), `-e/-f/-d path` (through the VFS), `! expr`. 0 true, 1 false, 2 bad expression. No `-a`/`-o`. |
+| `true`, `false` | 0 and 1. |
+| `cheat <app>` | List the app's cheats: `name [arg]  description` in the player's language; none → `term.err.nocheats`, 1. |
+| `cheat <app> <name> [value]` | Show the diff the cheat would make and the warning; never writes. |
+| `cheat <app> <name> [value] --yes` | Apply it: read the save, apply the ops to a private copy, `LP.appSaves.write(id, kv, {expectedUpdated})`. It does not touch an open `saves edit` (that edit then commits as `stale`). |
+
+Limits for one prompt line, its loops and its sourced files together: 10 000 loop iterations
+(`term.err.loop`, 1). Ctrl-C / STOP / the pad still abort everything (130).
+
+`saves set --create <path> <json>` writes a path that does not exist yet: missing objects on the
+way are created, an array may only grow by its next index, and a path through a value that is not
+an object or array is `term.err.jsonpath`. Without `--create`, `set` still refuses a missing path.
+`__proto__`, `prototype` and `constructor` stay refused. It changes only the working copy; `saves
+commit --yes` is still the one write.
+
+### 13.3 App cheats (SPEC.md 2.1)
+
+A store app may declare `"cheats"` in its manifest. `tools/check-app.mjs` checks them with
+`runtime/cheats.js`; `tools/build-index.mjs` copies them into `registry/index.json`; the store keeps
+them with the installed app; the terminal reads them from `/apps/<id>/manifest.json`. They are data,
+never code: the runtime applies them, the app never runs. A cheat needs the app's save to exist
+(`term.err.cheatnosave`: open the app once) and the app not to be running. `cheat` with no app lists
+the installed apps that declare cheats; `--yes` may stand anywhere after `cheat`; a value like `-5`
+is a value, not an option.
+
+```json
+"cheats": [
+  {"id": "unlock-all", "zh": "解锁所有奖品", "en": "Unlock every prize",
+   "ops": [{"op": "merge", "path": "save.owned", "value": {"fan": 1, "kite": 1}}]},
+  {"id": "tickets", "zh": "票数设为 N", "en": "Set tickets to N",
+   "arg": {"type": "int", "min": 0, "max": 99999},
+   "ops": [{"op": "set", "path": "save.tix", "value": "$arg"}]}
+]
+```
+
+- `id` `[a-z0-9-]{1,24}`, unique; `zh` and `en` 1-60 characters, no emoji; 1-32 `ops`; at most 16
+  cheats; the whole `cheats` value at most 16 KB of JSON.
+- `path` is a save path (`key.sub[0].x`) into the app's save, the object of `PAD.save` keys.
+- `op`: `set` (write the value, creating the path), `merge` (shallow-copy an object's keys into the
+  object at the path, creating it), `add` (add a number to the number at the path; missing is 0),
+  `union` (append the array's items that the array at the path lacks, creating it).
+- `arg` (optional): `{"type": "int", "min", "max"}` or `{"type": "choice", "choices": [strings]}`.
+  A string value that is exactly `"$arg"`, anywhere inside an op's `value`, becomes the argument
+  (an integer for `int`). A cheat without `arg` takes no value.
+- Ops apply in order to a private copy; any failure (a path through a non-container, `add` on a
+  non-number, `merge` on a non-object, `union` on a non-array) applies nothing (`term.err.cheatfail`).
+- Older runtimes ignore the field (it is optional in `lopda/1`).
+
+### 13.4 Built (1.21.0)
+
+- `runtime/cheats.js` (new, loaded by index.html and in SHELL, pure): paths, validation, args, apply.
+- `term-lexer.js`: `||`, word parts with their quoting (only when asked: `{parts:true}`), and file mode
+  (`{script:true}`: newlines, `#`, `\` continuation). Without options the M2 token shape is unchanged.
+- `term-parser.js`: the grammar above; keywords and assignments exist only over word parts, so the
+  M2 AST and its tests stand.
+- `term-exec.js`: expansion, assignments, `&&`/`||`, `for`, `if`, `session.status`, `ctx.shell.run`
+  for `source`, with the loop, depth and size limits.
+- `term-commands-shell.js` (new): `source`, `.`, `test`, `[`, `true`, `false`.
+- `term-commands-cheat.js` (new): `cheat`. `term-commands-saves.js`: `set --create`.
+- store.js keeps a valid `cheats` list with the installed app; the `/apps` provider shows it in the
+  manifest; build-index copies it; check-app checks it with cheats.js in a vm.
+- Tests: `tests/terminal-scripting.test.mjs` (end to end through the real engine, VFS and providers),
+  `tests/cheats.test.mjs`, the lexer, parser and check-app cases.
+- Scripts come from `/tmp` (built a line at a time with `echo ... >> /tmp/x.sh`) or from a note
+  (`source /notes/<id>.md`; a Markdown `# title` line is a comment).

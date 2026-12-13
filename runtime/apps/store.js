@@ -379,6 +379,9 @@ function fetchApp(r,extra){
     var app={id:r.id, name:r.name, glyph:r.glyph, icon: validIcon(r.icon) ? r.icon : undefined, i18n: validI18n(r.i18n), version:r.version, author:r.author, license:r.license,
       spec:r.spec||"lopda/0", buttons: r.spec==="lopda/1" && r.buttons===true, permissions: r.spec==="lopda/1" ? validPerms(r.permissions) : [],
       sha256:r.sha256, installed: prev ? prev.installed : Date.now(), updated: Date.now(), html:html};
+    /* the app's declared cheats (SPEC.md 2.1): data for the Terminal's `cheat`, kept only when every rule holds */
+    var ch=r.spec==="lopda/1" && r.cheats!==undefined && window.LopdaCheats ? window.LopdaCheats.validate(r.cheats) : null;
+    if(ch && ch.ok) app.cheats=ch.cheats;
     /* a preinstalled app keeps its place on the home screen through updates */
     var pre=(extra && extra.preinstalled) || (prev && prev.preinstalled);
     if(pre) app.preinstalled=pre;

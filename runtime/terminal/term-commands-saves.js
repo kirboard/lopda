@@ -9,7 +9,9 @@
  * change only that copy, and `commit --yes` is the single native write.
  *
  * A JSON path is dot/bracket notation (player.money, items[0].name). get/set/unset require the
- * path to exist: v1 never creates keys. Errors are term.err.*; a usage or unknown option is 2,
+ * path to exist; `set --create` (M9, terminal-progress.md 13.2) may write a path that does not
+ * exist yet, through LopdaCheats.setPath: missing objects are made, an array grows only by its next
+ * index. It still changes only the working copy. Errors are term.err.*; a usage or unknown option is 2,
  * every native refusal is 1 with its own message.
  * Copyright (c) 2026 Haowei Wu. MIT License, see LICENSE.
  */
@@ -17,7 +19,7 @@
 "use strict";
 
 var SAVES_USAGE="saves list [--json] | info <id> | inspect <id> | export <id> | edit <id> | "+
-  "get <path> | set <path> <value> | unset <path> | diff | commit [--yes] | rollback";
+  "get <path> | set [--create] <path> <value> | unset <path> | diff | commit [--yes] | rollback";
 var DIFF_MAX=400;
 
 function has(obj, key){
@@ -298,16 +300,29 @@ function register(registry, deps){
   }
 
   function set(args, ctx){
+    var create=false;
+    if(args.length && String(args[0])==="--create"){ create=true; args=args.slice(1); }
+    else if(args.length && String(args[0]).length>1 && String(args[0]).charAt(0)==="-" && String(args[0]).charAt(1)==="-")
+      return C.optionErr(ctx, tr, args[0]);
     if(args.length<2) return C.usage(ctx, tr, SAVES_USAGE);
     var e=current(ctx);
     if(!e) return noEdit(ctx);
     var path=String(args[0]), tokens=parsePath(path);
     if(!tokens) return badPath(ctx, path);
-    var at=parentOf(e.working, tokens);
-    if(!at.ok || !keyExists(at.parent, at.key)) return badPath(ctx, path);
     var raw=args.slice(1).join(" "), value;
     try{ value=JSON.parse(raw); }
     catch(err){ value=raw; }
+    if(create){
+      var K=window.LopdaCheats;
+      if(!K || !K.parsePath(path)) return badPath(ctx, path);
+      /* a failed create leaves the working copy as it was: try it on a copy first */
+      var trial=clone(e.working);
+      if(!K.setPath(trial, tokens, value, {create:true}).ok) return badPath(ctx, path);
+      e.working=trial;
+      return C.text(ctx, tr("term.save.set",{path:path})+"\n").then(function(){ return 0; });
+    }
+    var at=parentOf(e.working, tokens);
+    if(!at.ok || !keyExists(at.parent, at.key)) return badPath(ctx, path);
     at.parent[at.key]=value;
     return C.text(ctx, tr("term.save.set",{path:path})+"\n").then(function(){ return 0; });
   }
@@ -397,5 +412,5 @@ function register(registry, deps){
   });
 }
 
-window.LopdaTermCommandsSaves={register:register};
+window.LopdaTermCommandsSaves={register:register, diffLines:diffLines, prettyLines:prettyLines};
 })();

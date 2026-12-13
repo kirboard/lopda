@@ -209,6 +209,7 @@ function create(deps){
     if(Array.isArray(a.permissions)) out.permissions=a.permissions.slice();
     if(Array.isArray(a.icon)) out.icon=clone(a.icon);
     if(a.buttons===true) out.buttons=true;
+    if(Array.isArray(a.cheats) && a.cheats.length) out.cheats=clone(a.cheats);
     out.builtin=!!builtin;
     return out;
   }

@@ -1285,12 +1285,12 @@ test("terminal M8: Tab completes commands and paths and never runs anything", { 
 
   await page.fill("#term-input", "s");
   const cycle = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 7; i++) {
     await page.keyboard.press("Tab");
     cycle.push(await value());
   }
-  assert.deepEqual(cycle.slice(0, 5), ["saves", "sleep", "sort", "stat", "system"], "sorted command candidates");
-  assert.equal(cycle[5], "saves", "the cycle wraps");
+  assert.deepEqual(cycle.slice(0, 6), ["saves", "sleep", "sort", "source", "stat", "system"], "sorted command candidates");
+  assert.equal(cycle[6], "saves", "the cycle wraps");
   assert.equal(await rows(), before, "the cycle never ran a command");
 
   await page.fill("#term-input", "zz");

@@ -104,7 +104,9 @@ test("all five operators, with >> matched as the longest token", () => {
     /* the lexer emits operators even where the parser will refuse them */
     ["| a", [o("|", 0), w("a", 2)]],
     ["a |", [w("a", 0), o("|", 2)]],
-    ["a||b", [w("a", 0), o("|", 1), o("|", 2), w("b", 3)]],
+    /* M9: || is one operator (it was two pipes, a parse error, before 1.21.0) */
+    ["a||b", [w("a", 0), o("||", 1), w("b", 3)]],
+    ["a|||b", [w("a", 0), o("||", 1), o("|", 3), w("b", 4)]],
   ];
   for (const [line, tokens] of cases) assert.deepEqual(lex(line), ok(tokens), JSON.stringify(line));
 });
@@ -202,4 +204,22 @@ test("syntax errors carry a localization key besides code, message and position"
     assert.ok(r.error.message.length > 0, JSON.stringify(line));
     assert.equal(typeof r.error.at, "number", JSON.stringify(line));
   }
+});
+
+/* M9 (terminal-progress.md 13.1): word parts and file mode, only when asked */
+test("parts keep each piece of a word with its quoting", () => {
+  const r = plain(L.lex("a'b c'\"$x\"\\$ ''", { parts: true }));
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.tokens.map((t) => t.parts), [
+    [{ t: "a", q: "" }, { t: "b c", q: "'" }, { t: "$x", q: "\"" }, { t: "$", q: "\\" }],
+    [{ t: "", q: "'" }],
+  ]);
+  assert.equal(plain(L.lex("a b")).tokens[0].parts, undefined, "without options the M2 shape is unchanged");
+});
+
+test("file mode: newlines, comments, continuation and quotes across lines", () => {
+  const r = plain(L.lex("a # note\r\nb \\\nc 'x\ny' d#e", { parts: true, script: true }));
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.tokens.map((t) => t.value), ["a", "\n", "b", "c", "x\ny", "d#e"]);
+  assert.equal(plain(L.lex("a\nb")).ok, false, "the prompt stays one line");
 });

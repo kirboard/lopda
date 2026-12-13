@@ -74,6 +74,7 @@ No other files are loaded. Images, sounds and fonts must be embedded in
 | `license` | One of: `MIT`, `0BSD`, `BSD-2-Clause`, `BSD-3-Clause`, `ISC`, `Apache-2.0`, `CC0-1.0`, `Unlicense`. |
 | `permissions` | Array. Usually empty. Seven capabilities (`lopda/1`): `"files"`, the app may export and import files, each time confirmed by the player (section 6.2); `"motion"`, tilt, shake and heading; `"mic"`, the microphone's loudness and pitch (both section 6.4); `"notes"`, the app may add text to a note of its own in the player's notes, each time confirmed by the player (section 6.5); `"camera"`, the app may ask for a photo, which the player takes in the runtime's viewfinder and the app gets as a small four-tone picture (section 6.6); `"wordbook"`, the app may read and change the player's word book (section 6.7); `"link"`, the app may open a message link to the same app on one other handheld, over sound (section 6.8, runtime 0.58.0+). The store shows them as icons on the app's entry and asks the player before installing (runtime 0.44.0+); an app allowed then does not ask on first use, while files and notes still confirm every call. Anything else fails the checker. |
 | `buttons` | Optional, `lopda/1` only. `true` shows the chin buttons while the app runs (section 4). Leave it out for touch-only apps. |
+| `cheats` | Optional, `lopda/1` only (runtime 1.21.0+). Cheats for players and testers, applied by the Terminal's `cheat` command to the app's save (section 2.1). Older runtimes ignore the field. |
 
 `registry/index.json` adds `released` (`YYYY-MM-DD`) to every entry: the commit that first added the app's
 `manifest.json`, stamped by `tools/build-index.mjs` from git. When the current version differs from the version
@@ -82,6 +83,49 @@ at that first appearance, it also adds `updated`, the last commit that changed t
 `updated`. An app first published as 2.0.0 is NEW, not UPDATED; a 1.0.0 → 2.0.0 change is UPDATED, even on the
 same day (runtime 0.44.0+, dates corrected in 0.44.1). App authors do not write these fields; the manifest
 checker rejects them.
+
+### 2.1 Cheats (runtime 1.21.0+)
+
+An app may declare cheats: named changes to its own save that a player or a tester can make from the
+Terminal (`cheat <app>` lists them, `cheat <app> <name> [value]` shows the change, adding `--yes` writes it).
+A cheat is data, never code. The runtime reads the save the app wrote with `PAD.save`, applies the ops to a copy
+and writes it back only when every op succeeded and the app is not running; the app sees the result on its next
+`PAD.load`. No cheat runs while the app runs, and the app is never told that a cheat was used.
+
+```json
+"cheats": [
+  {"id": "unlock-all", "zh": "解锁所有奖品", "en": "Unlock every prize",
+   "ops": [{"op": "merge", "path": "save.owned", "value": {"fan": 1, "kite": 1}}]},
+  {"id": "tickets", "zh": "票数设为 N", "en": "Set tickets to N",
+   "arg": {"type": "int", "min": 0, "max": 99999},
+   "ops": [{"op": "set", "path": "save.tix", "value": "$arg"}]}
+]
+```
+
+| Field | Rule |
+|---|---|
+| `id` | `a-z`, `0-9`, `-`, 1 to 24 characters, unique in the list. What the player types. |
+| `zh`, `en` | What the cheat does, 1 to 60 characters each, no emoji. Both are required. |
+| `arg` | Optional. `{"type": "int", "min", "max"}` (whole numbers, `min <= max`) or `{"type": "choice", "choices": [...]}` (1 to 32 ids like `id`). The player gives it after the name; anything outside it is refused. |
+| `ops` | 1 to 32 ops, applied in order: `{"op", "path", "value"}`. |
+
+`path` is a key path into the object the app saves, the first key being the `PAD.save` key: `save.owned`,
+`save.items[0].name`. `__proto__`, `prototype` and `constructor` are refused. Missing objects on the way are
+created; an array index may only be an existing one or the next one.
+
+| `op` | Effect |
+|---|---|
+| `set` | Put `value` at `path`. |
+| `merge` | `value` is an object; copy its keys into the object at `path` (created when missing). |
+| `add` | `value` is a number, or `"$arg"` with an int arg; add it to the number at `path` (0 when missing). |
+| `union` | `value` is an array; append each item the array at `path` (created when missing) does not already hold. |
+
+The string `"$arg"` anywhere inside a `value` becomes the player's argument. An arg must be used, and `"$arg"`
+needs an arg. If any op does not fit the save (a merge into a number, say), nothing is written. A cheat needs a
+save to exist: the player opens the app once first. At most 16 cheats and 16 KB of JSON. `tools/check-app.mjs`
+checks every rule with the same code the runtime uses (`runtime/cheats.js`); the store drops a list that breaks
+one. Keep cheats to the things a tester needs: unlocking, currency, skipping to a stage. A cheat should leave a
+save the app can load; when a save has a version field, keep the shape the current version expects.
 
 ## 3. The screen
 

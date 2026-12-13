@@ -574,7 +574,10 @@ function ensureEngine(){
      guard themselves when it is absent, like the utilities. */
   if(window.LopdaTermCommandsSystem) window.LopdaTermCommandsSystem.register(T.registry,{tr:LP.tr, LP:LP});
   if(window.LopdaTermCommandsSaves) window.LopdaTermCommandsSaves.register(T.registry,{tr:LP.tr, LP:LP});
-  T.session={cwd:"/", env:{}, clear:clearOut, history:T.hist, lang:(LP.I18N&&LP.I18N.lang)||"en"};
+  /* M9: the scripting commands (source, test, true, false) and the app cheats */
+  if(window.LopdaTermCommandsShell) window.LopdaTermCommandsShell.register(T.registry,{tr:LP.tr});
+  if(window.LopdaTermCommandsCheat) window.LopdaTermCommandsCheat.register(T.registry,{tr:LP.tr, LP:LP});
+  T.session={cwd:"/", env:{}, status:0, clear:clearOut, history:T.hist, lang:(LP.I18N&&LP.I18N.lang)||"en"};
   T.engine=window.LopdaTermEngine.create({registry:T.registry, session:T.session, fs:T.fs, sys:null, tr:LP.tr});
 }
 function welcome(){
@@ -597,6 +600,7 @@ function enter(){
   setBusy(false);
   T.session.cwd="/";
   T.session.env={};
+  T.session.status=0;
   T.session.clear=clearOut;
   T.session.lang=(LP.I18N&&LP.I18N.lang)||"en";
   delete T.session.savesEdit;

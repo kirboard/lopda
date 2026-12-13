@@ -5,7 +5,7 @@ Built-in programs plus a community app store of small sandboxed HTML apps.
 Owner: Haowei Wu. Repo: https://github.com/nowheremanx/lopda.
 Design history and open questions: `docs/decisions.md`. Read it before changing behaviour.
 Design drafts for work not yet merged: `docs/design/` (current: `terminal.md`, the built-in command environment
-and its virtual filesystem, with `terminal-progress.md` as its project ledger (M0-M5 and M8 polish merged; 1.20.0, decisions.md section 106; experimental, its tile shows only with Settings -> About -> 开发者模式, a built-in with `dev:true`);
+and its virtual filesystem, with `terminal-progress.md` as its project ledger (M0-M5 and M8 polish merged; 1.20.0, decisions.md section 106; M9 scripting (variables, for, if/test, source), `saves set --create` and app cheats in 1.21.0, section 109, ledger section 13; experimental, its tile shows only with Settings -> About -> 开发者模式, a built-in with `dev:true`);
 `home-api.md`, the home tile API;
 `cardbox.md`, 卡片盒 / Card Box, flashcards from .apkg decks (built in 1.17.0, decisions.md section 103);
 `imported-files.md`, re-importable large files in their own store `LopdaPlatform.imports` and an optional, chunked backup (built in 1.14.0, decisions.md section 100);
@@ -44,6 +44,7 @@ runtime/        the PWA: index.html, bootguard.js (loaded first, ES3: if boot.js
                 develop.js (developing a frame: the stocks' looks, grain, halation, leaks, date stamp; pure functions on RGBA),
                 notetext.js (notes: tags, search and snippets, the diary title, the diaries by day, front matter, export names, the rules for app notes; pure functions),
                 appsaves.js (an app save document: legacy/new shape, size, schema, damage and newer-format checks, the app snapshot kept after removal; pure functions),
+                cheats.js (an app's declared cheats, SPEC.md 2.1: save paths, validation, args and the atomic apply; shared by the store, the Terminal's `cheat` and tools/check-app.mjs; pure functions),
                 homeorder.js (the home screen's order: `data/users/local/home-order` {v:1, order}, a default once, then new built-ins and installs only at the end, decisions.md section 71; pure functions),
                 petsim.js (the built-in pet's rules: catch-up, sleep, hunger and joy, growth, the day's outing, souvenir checks; pure functions),
                 petstate.js (a souvenir's item state: grow on the shelf, match by night / weather / season / lunar day / grow stage; pure functions),
@@ -220,6 +221,7 @@ node --test                                  # the test suite; must pass
 - `PAD.on("back", fn)` and `PAD.guard(text | null)` (runtime 1.9.0+, SPEC.md 6.10, decisions.md section 90): the runtime's ◂ is the
   app's back key while it listens; while guarded, HOME (and a ◂ the app does not take) leaves only when held 0.6 s
   (core.js holdToLeave). `LoLearn.leave` (lo-learn 0.4.0) wires both for learning apps.
+- `"cheats"` (runtime 1.21.0+, SPEC.md 2.1, optional): named changes to the app's own save (`set` / `merge` / `add` / `union` ops, an optional int or choice arg) that the Terminal's `cheat <app> <name> [value] --yes` applies; data, never code; checked by runtime/cheats.js.
 - `PAD.say(text, {lang})` (runtime 0.26.0+, no permission, SPEC.md 6.5): the phone's voice through `runtime/speech.js` (shared with
   the dictionary's 发音), follows the volume, ≤ 200 characters, once a second, stops on HOME or a hidden page.
 - `PAD.dict` (runtime 0.36.0+, no permission, SPEC.md 6.7): `PAD.dict.words({len, pattern, letters, level, max, offset})` ->
