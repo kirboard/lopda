@@ -188,7 +188,7 @@
       drawWind(g);
       drawRingsLeft(g);
       NM.fxDraw(g);
-      NM.hud(g, t("套圈", "Rings") + (NM.ev("hoop2") ? " x2" : ""));
+      NM.hud(g, NM.ev("hoop2") ? t("套圈 票翻倍", "Rings: 2x tix") : t("套圈", "Rings"));
       if (tipT > 0) {
         NM.tip(g, [t("←→ 瞄准", "Left/right: aim"), t("按住 A 蓄力，松手扔", "Hold A, let go to throw"), t("右边刻度对着每一排", "Gauge marks: each row")]);
       }

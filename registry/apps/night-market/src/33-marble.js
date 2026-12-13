@@ -220,7 +220,7 @@
       drawBall(g);
       drawSide(g);
       NM.fxDraw(g);
-      NM.hud(g, t("弹珠", "Marbles") + (NM.ev("lucky") ? " " + t("中间x2", "mid x2") : ""));
+      NM.hud(g, NM.ev("lucky") ? t("弹珠 中间翻倍", "Marbles: mid 2x") : t("弹珠", "Marbles"));
       if (tipT > 0) {
         NM.tip(g, [t("按住 A 拉弹簧，松手放", "Hold A to pull, let go"), t("拉得越满，绕得越远", "Harder goes further"), t("←→ 拍台子，每颗两次", "L/R: knock, twice")]);
       }

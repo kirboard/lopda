@@ -380,8 +380,9 @@
         ".00000000000000.",
         "................"
       ],
-      "version": "0.1.0",
+      "version": "0.1.1",
       "released": "2026-12-13",
+      "updated": "2026-12-13",
       "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台。一晚 12 个币，赢来的票换奖品、扭扭蛋。",
       "i18n": {
         "zh": {
@@ -497,8 +498,8 @@
         }
       ],
       "path": "apps/night-market/index.html",
-      "sha256": "6195c509a4a52a6a3fb20516d4533fcad4f8c5d97864232dc74338a344bf5b3f",
-      "bytes": 177886
+      "sha256": "d7b3f6a60ddd19728f65749afb090355ddf1a0ad20f27894c6b49a21d10bdb18",
+      "bytes": 177924
     },
     {
       "spec": "lopda/1",

@@ -633,7 +633,7 @@ power+=pdir*dt*0.72;if(power>=1){power=1;pdir=-1;sfx("charge");}
 if(power<=0){power=0;pdir=1;sfx("charge");}
 }else if(charging)throwRing();},draw:function(g){drawMat(g);var list=items.map(function(it){return{z:it.z,item:it};}).concat(rings.map(function(r){return{z:r.z+0.01,ring:r};}));list.sort(function(a,b){return b.z-a.z;});for(var i=0;i<list.length;i++){var e=list[i];if(e.item)drawItem(g,e.item);else{if(e.ring.on&&e.ring.on.got===2)continue;drawRing(g,e.ring);}
 }
-drawAim(g);if(fly)drawFly(g);drawHand(g);drawGauge(g);drawWind(g);drawRingsLeft(g);NM.fxDraw(g);NM.hud(g,t("套圈","Rings")+(NM.ev("hoop2")?" x2":""));if(tipT>0){NM.tip(g,[t("←→ 瞄准","Left/right: aim"),t("按住 A 蓄力，松手扔","Hold A, let go to throw"),t("右边刻度对着每一排","Gauge marks: each row")]);}
+drawAim(g);if(fly)drawFly(g);drawHand(g);drawGauge(g);drawWind(g);drawRingsLeft(g);NM.fxDraw(g);NM.hud(g,NM.ev("hoop2")?t("套圈 票翻倍","Rings: 2x tix"):t("套圈","Rings"));if(tipT>0){NM.tip(g,[t("←→ 瞄准","Left/right: aim"),t("按住 A 蓄力，松手扔","Hold A, let go to throw"),t("右边刻度对着每一排","Gauge marks: each row")]);}
 }
 });})();NM.quitRound=async function(){if(NM.busy)return;NM.busy=true;var top=game.top();var i=await game.choose([t("接着玩","Keep playing"),t("回到街上","Back to the street")],{title:t("这一局还没完","This round isn't over")});NM.busy=false;if(i===1&&game.top()===top){var at={hoop:"hoop",balloon:"balloon",fish:"fish",marble:"marble"}[NM.current]||null;game.go("street",{at:at,from:at});}
 };
@@ -760,7 +760,7 @@ game.scene("marble",{enter:function(){NM.current="marble";NM.bands=null;NM.fxCle
 if(ball){var before=ball.hit||0;if(nudges>0&&!ball.lane&&(game.pressed("left")||game.pressed("right"))){var d=game.pressed("left")?-1:1;ball.vx+=d*35;ball.vy-=12;nudges--;knock=d;sfx("thud");game.shake(1,0.08);}
 step(ball,dt,function(){return NM.rnd.next();});if((ball.hit||0)>before)sfx("pin");if(ball.back)rolledBack();else if(ball.rest)settle();return;}
 if(NM.busy||done||left<=0)return;var touch=NM.worldTap(true);if(game.btn("a")||touch){if(!pulling){pulling=true;pull=0;}
-var was=pull;pull=Math.min(1,pull+dt/1.3);if(Math.floor(was*8)!==Math.floor(pull*8))sfx("charge");}else if(pulling)fire();},draw:function(g){drawBoard(g);drawBall(g);drawSide(g);NM.fxDraw(g);NM.hud(g,t("弹珠","Marbles")+(NM.ev("lucky")?" "+t("中间x2","mid x2"):""));if(tipT>0){NM.tip(g,[t("按住 A 拉弹簧，松手放","Hold A to pull, let go"),t("拉得越满，绕得越远","Harder goes further"),t("←→ 拍台子，每颗两次","L/R: knock, twice")]);}
+var was=pull;pull=Math.min(1,pull+dt/1.3);if(Math.floor(was*8)!==Math.floor(pull*8))sfx("charge");}else if(pulling)fire();},draw:function(g){drawBoard(g);drawBall(g);drawSide(g);NM.fxDraw(g);NM.hud(g,NM.ev("lucky")?t("弹珠 中间翻倍","Marbles: mid 2x"):t("弹珠","Marbles"));if(tipT>0){NM.tip(g,[t("按住 A 拉弹簧，松手放","Hold A to pull, let go"),t("拉得越满，绕得越远","Harder goes further"),t("←→ 拍台子，每颗两次","L/R: knock, twice")]);}
 }
 });})();
 </script>
