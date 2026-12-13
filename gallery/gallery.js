@@ -134,7 +134,7 @@ window.LOPDA_GALLERY = [
   },
   {
     id: "english-travel",
-    title: { en: "EN Trip", zh: "英语·旅游篇" },
+    title: { en: "English for a New York trip", zh: "跟着纽约之旅学英语" },
     note: {
       en: "Six units follow an English-language trip: play each scene, then practise its phrases.",
       zh: "六个单元跟着一趟旅程学英语：先演一段对话，再练这一课的词句。"
@@ -245,7 +245,7 @@ window.LOPDA_GALLERY = [
   },
   {
     id: "chinese-travel",
-    title: { en: "CN Trip", zh: "中文·旅游篇" },
+    title: { en: "Chinese for a Shanghai trip", zh: "跟着上海之旅学中文" },
     note: {
       en: "Follow a Shanghai trip: build a pinyin base, then practise phrases for getting around, staying, eating, shopping and asking for help.",
       zh: "跟着一趟上海之旅学中文：先打拼音底子，再练交通、住宿、吃饭、购物和求助的词句。"
@@ -260,7 +260,7 @@ window.LOPDA_GALLERY = [
   },
   {
     id: "clockwork",
-    title: { en: "Cogfall", zh: "发条塔" },
+    title: { en: "Tower defense in a clocktower", zh: "钟楼里的塔防" },
     note: {
       en: "Place gears, steam cannons, pendulums and crossbows in brass slots around a moving clock face. Hold fifteen waves and three bosses back from the clock.",
       zh: "在会走时的钟面周围，把齿轮、蒸汽炮、钟摆和弩箭摆进黄铜槽。守住十五波和三个 Boss。"
@@ -276,7 +276,7 @@ window.LOPDA_GALLERY = [
   {
     id: "metronome",
     kind: "music",
-    title: { en: "BeatGrid", zh: "节拍器" },
+    title: { en: "A metronome you program beat by beat", zh: "每一拍都能编的节拍器" },
     note: {
       en: "Each beat has its own accent and one to eight on/off cells. Start with a preset, then change the pattern as it plays.",
       zh: "每一拍都能设重音和一到八格的开关。先选一个预设，再边听边改节奏。"
@@ -304,7 +304,7 @@ window.LOPDA_GALLERY = [
   },
   {
     id: "guitar-strum",
-    title: { en: "Strum", zh: "吉他扫弦课" },
+    title: { en: "Strumming lessons for your own guitar", zh: "拿起自己的吉他学扫弦" },
     note: {
       en: "Six chapters of strumming rhythms, from a steady beat to sixteenths and three-time. Play along on your own guitar; screen practice is optional.",
       zh: "六章扫弦节奏，从稳拍到十六分和三拍子。拿自己的吉他跟着弹，屏幕练习可选。"

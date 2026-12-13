@@ -397,6 +397,14 @@ textarea::placeholder{color:var(--ink-2)}
 #v-cart.locked{overflow:hidden;overscroll-behavior:none;touch-action:none;display:flex;flex-direction:column}
 #v-cart.locked .cart-play{flex:1;min-height:0;height:auto}
 @media (pointer:coarse){#cart-msg{display:none}}
+/* the keyboard's keys, outside the handheld on a wide screen with a mouse, only while the chin pad shows (section 108) */
+.kbd-hint{display:none}
+@media (hover:hover) and (pointer:fine) and (min-width:1000px) and (min-height:570px){
+  /* just left of the handheld (at most 560 px wide, centred), level with the D-pad */
+  #gamepad:not([hidden]) ~ .kbd-hint{display:block;position:fixed;right:calc(50% + 300px);bottom:72px;max-width:min(15em,calc(50vw - 316px));margin:0;
+    text-align:right;color:var(--case-label);font-family:var(--f-pix);font-size:17px;line-height:1.7;letter-spacing:.04em;pointer-events:none}
+  html.kb .kbd-hint{display:none!important}
+}
 #cart-cv{display:block;box-sizing:content-box;image-rendering:pixelated;image-rendering:crisp-edges;border:3px solid var(--ink);background:var(--lcd)}
 .cart-play .hint{text-align:center;max-width:360px}
 #cart-tools .btn{padding:6px 8px;font-size:13px}

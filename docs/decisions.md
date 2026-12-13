@@ -3315,3 +3315,16 @@ ENOENT、或存储没开都返回这组默认值。文件仍是只读，拼错�
 - **代码**：`runtime/bootguard.js`（新）、`index.html`、`sw.js`（SHELL + 1.20.1）、`boot.js`、`core.js`、
   `notetext.js`、`textsel.js`、`apps/{terminal,reader,pet}.js`、`sdk/pad-shim.js`；测试 `tests/repo.test.mjs`。
 
+
+## 108. 电脑上的键盘提示和运行时页面的分享预览（1.20.2）
+
+- **为什么**：从链接打开 `runtime/` 的电脑用户看不出键盘能当按键用（方向键、X=A、Z=B 一直都能用，但只有卡带机
+  屏幕上写着）。分享 `runtime/` 链接时也没有描述和预览图，首页有、运行时页面没有。
+- **键盘提示**：宽屏（至少 1000 × 570）、有鼠标（`hover:hover` 且 `pointer:fine`）、且下巴手柄正显示时，在掌机
+  左侧、和十字键齐平的机壳底色上用机身标签的颜色写一行 `cart.keys` 的字（键盘：方向键 · X=A · Z=B · 回车=START ·
+  Shift=SELECT）。只是 CSS：主屏幕、工具类程序（没有手柄）、手机和平板上都不出现，LCD 上一个像素都不变，
+  不占布局，不能点。写的是默认键位；在设置 → 手柄里改过键位的人以自己的为准。
+- **分享预览**：`runtime/index.html` 加上和首页一样的 description、og:title / og:description / og:image
+  （`docs/images/readme-hero.png`）和 twitter:card。
+- **不变**：SPEC、PAD、存储、手机上的一切。
+- **代码**：`runtime/index.html`、`lopda.css`、`core.js` 和 `sw.js`（1.20.2）。
