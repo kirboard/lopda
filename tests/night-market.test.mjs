@@ -1,0 +1,165 @@
+// 夜市 / Night Market: the app in Node (tests/app-vm.mjs). It boots on every phone stage, every pixel it shows
+// is one of the four tones, each stall takes a coin and pays tickets into the save, the counter swaps
+// tickets for a prize and a capsule, a spent night ends at the booth, and the marble board's slots pay
+// about two tickets a marble whatever the pull.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { join } from "node:path";
+import { ROOT, read, PHONE_STAGES } from "./helpers.mjs";
+import { boot, mulberry32 } from "./app-vm.mjs";
+
+const APP = join(ROOT, "registry/apps/night-market/index.html");
+const TONES = new Set(["31,42,20", "74,90,50", "125,138,88", "163,173,126"]);
+const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r)); };
+
+function start(stage, lang = "zh", store = {}) {
+  const on = { press: [], release: [] };
+  const pad = {
+    lang, spec: "lopda/1",
+    on(type, f) { (on[type] = on[type] || []).push(f); },
+    off(type, f) { const a = on[type] || []; const i = a.indexOf(f); if (i >= 0) a.splice(i, 1); },
+    isDown() { return false; }, sfx() {}, exit() {}, guard() {}, setSchema() {}, ambience() {},
+    load(k) { return Promise.resolve(store[k] != null ? JSON.parse(JSON.stringify(store[k])) : null); },
+    save(k, v) { store[k] = JSON.parse(JSON.stringify(v)); },
+    remove(k) { delete store[k]; }
+  };
+  let bad = 0, puts = 0;
+  const app = boot(APP, {
+    pad, seed: 5, stage,
+    onPut(img) {
+      puts++;
+      const d = img.data;
+      for (let i = 0; i < d.length; i += 4 * 7) if (!TONES.has(d[i] + "," + d[i + 1] + "," + d[i + 2])) bad++;
+    }
+  });
+  const run = async (n) => { for (let i = 0; i < n; i++) { app.frame(); await settle(); } };
+  const tap = async (b, after = 4) => { on.press.forEach((f) => f(b)); await run(2); on.release.forEach((f) => f(b)); await run(after); };
+  const hold = async (b, n) => { on.press.forEach((f) => f(b)); await run(n); on.release.forEach((f) => f(b)); await run(2); };
+  return { app, run, tap, hold, store, get: (n) => app.ctx.get(n), stats: () => ({ bad, puts }) };
+}
+
+test("night-market: bundled with lo-game 1.5.0 and lo-title, a fill screen", () => {
+  const html = read("registry/apps/night-market/index.html");
+  assert.match(html, /<script data-lo-game="1\.5\.0">/);
+  assert.match(html, /<script data-lo-title="0\.3\.\d+">/);
+  assert.match(read("registry/apps/night-market/src/00-core.js"), /fill: true/);
+});
+
+test("night-market: every phone stage, title to street, four tones only", { timeout: 60000 }, async () => {
+  for (const [w, h] of PHONE_STAGES) {
+    const st = { w, h };
+    const s = start(st);
+    await s.run(20);
+    await s.tap("a", 40);                       /* 逛夜市 */
+    await s.run(30);
+    const NM = s.get("NM");
+    assert.equal(NM.S.night, 1, `${st.w}x${st.h}: the first night starts by itself`);
+    assert.equal(NM.S.coins, 12);
+    assert.equal(NM.S.events.length, 2, "two of tonight's events");
+    assert.ok(!(NM.S.events.includes("wind") && NM.S.events.includes("hoop2")), "wind and double pay never together");
+    const { bad, puts } = s.stats();
+    assert.ok(puts > 10, "the game drew");
+    assert.equal(bad, 0, `${st.w}x${st.h}: every sampled pixel is one of the four tones`);
+    assert.equal(s.store.save.night, 1, "the night is saved");
+  }
+});
+
+test("night-market: each stall takes a coin and pays into the save", { timeout: 60000 }, async () => {
+  const s = start({ w: 331, h: 359 });
+  await s.run(20); await s.tap("a", 40); await s.run(250);
+  const NM = s.get("NM"), game = s.get("game");
+  /* walk to the ring toss and pay */
+  await s.hold("right", 80);
+  await s.tap("a", 20);                          /* the stall asks */
+  await s.tap("a", 40);                          /* 玩（1 币） */
+  assert.equal(NM.current, "hoop");
+  assert.equal(NM.S.coins, 11);
+  await s.tap("a", 4);                           /* the first-time tip */
+  for (let i = 0; i < 5; i++) { await s.hold("a", 30 + i * 9); await s.run(80); }
+  await s.run(60);
+  assert.ok(NM.busy, "the round is over and asks again or back");
+  await s.tap("b", 40);                          /* cancel: back to the street */
+  await s.run(40);
+  assert.equal(NM.S.coins, 11, "walking out costs nothing more");
+  for (const scene of ["balloon", "fish", "marble"]) {
+    game.go(scene, {}); await s.run(40);
+    assert.equal(NM.current, scene);
+    await s.tap("a", 4);                         /* the tip */
+    if (scene === "balloon") for (let i = 0; i < 12; i++) await s.tap("a", 12);
+    if (scene === "fish") for (let i = 0; i < 8; i++) { await s.hold("a", 90); await s.run(30); }
+    if (scene === "marble") for (let i = 0; i < 6; i++) { await s.hold("a", 40); await s.run(220); }
+    await s.run(90);
+  }
+  assert.ok(NM.S.tix > 0, "some tickets were won");
+  assert.equal(s.store.save.tix, NM.S.tix, "tickets are saved");
+  assert.equal(s.stats().bad, 0);
+});
+
+test("night-market: the counter swaps tickets for a prize and a capsule", { timeout: 30000 }, async () => {
+  const s = start({ w: 346, h: 518 });
+  await s.run(20); await s.tap("a", 40); await s.run(250);
+  const NM = s.get("NM"), game = s.get("game");
+  NM.S.tix = 100; NM.S.tips.counter = 1;
+  game.go("counter", {}); await s.run(40);
+  for (let i = 0; i < 3; i++) await s.tap("right", 6);   /* 塑料手镯, 60 */
+  await s.tap("a", 20); await s.tap("a", 30);             /* 换 */
+  assert.equal(NM.S.owned.bracelet, 1);
+  assert.equal(NM.S.tix, 40);
+  assert.equal(NM.rounds.hoop(), 6, "the bangle gives the ring toss one more ring");
+  for (let i = 0; i < 6 && NM.busy; i++) await s.tap("a", 12);
+  for (let i = 0; i < 3; i++) await s.tap("down", 6);     /* the capsule machine */
+  await s.tap("a", 120); await s.tap("a", 20);
+  const caps = Object.values(NM.S.caps).reduce((a, b) => a + b, 0);
+  assert.equal(caps, 1, "one capsule");
+  assert.equal(NM.S.tix, 40 - NM.capPrice());
+  assert.equal(s.store.save.tix, NM.S.tix);
+  assert.equal(s.stats().bad, 0);
+});
+
+test("night-market: a spent night ends, the booth starts the next", { timeout: 30000 }, async () => {
+  const s = start({ w: 331, h: 359 });
+  await s.run(20); await s.tap("a", 40); await s.run(250);
+  const NM = s.get("NM");
+  NM.S.coins = 0;
+  s.get("game").go("street", { at: "hoop", from: "hoop" }); await s.run(80);
+  assert.equal(NM.S.endShown, 1, "the night's summary was shown");
+  for (let i = 0; i < 12 && NM.busy; i++) await s.tap("a", 15);
+  await s.hold("left", 160);
+  await s.tap("a", 20); await s.tap("a", 40);             /* 开始第 2 晚 */
+  assert.equal(NM.S.night, 2);
+  assert.equal(NM.S.coins, 12);
+});
+
+test("night-market: the save is never written over when it is newer or broken", async () => {
+  const store = { save: { v: 99, night: 7 } };
+  const s = start({ w: 331, h: 359 }, "en", store);
+  await s.run(20); await s.tap("a", 40); await s.run(40);
+  assert.equal(store.save.v, 99, "a newer save stays as it was");
+  assert.match(s.get("NM").saveMsg, /Newer save/);
+});
+
+test("night-market: the marble board pays about two tickets a marble at any pull, and every marble lands", () => {
+  const src = read("registry/apps/night-market/src/33-marble.js");
+  const NM = { rounds: {} };
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  new Function("NM", "HUD", "INK", "DARK", "MID", "PAPER", "clamp", "game", "t", "rand", src)(NM, 14, 0, 1, 2, 3, clamp, { scene() {} }, () => "", () => 0);
+  const M = NM.marble, rnd = mulberry32(9);
+  let all = 0, count = 0;
+  for (let p = 0; p <= 1.0001; p += 0.125) {
+    let tot = 0, mid = 0, n = 0;
+    for (let i = 0; i < 400; i++) {
+      /* the game adds the same small wobble to every pull */
+      const b = M.shoot(clamp(p + (rnd() - 0.5) * 0.08, 0, 1));
+      for (let k = 0; !b.rest && !b.back && k < 3000; k++) M.step(b, 1 / 60, rnd);
+      assert.ok(b.rest || b.back, "every marble lands in a slot or rolls back onto the spring");
+      if (b.back) continue;
+      n++; tot += M.VALUES[b.slot]; if (b.slot === 4) mid++;
+    }
+    const avg = tot / n;
+    all += tot; count += n;
+    assert.ok(avg > 0.8 && avg < 3.6, `pull ${p.toFixed(2)}: ${avg.toFixed(2)} tickets a marble`);
+    assert.ok(mid / n < 0.25, `pull ${p.toFixed(2)}: the middle slot stays rare (${(mid / n).toFixed(2)})`);
+  }
+  const mean = all / count;
+  assert.ok(mean > 1.6 && mean < 3.0, `on average ${mean.toFixed(2)} tickets a marble`);
+});

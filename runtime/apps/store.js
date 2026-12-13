@@ -68,11 +68,14 @@ function loadRegistry(force){
   }).then(function(idx){
     if(!idx || (idx.spec!=="lopda/0" && idx.spec!=="lopda/1") || !Array.isArray(idx.apps)) throw errCode("badindex",tr("store.badindex"));
     S.registry=idx; $("store-state").textContent=tr("store.count",{n:idx.apps.length});
-    /* icons and localized names are metadata: refresh them on installed apps whose code is unchanged */
+    /* icons, localized names and cheats are metadata: refresh them on installed apps whose code is unchanged
+       (a manifest can gain cheats without its index.html changing, and then no update would ever be offered) */
     idx.apps.forEach(function(r){
       var a=installedOf(r.id); if(!a || a.sha256!==r.sha256) return;
-      var icon=validIcon(r.icon)?r.icon:a.icon, i18n=validI18n(r.i18n);
-      if(JSON.stringify(a.icon)!==JSON.stringify(icon) || JSON.stringify(a.i18n)!==JSON.stringify(i18n)){ a.icon=icon; a.i18n=i18n; saveApp(a); }
+      var icon=validIcon(r.icon)?r.icon:a.icon, i18n=validI18n(r.i18n), ch=cheatsOf(r), cheats=ch ? ch : undefined;
+      if(JSON.stringify(a.icon)!==JSON.stringify(icon) || JSON.stringify(a.i18n)!==JSON.stringify(i18n) || JSON.stringify(a.cheats)!==JSON.stringify(cheats)){
+        a.icon=icon; a.i18n=i18n; if(cheats) a.cheats=cheats; else delete a.cheats; saveApp(a);
+      }
     });
     renderStore(true); if(!$("v-home").hidden) renderHome();
     checkCode();
@@ -82,6 +85,11 @@ function loadRegistry(force){
     if(!$("v-store").hidden) toast(tr("store.cantreach",{msg:netMsg(e)}));
   }).then(function(){ regLoading=null; });
   return regLoading;
+}
+/* a registry entry's cheats (SPEC.md 2.1) when every rule holds, else null */
+function cheatsOf(r){
+  var ch=r.spec==="lopda/1" && r.cheats!==undefined && window.LopdaCheats ? window.LopdaCheats.validate(r.cheats) : null;
+  return ch && ch.ok ? ch.cheats : null;
 }
 function installedOf(id){ for(var i=0;i<S.apps.length;i++) if(S.apps[i].id===id) return S.apps[i]; return null; }
 function registryApps(){ return (S.registry && S.registry.apps) || []; }
@@ -380,8 +388,8 @@ function fetchApp(r,extra){
       spec:r.spec||"lopda/0", buttons: r.spec==="lopda/1" && r.buttons===true, permissions: r.spec==="lopda/1" ? validPerms(r.permissions) : [],
       sha256:r.sha256, installed: prev ? prev.installed : Date.now(), updated: Date.now(), html:html};
     /* the app's declared cheats (SPEC.md 2.1): data for the Terminal's `cheat`, kept only when every rule holds */
-    var ch=r.spec==="lopda/1" && r.cheats!==undefined && window.LopdaCheats ? window.LopdaCheats.validate(r.cheats) : null;
-    if(ch && ch.ok) app.cheats=ch.cheats;
+    var ch=cheatsOf(r);
+    if(ch) app.cheats=ch;
     /* a preinstalled app keeps its place on the home screen through updates */
     var pre=(extra && extra.preinstalled) || (prev && prev.preinstalled);
     if(pre) app.preinstalled=pre;

@@ -16,6 +16,8 @@ test("registry/index.json is what build-index.mjs would write", (t) => {
   /* run the real tool on a copy, so the test never touches the working tree */
   const copy = tempDir(t);
   for (const d of ["tools", "sdk", "registry"]) cpSync(join(ROOT, d), join(copy, d), { recursive: true });
+  /* check-app.mjs reads the cheat rules from runtime/cheats.js, so an app with cheats needs it in the copy */
+  cpSync(join(ROOT, "runtime", "cheats.js"), join(copy, "runtime", "cheats.js"));
   execFileSync(process.execPath, [join(copy, "tools", "build-index.mjs")], { stdio: "pipe" });
   const fresh = JSON.parse(readFileSync(join(copy, "registry", "index.json"), "utf8"));
   const cur = readJSON("registry/index.json");
@@ -227,6 +229,8 @@ test("the only other sites a runtime script names are the calendar's holiday add
 test("build-index refuses an app that fails the checker", (t) => {
   const copy = tempDir(t);
   for (const d of ["tools", "sdk", "registry"]) cpSync(join(ROOT, d), join(copy, d), { recursive: true });
+  /* check-app.mjs reads the cheat rules from runtime/cheats.js, so an app with cheats needs it in the copy */
+  cpSync(join(ROOT, "runtime", "cheats.js"), join(copy, "runtime", "cheats.js"));
   const bad = join(copy, "registry", "apps", APP_IDS[0], "manifest.json");
   const m = JSON.parse(readFileSync(bad, "utf8")); m.license = "GPL-3.0";
   writeFileSync(bad, JSON.stringify(m));

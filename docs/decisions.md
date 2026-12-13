@@ -3358,3 +3358,5 @@ ENOENT、或存储没开都返回这组默认值。文件仍是只读，拼错�
   `apps/terminal.js`、`apps/store.js`、`strings.js`、`index.html`、`sw.js`、`core.js`（1.21.0）、
   `tools/check-app.mjs`、`tools/build-index.mjs`、`SPEC.md`；测试 `tests/terminal-scripting.test.mjs`、
   `tests/cheats.test.mjs` 和 lexer / parser / check-app 的新用例。
+- **1.21.1**：作弊码和图标、名字一样算元数据。商店拿到新的 index.json 时，代码没变的已装应用也会更新作弊码列表
+  （夜市第一次加作弊码时 index.html 没变，商店不会提示更新，已装的夜市就一直说没有作弊码）。代码：`apps/store.js`。

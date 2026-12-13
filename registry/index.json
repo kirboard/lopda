@@ -1,6 +1,6 @@
 {
   "spec": "lopda/1",
-  "generated": "2026-12-12",
+  "generated": "2026-12-13",
   "apps": [
     {
       "spec": "lopda/1",
@@ -354,6 +354,151 @@
       "path": "apps/sisyphus/index.html",
       "sha256": "f93389ee3d71e4d66809aa7f8ff9e33249325b75234ff046c0572ace8048fc70",
       "bytes": 115948
+    },
+    {
+      "spec": "lopda/1",
+      "id": "night-market",
+      "name": "夜市",
+      "glyph": "市",
+      "category": "game",
+      "buttons": true,
+      "icon": [
+        "................",
+        ".0.0.0.0.0.0.0..",
+        "..3...3...3...3.",
+        "................",
+        ".00000000000000.",
+        ".03311331133110.",
+        ".00000000000000.",
+        "..0..........0..",
+        "..0..000000..0..",
+        "..0..033330..0..",
+        "..0..030030..0..",
+        "..0..000000..0..",
+        ".00000000000000.",
+        ".01111111111110.",
+        ".00000000000000.",
+        "................"
+      ],
+      "version": "0.1.0",
+      "released": "2026-12-13",
+      "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台。一晚 12 个币，赢来的票换奖品、扭扭蛋。",
+      "i18n": {
+        "zh": {
+          "name": "夜市",
+          "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台。一晚 12 个币，赢来的票换奖品、扭扭蛋。"
+        },
+        "en": {
+          "name": "Carnival",
+          "description": "Ring toss, balloons, goldfish, marbles. Win tickets, swap them for prizes."
+        }
+      },
+      "author": "Haowei Wu",
+      "license": "MIT",
+      "cheats": [
+        {
+          "id": "unlock-all",
+          "zh": "奖品架上的 12 样奖品和 8 种扭蛋全部到手",
+          "en": "All 12 prizes and 8 capsule toys on the shelf",
+          "ops": [
+            {
+              "op": "merge",
+              "path": "save.owned",
+              "value": {
+                "pinwheel": 1,
+                "rattle": 1,
+                "top": 1,
+                "bracelet": 1,
+                "poi": 1,
+                "wrist": 1,
+                "bell": 1,
+                "tinfrog": 1,
+                "scope": 1,
+                "cat": 1,
+                "tiger": 1,
+                "bear": 1
+              }
+            },
+            {
+              "op": "add",
+              "path": "save.caps.c_haws",
+              "value": 1
+            },
+            {
+              "op": "add",
+              "path": "save.caps.c_skewer",
+              "value": 1
+            },
+            {
+              "op": "add",
+              "path": "save.caps.c_tofu",
+              "value": 1
+            },
+            {
+              "op": "add",
+              "path": "save.caps.c_candyfloss",
+              "value": 1
+            },
+            {
+              "op": "add",
+              "path": "save.caps.c_yam",
+              "value": 1
+            },
+            {
+              "op": "add",
+              "path": "save.caps.c_pancake",
+              "value": 1
+            },
+            {
+              "op": "add",
+              "path": "save.caps.c_chicken",
+              "value": 1
+            },
+            {
+              "op": "add",
+              "path": "save.caps.c_jelly",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "id": "tickets",
+          "zh": "票数设为 N",
+          "en": "Set tickets to N",
+          "arg": {
+            "type": "int",
+            "min": 0,
+            "max": 99999
+          },
+          "ops": [
+            {
+              "op": "set",
+              "path": "save.tix",
+              "value": "$arg"
+            }
+          ]
+        },
+        {
+          "id": "coins",
+          "zh": "今晚剩下的币设为 N",
+          "en": "Set tonight's coins to N",
+          "arg": {
+            "type": "int",
+            "min": 0,
+            "max": 99
+          },
+          "ops": [
+            {
+              "op": "set",
+              "path": "save.coins",
+              "value": "$arg"
+            }
+          ]
+        }
+      ],
+      "path": "apps/night-market/index.html",
+      "sha256": "6195c509a4a52a6a3fb20516d4533fcad4f8c5d97864232dc74338a344bf5b3f",
+      "bytes": 177886
     },
     {
       "spec": "lopda/1",
@@ -1049,7 +1194,7 @@
         "0000000000000000"
       ],
       "version": "0.1.0",
-      "released": "2026-12-11",
+      "released": "2026-12-12",
       "description": "常见算法和数据结构，一课一课学：看算法在屏幕上真的跑一遍，再由你来预测它的下一步。",
       "i18n": {
         "zh": {

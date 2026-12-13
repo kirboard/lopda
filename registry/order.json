@@ -1,7 +1,7 @@
 {
   "note": "The store's order inside each category (tools/build-index.mjs). Strongest apps first; apps not listed follow by id.",
   "order": [
-    "lao-zhang", "lost-deck", "whack-a-mole", "zhenyao-tower", "shanjiao-diner", "fake-yu", "paper-tower", "clockwork", "sisyphus",
+    "lao-zhang", "lost-deck", "whack-a-mole", "zhenyao-tower", "shanjiao-diner", "fake-yu", "paper-tower", "clockwork", "sisyphus", "night-market",
     "daily-box", "klotski", "photo-puzzle", "gomoku", "crossing", "tilt-maze",
     "string-tuner", "chord-book", "guitar-strum", "metronome", "calculator",
     "kana-cards", "english-travel", "chinese-travel", "japanese-travel", "algo-see",

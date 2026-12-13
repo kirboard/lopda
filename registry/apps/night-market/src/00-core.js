@@ -1,0 +1,267 @@
+/* 夜市 / Night Market: the core. One night is twelve coins; every stall takes a coin a round and pays in
+   tickets; the prize counter turns tickets into prizes and capsule toys. MIT License. Copyright (c) 2026 Haowei Wu.
+   Everything is drawn on lo-game's 160 x 144 four-tone screen; on a phone the canvas grows around it and the
+   extra rows are night sky above and pavement below (sdk/UI.md 13). */
+var NM = {};
+var INK = 0, DARK = 1, MID = 2, PAPER = 3;
+var HUD = 14;                      /* the top strip of the world: night, coins, tickets */
+var game = LoGame.create({
+  width: 160, height: 144, lang: "zh", fill: true,
+  bands: function (s, st) { (NM.bands || nightBands)(s, st); }
+});
+var T = game.t;
+function t(zh, en, vars) { return T({ zh: zh, en: en }, vars); }
+document.documentElement.lang = game.lang === "zh" ? "zh-CN" : "en";
+NM.rnd = LoGame.rng((Date.now() >>> 0) ^ 0x5bd1e995);
+function rand(a, b) { return a + NM.rnd.next() * (b - a); }
+function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+/* ---------------- the bands: night sky above the world, pavement under it ----------------
+   Every pixel every call (LO-GAME.md 2.1). Stars twinkle slowly; a row of bulbs hangs at the foot of the sky. */
+var STARS = [];
+(function () { var r = LoGame.rng(7); for (var i = 0; i < 60; i++) STARS.push([r.next(), r.next(), r.next()]); })();
+function nightBands(s, st) {
+  var w = st.w, h = st.h, top = st.y, ground = st.y + st.worldH;
+  s.clear(INK);
+  for (var i = 0; i < STARS.length; i++) {
+    var sx = Math.floor(STARS[i][0] * w), sy = Math.floor(STARS[i][1] * Math.max(0, top - 10));
+    if (sy < top - 10 && Math.floor(game.time * 0.7 + STARS[i][2] * 6) % 5 !== 0) s.pixel(sx, sy, STARS[i][2] > 0.7 ? MID : DARK);
+  }
+  if (top > 12) {                  /* a string of bulbs sagging along the bottom of the sky */
+    var y0 = top - 9;
+    for (var x = 0; x < w; x++) {
+      var ph = (x % 40) / 40, sag = Math.round(Math.sin(ph * Math.PI) * 4);
+      s.pixel(x, y0 + sag, DARK);
+      if (x % 10 === 5) {
+        var on = (Math.floor(game.time * 2) + Math.floor(x / 10)) % 3 !== 0;
+        s.rect(x - 1, y0 + sag + 1, 3, 3, on ? PAPER : DARK);
+      }
+    }
+  }
+  if (st.x > 0) {                  /* a wide stage: the sides are the same night, with the pavement line */
+    s.rect(0, ground - 14, st.x, 14, DARK);
+    s.rect(st.x + st.worldW, ground - 14, w - st.x - st.worldW, 14, DARK);
+  }
+  if (h > ground) {
+    s.rect(0, ground, w, h - ground, DARK);
+    s.dither(0, ground, w, h - ground, INK, 1);
+    for (var gx = (Math.floor(-game.time * 0) % 24); gx < w; gx += 24) s.rect(gx, ground + 2, 1, h - ground, INK);
+    s.rect(0, ground, w, 1, INK);
+  }
+}
+NM.nightBands = nightBands;
+
+/* ---------------- the save ----------------
+   {v: 1, night, coins, tix, nightTix, best, events: [ids], owned: {id: 1}, caps: {id: n}, tips: {}}
+   A save that cannot be read, or one from a newer version, is never written over (SPEC.md 8). */
+var SAVE_V = 1;
+NM.S = null; NM.saveOk = false; NM.saveMsg = null;
+function freshSave() {
+  return { v: SAVE_V, night: 0, coins: 0, tix: 0, nightTix: 0, best: 0, events: [], owned: {}, caps: {}, tips: {}, played: 0, prizes: 0, endShown: 0 };
+}
+NM.load = function () {
+  return game.load("save").then(function (v) {
+    if (v == null) { NM.S = freshSave(); NM.saveOk = true; return; }
+    if (typeof v !== "object" || typeof v.v !== "number") { NM.S = freshSave(); NM.saveMsg = t("存档格式不对，这次不保存", "Bad save: not saving"); return; }
+    if (v.v > SAVE_V) { NM.S = freshSave(); NM.saveMsg = t("新版本的存档，这次不保存", "Newer save: not saving"); return; }
+    var S = freshSave();
+    ["night", "coins", "tix", "nightTix", "best", "played", "prizes", "endShown"].forEach(function (k) { if (typeof v[k] === "number" && v[k] >= 0) S[k] = Math.floor(v[k]); });
+    if (Array.isArray(v.events)) S.events = v.events.filter(function (e) { return typeof e === "string"; }).slice(0, 3);
+    ["owned", "caps", "tips"].forEach(function (k) { if (v[k] && typeof v[k] === "object") S[k] = v[k]; });
+    NM.S = S; NM.saveOk = true;
+  }, function () { NM.S = freshSave(); NM.saveMsg = t("存档读不出，这次不保存", "Save unreadable: not saving"); });
+};
+NM.save = function () {
+  if (!NM.saveOk || !NM.S) return;
+  game.save("save", NM.S);
+  try { if (typeof PAD !== "undefined" && PAD.setSchema) PAD.setSchema(SAVE_V); } catch (e) {}
+};
+
+/* ---------------- tonight: coins, events and perks ---------------- */
+NM.EVENTS = [
+  { id: "hoop2", zh: "套圈摊票翻倍", en: "Ring toss pays double" },
+  { id: "wind", zh: "起风了，圈会偏", en: "Windy: rings drift" },
+  { id: "shots", zh: "气球摊多送 2 发", en: "Balloons: 2 extra shots" },
+  { id: "lively", zh: "金鱼特别活泼，每条多 1 票", en: "Lively fish: +1 ticket each" },
+  { id: "lucky", zh: "弹珠台中间格翻倍", en: "Marble board: centre slot x2" },
+  { id: "capsale", zh: "扭蛋便宜 5 票", en: "Capsules 5 tickets off" }
+];
+NM.has = function (id) { return !!(NM.S && NM.S.owned[id]); };
+NM.ev = function (id) { return !!(NM.S && NM.S.events.indexOf(id) >= 0); };
+NM.eventText = function (id) { for (var i = 0; i < NM.EVENTS.length; i++) if (NM.EVENTS[i].id === id) return T(NM.EVENTS[i]); return ""; };
+NM.coinsPerNight = function () { return 12 + (NM.has("cat") ? 1 : 0); };
+NM.startNight = function () {
+  var S = NM.S;
+  S.night += 1; S.coins = NM.coinsPerNight(); S.nightTix = 0;
+  var r = LoGame.rng(S.night * 7919 + 13), pool = NM.EVENTS.map(function (e) { return e.id; }), ev = [];
+  /* wind and double pay never fall on the same night: one stall at a time gets the story */
+  while (ev.length < 2) {
+    var e = pool.splice(Math.floor(r.next() * pool.length), 1)[0];
+    if ((e === "wind" && ev.indexOf("hoop2") >= 0) || (e === "hoop2" && ev.indexOf("wind") >= 0)) continue;
+    ev.push(e);
+  }
+  S.events = ev;
+  NM.save();
+};
+NM.payCoin = function () {
+  if (NM.S.coins <= 0) return false;
+  NM.S.coins -= 1; NM.S.played += 1; NM.save(); return true;
+};
+
+/* ---------------- tickets: the counter pops and the printer ticks ---------------- */
+NM.pops = [];
+NM.award = function (n, x, y) {
+  if (n <= 0) return;
+  NM.S.tix += n; NM.S.nightTix += n;
+  if (NM.S.nightTix > NM.S.best) NM.S.best = NM.S.nightTix;
+  NM.pops.push({ text: "+" + n, x: x, y: y, t: 0 });
+  var k = Math.min(n, 8);
+  for (var i = 0; i < k; i++) game.after(0.06 * i, function () { sfx("ticket"); });
+  NM.save();
+};
+
+/* ---------------- particles: small, few, gone in half a second ---------------- */
+NM.parts = [];
+NM.burst = function (x, y, n, tone, speed, grav) {
+  for (var i = 0; i < n; i++) {
+    var a = rand(0, Math.PI * 2), v = rand(speed * 0.4, speed);
+    NM.parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - speed * 0.3, life: rand(0.3, 0.6), tone: tone, g: grav == null ? 160 : grav });
+  }
+};
+NM.fxUpdate = function (dt) {
+  for (var i = NM.parts.length - 1; i >= 0; i--) {
+    var p = NM.parts[i];
+    p.life -= dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.life <= 0) NM.parts.splice(i, 1);
+  }
+  for (var j = NM.pops.length - 1; j >= 0; j--) { NM.pops[j].t += dt; if (NM.pops[j].t > 1.1) NM.pops.splice(j, 1); }
+};
+NM.fxDraw = function (g) {
+  for (var i = 0; i < NM.parts.length; i++) { var p = NM.parts[i]; g.pixel(p.x, p.y, p.tone); }
+  for (var j = 0; j < NM.pops.length; j++) {
+    var q = NM.pops[j], yy = q.y - Math.min(1, q.t * 2) * 12;
+    if (q.t < 0.9 || Math.floor(q.t * 20) % 2) g.text(q.text, q.x, yy, { align: "center", color: PAPER, shadow: INK });
+  }
+};
+NM.fxClear = function () { NM.parts.length = 0; NM.pops.length = 0; };
+
+/* ---------------- the HUD strip at the top of the world ---------------- */
+NM.hud = function (g, left) {
+  g.rect(0, 0, 160, HUD, INK);
+  g.rect(0, HUD - 1, 160, 1, DARK);
+  if (left) g.text(left, 3, 1, { color: PAPER });
+  var right = t("币{c} 票{n}", "C{c} T{n}", { c: NM.S.coins, n: NM.S.tix });
+  g.text(right, 157, 1, { color: PAPER, align: "right" });
+};
+
+/* ---------------- drawing helpers ---------------- */
+/* a sprite scaled about its bottom middle (nearest neighbour), for the ring toss's depth */
+NM.spriteScaled = function (g, spr, cx, by, sc, opt) {
+  var dw = Math.max(1, Math.round(spr.w * sc)), dh = Math.max(1, Math.round(spr.h * sc));
+  var x0 = Math.round(cx - dw / 2), y0 = Math.round(by - dh), solid = opt && opt.color != null ? opt.color : null, flip = !!(opt && opt.flip);
+  for (var y = 0; y < dh; y++) {
+    var sy = Math.min(spr.h - 1, Math.floor(y * spr.h / dh));
+    for (var x = 0; x < dw; x++) {
+      var sx = Math.min(spr.w - 1, Math.floor(x * spr.w / dw));
+      var v = spr.px[sy * spr.w + (flip ? spr.w - 1 - sx : sx)];
+      if (v !== 255) g.pixel(x0 + x, y0 + y, solid != null ? solid : v);
+    }
+  }
+};
+/* an ellipse outline; part: "back" draws the far (upper) half, "front" the near half, else the whole */
+NM.ellipse = function (g, cx, cy, rx, ry, tone, part, thick) {
+  var n = Math.max(16, Math.ceil((rx + ry) * 3));
+  for (var i = 0; i < n; i++) {
+    var a = i / n * Math.PI * 2, s = Math.sin(a);
+    if (part === "back" && s > 0) continue;
+    if (part === "front" && s <= 0) continue;
+    var x = Math.round(cx + Math.cos(a) * rx), y = Math.round(cy + s * ry);
+    g.pixel(x, y, tone);
+    if (thick) g.pixel(x, y + 1, tone);
+  }
+};
+NM.disc = function (g, cx, cy, rx, ry, tone) {
+  for (var y = -Math.ceil(ry); y <= Math.ceil(ry); y++) {
+    var f = 1 - (y * y) / (ry * ry); if (f < 0) continue;
+    var hw = Math.round(rx * Math.sqrt(f));
+    g.rect(Math.round(cx - hw), Math.round(cy + y), hw * 2 + 1, 1, tone);
+  }
+};
+/* a stall's first-time tip: a window as wide as the screen allows, every line wrapped inside it and centred, the last
+   line quieter. Long words or a narrow font never run past the window's edges. */
+NM.tip = function (g, lines, y) {
+  var W = 148, inner = W - 12, rows = [];
+  lines.forEach(function (l, i) { g.wrap(l, inner).forEach(function (w) { rows.push({ text: w, last: i === lines.length - 1 }); }); });
+  var lh = 13, h = rows.length * lh + 8, top = y == null ? Math.round(62 - h / 2) : y;
+  g.window(80 - W / 2, top, W, h);
+  rows.forEach(function (r, i) { g.text(r.text, 80, top + 5 + i * lh, { align: "center", color: r.last ? DARK : INK }); });
+};
+/* a gauge: a frame, a fill, and optional tick marks (fractions 0-1 from the bottom) */
+NM.gauge = function (g, x, y, w, h, frac, ticks) {
+  g.rect(x - 1, y - 1, w + 2, h + 2, INK);
+  g.rect(x, y, w, h, DARK);
+  var fh = Math.round(h * clamp(frac, 0, 1));
+  g.rect(x, y + h - fh, w, fh, PAPER);
+  if (ticks) for (var i = 0; i < ticks.length; i++) {
+    var ty = y + h - Math.round(h * ticks[i]);
+    g.rect(x - 3, ty, 2, 1, PAPER); g.rect(x + w + 1, ty, 2, 1, PAPER);
+  }
+};
+
+/* ---------------- sounds: soft, they repeat a lot ---------------- */
+NM.SFX = {
+  ticket: { wave: "triangle", from: 1500, to: 1500, ms: 30, vol: 0.25 },
+  coin: { wave: "triangle", from: 900, to: 1800, ms: 90, vol: 0.4 },
+  step: { wave: "noise", from: 300, to: 200, ms: 25, vol: 0.12 },
+  whoosh: { wave: "noise", from: 900, to: 300, ms: 260, attack: 60, vol: 0.3 },
+  charge: { wave: "triangle", from: 300, to: 300, ms: 40, vol: 0.15 },
+  clink: { wave: "square", duty: 1, from: 1900, to: 1600, ms: 80, vol: 0.22 },
+  thud: { wave: "noise", from: 180, to: 60, ms: 120, vol: 0.35 },
+  ringed: { wave: "triangle", from: 660, to: 1320, ms: 220, vol: 0.45 },
+  pop: { wave: "noise", from: 2400, to: 300, ms: 110, attack: 1, vol: 0.55 },
+  shot: { wave: "noise", from: 1200, to: 500, ms: 60, attack: 1, vol: 0.3 },
+  plink: { wave: "triangle", from: 1200, to: 1100, ms: 40, vol: 0.2 },
+  splash: { wave: "noise", from: 700, to: 200, ms: 220, attack: 10, vol: 0.3 },
+  tear: { wave: "noise", from: 500, to: 2000, ms: 160, attack: 1, vol: 0.4 },
+  catch: { wave: "triangle", from: 520, to: 1040, ms: 160, vol: 0.4 },
+  spring: { wave: "triangle", from: 200, to: 700, ms: 120, vol: 0.3 },
+  pin: { wave: "triangle", from: 2200, to: 2000, ms: 20, vol: 0.12 },
+  jackpot: { wave: "square", duty: 1, from: 520, to: 1560, ms: 500, vol: 0.3, vibrato: { depth: 0.5, rate: 12 } },
+  crank: { wave: "noise", from: 400, to: 300, ms: 90, attack: 5, vol: 0.3 },
+  open: { wave: "triangle", from: 400, to: 1200, ms: 200, vol: 0.4 },
+  nope: { wave: "triangle", from: 300, to: 180, ms: 160, vol: 0.3 }
+};
+var padSfx = game.sfx;
+game.sfx = function (s) { padSfx(typeof s === "string" && NM.SFX[s] ? NM.SFX[s] : s); };
+function sfx(id) { game.sfx(id); }
+
+/* ---------------- ◂ and HOME (UI.md 8.1, LO-GAME.md 5) ---------------- */
+var backFn = null;
+function onBack() { if (backFn) backFn(); }
+NM.leave = function (fn, guardText) {
+  if (typeof PAD === "undefined" || !PAD || typeof PAD.guard !== "function") return;
+  if (!fn !== !backFn) { if (fn) PAD.on("back", onBack); else PAD.off("back", onBack); }
+  backFn = fn || null;
+  PAD.guard(guardText || null);
+};
+/* a press that starts on the scenery is not a tap on the world (LO-GAME.md 2.1) */
+NM.worldTap = function (held) {
+  var p = game.pointer, st = game.stage;
+  return (held ? p.down : p.pressed) &&
+    p.stageX >= st.x && p.stageX < st.x + game.width && p.stageY >= st.y && p.stageY < st.y + game.height;
+};
+NM.busy = false;
+
+/* a stall's round is over: say what it paid, then play again or walk back out */
+NM.roundOver = async function (stall, summary) {
+  NM.busy = true;
+  var items = [t("再来一局（1 币）", "Again (1 coin)"), t("回到街上", "Back to the street")];
+  if (NM.S.coins <= 0) items = [t("回到街上", "Back to the street")];
+  var i = await game.choose(items, { title: summary, cancel: true });
+  NM.busy = false;
+  if (NM.S.coins > 0 && i === 0) {
+    if (NM.payCoin()) { sfx("coin"); return true; }
+  }
+  game.go("street", { at: stall, from: stall });
+  return false;
+};
