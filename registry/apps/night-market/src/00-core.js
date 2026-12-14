@@ -54,13 +54,13 @@ NM.nightBands = nightBands;
 /* ---------------- the save ----------------
    {v: 1, night, coins, tix, nightTix, best, events: [ids], owned: {id: 1}, caps: {id: n}, tips: {}, me: look code | null,
     ate: {dish id: times eaten}, fw: tonight's fireworks reason | null, fwShown: night of the last show,
-    fortune: {night, i} | null, goose: a goose at the ring toss tonight}
+    fortune: {night, i} | null, goose: a goose at the ring toss tonight, carts: tonight's carts [ids], 19-keepers.js}
    me is how you look on the street (src/25-me.js); a code that does not read is dropped, the default look comes back.
    A save that cannot be read, or one from a newer version, is never written over (SPEC.md 8). */
 var SAVE_V = 1;
 NM.S = null; NM.saveOk = false; NM.saveMsg = null;
 function freshSave() {
-  return { v: SAVE_V, night: 0, coins: 0, tix: 0, nightTix: 0, best: 0, events: [], owned: {}, caps: {}, tips: {}, played: 0, prizes: 0, endShown: 0, me: null, ate: {}, fw: null, fwShown: 0, fortune: null, goose: false };
+  return { v: SAVE_V, night: 0, coins: 0, tix: 0, nightTix: 0, best: 0, events: [], owned: {}, caps: {}, tips: {}, played: 0, prizes: 0, endShown: 0, me: null, ate: {}, fw: null, fwShown: 0, fortune: null, goose: false, carts: [] };
 }
 NM.load = function () {
   return game.load("save").then(function (v) {
@@ -72,9 +72,10 @@ NM.load = function () {
     if (Array.isArray(v.events)) S.events = v.events.filter(function (e) { return typeof e === "string"; }).slice(0, 3);
     ["owned", "caps", "tips", "ate"].forEach(function (k) { if (v[k] && typeof v[k] === "object") S[k] = v[k]; });
     if (typeof v.fw === "string" && NM.FW_TEXT[v.fw]) S.fw = v.fw;
-  if (typeof v.goose === "boolean") S.goose = v.goose;
-  if (v.fortune && typeof v.fortune.night === "number" && NM.FORTUNES[v.fortune.i]) S.fortune = { night: v.fortune.night, i: v.fortune.i };
-  if (typeof v.me === "string" && NMPeople.decode(v.me).look) S.me = v.me;
+    if (typeof v.goose === "boolean") S.goose = v.goose;
+    if (Array.isArray(v.carts)) S.carts = v.carts.filter(function (c, i, a) { return NM.CARTS.indexOf(c) >= 0 && a.indexOf(c) === i; }).slice(0, 2);
+    if (v.fortune && typeof v.fortune.night === "number" && NM.FORTUNES[v.fortune.i]) S.fortune = { night: v.fortune.night, i: v.fortune.i };
+    if (typeof v.me === "string" && NMPeople.decode(v.me).look) S.me = v.me;
     NM.S = S; NM.saveOk = true;
   }, function () { NM.S = freshSave(); NM.saveMsg = t("存档读不出，这次不保存", "Save unreadable: not saving"); });
 };
@@ -108,8 +109,9 @@ NM.startNight = function () {
     ev.push(e);
   }
   S.events = ev;
-  S.fw = NM.fwReason(NM.today());
-  S.goose = LoGame.rng(S.night * 4441 + 17).next() < 0.35;   /* about one night in three a goose walks the ring toss's mat */   /* 27-fireworks.js: weekends, 元旦, 除夕 and 初一 by the phone's date */
+  S.fw = NM.fwReason(NM.today());   /* 27-fireworks.js: weekends, 元旦, 除夕 and 初一 by the phone's date */
+  S.goose = LoGame.rng(S.night * 4441 + 17).next() < 0.35;   /* about one night in three a goose walks the ring toss's mat */
+  S.carts = NM.rollCarts(S.night);   /* 19-keepers.js: none, one or two carts at the far end of the upper lane */
   NM.save();
 };
 NM.payCoin = function () {
@@ -274,7 +276,7 @@ NM.OWNER = {
   ok: [["不错嘛！", "Not bad at all!"], ["有两下子！", "You've got a knack!"], ["手气正旺啊！", "You're on a roll!"]],
   great: [["打得真好啊……", "Nicely played..."], ["我的票啊……", "My poor tickets..."], ["来砸场子的吧……", "Here to ruin me?"]]
 };
-NM.GREAT = { hoop: 20, balloon: 14, fish: 15, marble: 20, pusher: 14 };
+NM.GREAT = { hoop: 20, balloon: 14, fish: 15, marble: 20, pusher: 14, rc: 10, boat: 9 };
 NM.GOOSE_LINE = ["我的鹅啊……", "My goose..."];   /* what the ring toss's keeper says when the goose runs off with a ring */
 NM.ownerMood = function (stall, earned) {
   return !(earned > 0) ? "none" : earned >= (NM.GREAT[stall] || 99) ? "great" : "ok";

@@ -270,7 +270,7 @@ NM.quitRound = async function () {
   var i = await game.choose([t("接着玩", "Keep playing"), t("回到街上", "Back to the street")], { title: t("这一局还没完", "This round isn't over") });
   NM.busy = false;
   if (i === 1 && game.top() === top) {
-    var at = { hoop: "hoop", balloon: "balloon", fish: "fish", marble: "marble", pusher: "pusher" }[NM.current] || null;
+    var at = { hoop: "hoop", balloon: "balloon", fish: "fish", marble: "marble", pusher: "pusher", rc: "rc", boat: "boat" }[NM.current] || null;
     game.go("street", { at: at, from: at });
   }
 };

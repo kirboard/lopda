@@ -314,7 +314,7 @@ test("night-market: every stall but the booth has its keeper; a big round sours 
   const NM = s.get("NM");
   for (const st of NM.STALLS) {
     const k = NM.keeperOf(st);
-    if (st.id === "booth" || st.closed) { assert.equal(k, null); continue; }
+    if (st.id === "booth" || st.closed || (NM.isShop(st) && !NM.dishAt(st))) { assert.equal(k, null); continue; }
     assert.ok(k && k.look, st.id + " has a keeper");
     const pic = NM.keeperPic(st, "street");
     assert.equal(pic.w * pic.h, pic.px.length);
@@ -336,27 +336,36 @@ test("night-market: every stall but the booth has its keeper; a big round sours 
   assert.equal(s.stats().bad, 0, "four tones only");
 });
 
-test("night-market: three dishes a night, a coin each, the save counts what you have tasted", async () => {
+test("night-market: three to five dishes a night, a coin each, the save counts what you have tasted", async () => {
   const s = start({ w: 331, h: 359 });
   await s.run(20); await s.tap("a", 40); await s.run(250);
   const NM = s.get("NM"), g = s.get("game").g;
   const tonight = NM.foodTonight().map((d) => d.id);
-  assert.equal(new Set(tonight).size, 3, "three different dishes");
-  assert.deepEqual(NM.foodTonight().map((d) => d.id), tonight, "the same three all night");
-  const seen = new Set();
-  for (let n = 1; n <= 40; n++) { NM.S.night = n; NM.foodTonight().forEach((d) => seen.add(d.id)); }
-  assert.equal(seen.size, NM.FOODS.length, "every dish comes round");
+  assert.equal(new Set(tonight).size, NM.dishCount(NM.S.night), "different dishes, as many as tonight's count");
+  assert.deepEqual(NM.foodTonight().map((d) => d.id), tonight, "the same ones all night");
+  const seen = new Set(), counts = { 3: 0, 4: 0, 5: 0 };
+  for (let n = 1; n <= 400; n++) {
+    NM.S.night = n; counts[NM.dishCount(n)]++;
+    const f = NM.foodTonight();
+    assert.ok(f.length >= 3 && f.length <= 5 && new Set(f.map((d) => d.id)).size === f.length);
+    f.forEach((d) => { assert.ok(!d.cart, "a cart's snack never takes a food stall"); seen.add(d.id); });
+    for (const k of [3, 4]) assert.equal(NM.dishAt(NM.stall("food" + (k + 1))) == null, f.length <= k, "food" + (k + 1) + " opens only with a dish");
+  }
+  assert.equal(seen.size, NM.FOODS.filter((d) => !d.cart).length, "every dish comes round");
+  for (const k of [3, 4, 5]) assert.ok(counts[k] > 60, "three, four and five dishes all happen: " + JSON.stringify(counts));
   NM.S.night = 1;
-  for (const d of NM.FOODS) {
-    assert.ok(NM.ART["food_" + d.id], d.id + " is drawn");
+  for (const d of NM.FOODS.concat(NM.GOODS)) {
+    assert.ok(NM.ART[(d.goods ? "goods_" : "food_") + d.id] || d.opts.every((o) => NM.ART[o[2]]), d.id + " is drawn");
     assert.equal(d.opts.length, 2);
     for (const lang of [0, 1]) {
       assert.ok(g.measure([d.name.zh, d.name.en][lang]) <= 72, "the sign fits: " + d.id);
       assert.ok(g.wrap([d.ask.zh, d.ask.en][lang], 104).length <= 2, d.id);
       for (const o of d.opts) assert.ok(g.wrap(o[1][lang], 104).length <= 2 && g.measure(o[0][lang]) <= 120, d.id);
+      if (d.done) assert.ok(g.wrap([d.done.zh, d.done.en][lang], 140).length <= 2, d.id);
     }
   }
-  assert.ok(NM.bannerFood(g).length <= 2, "tonight's food fits the opening word");
+  for (let n = 1; n <= 60; n++) { NM.S.night = n; assert.ok(NM.bannerFood(g).length <= 2, "tonight's food fits the opening word"); }
+  NM.S.night = 1;
   const st = NM.stall("food1"), d = NM.dishAt(st), coins = NM.S.coins;
   assert.equal(NM.stallName(st), d.name.zh);
   const done = NM.eat(st);
@@ -535,5 +544,109 @@ test("night-market: the coin pusher keeps every token, pays for what falls off t
   assert.ok(NM.busy && NM.ownerSaid.stall === "pusher", "the round is over");
   await s.tap("a", 40);                          /* again (1 coin) */
   assert.equal(NM.pile.st, pile, "the pile stays");
+  assert.equal(s.stats().bad, 0, "four tones only");
+});
+
+test("night-market: some nights one or two carts come; snacks are counted, film and cases are just for fun", { timeout: 30000 }, async () => {
+  const s = start({ w: 331, h: 359 });
+  await s.run(20); await s.tap("a", 40); await s.run(250);
+  const NM = s.get("NM"), g = s.get("game").g;
+  const n = { 0: 0, 1: 0, 2: 0 }, seen = new Set();
+  for (let k = 1; k <= 400; k++) {
+    const c = NM.rollCarts(k);
+    n[c.length]++; c.forEach((id) => seen.add(id));
+    assert.equal(new Set(c).size, c.length, "never the same cart twice");
+    assert.deepEqual(NM.rollCarts(k), c, "the same carts whenever that night comes");
+  }
+  assert.ok(n[0] > 60 && n[1] > 120 && n[2] > 80, JSON.stringify(n));
+  assert.equal(seen.size, 4, "all four carts come round");
+  NM.startNight();
+  assert.deepEqual(NM.S.carts, NM.rollCarts(NM.S.night), "the night rolls its carts");
+  for (let k = 0; k < 60; k++) {
+    NM.S.carts = NM.rollCarts(k + 1);
+    for (const l of NM.bannerFood(g, true)) assert.ok(g.measure(l) <= 132, l);
+  }
+  /* a snack: one coin, counted with the dishes */
+  NM.S.carts = ["chestnut", "film"]; NM.S.coins = 5; NM.S.ate = {};
+  assert.equal(NM.stallName(NM.stall("cart1")), "糖炒栗子");
+  let done = NM.eat(NM.stall("cart1"));
+  await s.tap("a", 10); await s.tap("a", 10);
+  for (let i = 0; i < 8; i++) await s.tap("a", 20);
+  await done;
+  assert.equal(NM.S.coins, 4); assert.equal(NM.S.ate.chestnut, 1); assert.equal(NM.tasted(), 1);
+  /* screen film: one coin, nothing counted */
+  done = NM.eat(NM.stall("cart2"));
+  await s.tap("a", 10); await s.tap("down", 2); await s.tap("a", 10);
+  for (let i = 0; i < 8; i++) await s.tap("a", 20);
+  await done;
+  assert.equal(NM.S.coins, 3); assert.equal(NM.S.ate.film, undefined);
+  /* a night with no cart: the slot is a parked cart and says so */
+  NM.S.carts = [];
+  assert.equal(NM.dishAt(NM.stall("cart1")), null);
+  assert.equal(NM.keeperOf(NM.stall("cart1")), null);
+  const st = NM.streetState(); st.p.x = 600; st.p.y = 150;
+  await s.run(20);
+  assert.equal(s.stats().bad, 0, "four tones only");
+  /* the save keeps tonight's carts; unknown ones and repeats are dropped */
+  const s2 = start({ w: 331, h: 359 }, "en", { save: { v: 1, night: 2, coins: 3, carts: ["film", "nope", "film", "seeds", "cases"] } });
+  await s2.run(20);
+  assert.deepEqual(s2.get("NM").S.carts, ["film", "seeds"]);
+});
+
+/* an even, careful driver: aims a few points ahead on the course, brakes for the tight turn */
+function autoDrive(R, kind, secs, look = 7) {
+  const car = R.newCar(), K = R.KIND[kind];
+  let laps = 0, off = 0;
+  for (let t = 0; t < secs; t += 1 / 60) {
+    const w = R.where(car.x, car.y), tgt = R.course[(w.i + look) % R.course.length];
+    let d = Math.atan2(tgt.y - car.y, tgt.x - car.x) - car.a;
+    while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+    if (R.drive(car, K, { gas: true, brake: false, steer: Math.abs(d) < 0.08 ? 0 : Math.sign(d) }, 1 / 60)) laps++;
+    if (w.d > R.HALF) off++;
+  }
+  return { laps, off };
+}
+
+test("night-market: RC cars and boats pay a lap only for going all the way round", { timeout: 30000 }, async () => {
+  const s = start({ w: 331, h: 359 });
+  await s.run(20);
+  const NM = s.get("NM"), R = NM.rc;
+  const car = autoDrive(R, "rc", R.DRIVE), boat = autoDrive(R, "boat", R.DRIVE);
+  assert.ok(car.laps >= 4 && car.laps <= 7, "a good driver laps the car 4 to 7 times: " + car.laps);
+  assert.ok(boat.laps >= 2 && boat.laps <= 4, "the boat drifts and is slower: " + boat.laps);
+  assert.ok(car.laps * R.KIND.rc.pay >= NM.GREAT.rc, "a great drive sours the keeper");
+  /* backing over the line and driving back over it pays nothing */
+  const c = R.newCar(); let laps = 0;
+  c.a = -Math.PI / 2;
+  for (let i = 0; i < 60; i++) laps += R.drive(c, R.KIND.rc, { gas: true, brake: false, steer: 0 }, 1 / 60) ? 1 : 0;
+  c.a = Math.PI / 2; c.vx = c.vy = 0;
+  for (let i = 0; i < 120; i++) laps += R.drive(c, R.KIND.rc, { gas: true, brake: false, steer: 0 }, 1 / 60) ? 1 : 0;
+  assert.equal(laps, 0, "no lap for a shortcut over the line");
+  /* the scene: a round runs out its time and the keeper's word follows */
+  const game = s.get("game");
+  await s.tap("a", 40);
+  NM.S.coins = 3; NM.S.tips.rc = 1;
+  game.go("rc", {}); await s.run(40);
+  await s.hold("a", 60);
+  await s.run(R.DRIVE * 60 + 30);
+  assert.ok(NM.ownerSaid && NM.ownerSaid.stall === "rc", "the round ends with the keeper's word");
+  await s.tap("down", 2); await s.tap("a", 40);
+  assert.equal(s.stats().bad, 0, "four tones only");
+});
+
+test("night-market: the pets stall is free; a pat gets an answer and B goes back to the street", { timeout: 30000 }, async () => {
+  const s = start({ w: 331, h: 359 }, "en");
+  await s.run(20); await s.tap("a", 40); await s.run(250);
+  const NM = s.get("NM"), game = s.get("game"), g = game.g, coins = NM.S.coins;
+  for (const p of NM.PETS) for (const l of [0, 1]) assert.ok(g.measure(p.name[l]) <= 37, p.name[l] + " fits under its pen");
+  NM.streetState().p.x = 100;
+  game.go("pets", {}); await s.run(40);
+  await s.tap("a", 10);              /* the tip */
+  await s.tap("right", 4); await s.tap("a", 4);
+  assert.ok(NM.pops.some((p) => p.text === "Peep!"), "the chicks peep");
+  await s.tap("b", 40);
+  const ps = NM.stall("pets"), p = NM.streetState().p;
+  assert.ok(Math.abs(p.x - (ps.x + ps.w / 2)) < 50, "back on the street in front of the pets: " + p.x);
+  assert.equal(NM.S.coins, coins, "looking is free");
   assert.equal(s.stats().bad, 0, "four tones only");
 });

@@ -158,3 +158,31 @@ shut this slice (shutters down, A says it is closed tonight); food comes in a la
   silver token falls a new one turns up further back. Simulated play: about 7 tickets a coin, 3 to 16 a round
   (a guess at the feel, to tune by playing); 14 tickets counts as a big round for the keeper's face.
 - Cheat for testing: `cheat night-market goose --yes`.
+
+## Step 3, slice 5: more food, and the carts (owner, 2026-12-14)
+
+- Three to five food stalls a night: the map is 176 px wider (744), and the lower lane gets a fourth and fifth food
+  stall past the "for rent" one. A night has 3 dishes about 40% of the time, 4 about 35% and 5 about 25%
+  (`NM.dishCount`, from the night's number); a stall with no dish tonight keeps its shutter down. The opening word lists
+  every dish, still in two lines at most.
+- Now and then, carts (`S.carts`, rolled when the night starts): two slots at the far end of the upper lane, empty on
+  about a quarter of the nights, one cart on about 45%, two on about 30%. Four carts: 瓜子花生 / seeds and peanuts and
+  糖炒栗子 / sugar-roasted chestnuts sell like a dish and count towards "tasted" (now 10 dishes); 贴膜 / screen film and
+  手机壳 / cases (checks or a duck) put something on your handheld for a coin, for fun, and nothing is counted. A cart is
+  drawn as a stall on two wheels; an empty slot shows a cart parked under its tarp. The opening word adds a line
+  "推车：…" on cart nights.
+- Cheat for testing: `cheat night-market carts <seeds|chestnut|film|cases> --yes` puts that cart out tonight.
+
+## Step 3, slice 6: RC cars and boats, and the pets (owner, 2026-12-14)
+
+- The map is 176 px wider again (920). The upper lane ends with 遥控车 / RC cars and a second "for rent" stall; the
+  lower lane with 遥控船 / RC boats and 小宠物 / Pets.
+- RC cars and boats (`src/35-rc.js`, one scene each over the same course): one coin buys 30 seconds on a little course
+  seen from above, a closed curve sampled into 96 points. LEFT / RIGHT steer, A or UP runs, B or DOWN brakes and backs
+  up. The car grips and slows on the grass (2 tickets a lap); the boat drifts on the water and slows in the reeds
+  (3 tickets a lap). A lap counts only after every quarter of the course in order, so a shortcut or backing over the
+  line pays nothing. A steady automatic driver makes about 5 laps with the car and 3 with the boat; people will make
+  fewer (a guess to tune by playing). 10 and 9 tickets count as a big round for the keeper's face.
+- Pets (`src/36-pets.js`): four pens behind glass, a hamster on its wheel, three chicks, two turtles and a rabbit.
+  Looking is free: LEFT / RIGHT pick a pen, A pats it and it answers (吱吱, 啾啾, the turtle pulls its head in, the
+  rabbit sniffs), B goes back to the street. Nothing is sold or counted.

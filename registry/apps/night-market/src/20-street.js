@@ -2,10 +2,12 @@
    below it, and a middle aisle down to the gate. The D-pad walks every way, A at a stall goes in. The prize counter
    stands at the top of the middle aisle; the fortune teller (28-fortune.js), the coin booth and tonight's three food stalls
    (19-keepers.js) are on the lower lane; some nights end in fireworks (27-fireworks.js). The coin pusher (34-pusher.js)
-   closes the upper lane; across from it an empty stall waits for a keeper ("for rent").
+   stands on the upper lane; across from it an empty stall waits for a keeper ("for rent"). Past them, some nights,
+   a fourth and fifth food stall open on the lower lane and one or two carts stand on the upper lane (19-keepers.js).
+   At the far end: the RC cars and RC boats (35-rc.js), the small pets (36-pets.js) and a second stall for rent.
    The people walking the aisles are tonight's cast (18-crowd.js): forum people talk when you meet them, the rest
    walk by, and a cat or a dog sometimes crosses. MIT License. */
-NM.MAP_W = 568;
+NM.MAP_W = 920;
 NM.MAP_H = 372;
 NM.ROWS = [124, 280];              /* where each lane's counters meet the aisle below them */
 NM.STALLS = [
@@ -25,12 +27,22 @@ NM.STALLS = [
   { id: "booth", row: 1, x: 144, w: 52, name: { zh: "换币", en: "Coins" } },
   { id: "food2", food: 1, row: 1, x: 284, w: 80, name: { zh: "小吃", en: "Snacks" } },
   { id: "food3", food: 2, row: 1, x: 380, w: 80, name: { zh: "小吃", en: "Snacks" } },
-  { id: "rent", row: 1, x: 468, w: 80, closed: true, name: { zh: "招租", en: "For rent" } }
+  { id: "rent", row: 1, x: 468, w: 80, closed: true, name: { zh: "招租", en: "For rent" } },
+  { id: "food4", food: 3, row: 1, x: 556, w: 80, name: { zh: "小吃", en: "Snacks" } },
+  { id: "food5", food: 4, row: 1, x: 644, w: 80, name: { zh: "小吃", en: "Snacks" } },
+  { id: "cart1", cart: 0, row: 0, x: 572, w: 72, name: { zh: "推车", en: "Cart" } },
+  { id: "cart2", cart: 1, row: 0, x: 660, w: 72, name: { zh: "推车", en: "Cart" } },
+  { id: "rc", row: 0, x: 744, w: 80, name: { zh: "遥控车", en: "RC cars" }, scene: "rc",
+    ask: { zh: "遥控车：1 币开 {n} 秒", en: "RC cars: 1 coin, {n} seconds" } },
+  { id: "rent2", row: 0, x: 832, w: 80, closed: true, name: { zh: "招租", en: "For rent" } },
+  { id: "boat", row: 1, x: 732, w: 88, name: { zh: "遥控船", en: "RC boats" }, scene: "boat",
+    ask: { zh: "遥控船：1 币开 {n} 秒", en: "RC boats: 1 coin, {n} seconds" } },
+  { id: "pets", row: 1, x: 828, w: 80, name: { zh: "小宠物", en: "Pets" } }
 ];
 /* where feet may go: the two aisles under the lanes and the middle aisle down to the gate */
 NM.WALK = [
-  { x: 6, y: 134, w: 556, h: 42 },
-  { x: 6, y: 290, w: 556, h: 42 },
+  { x: 6, y: 134, w: 908, h: 42 },
+  { x: 6, y: 290, w: 908, h: 42 },
   { x: 216, y: 134, w: 48, h: 226 }
 ];
 NM.GATE = { x: 240, y: 354 };
@@ -40,7 +52,9 @@ NM.rounds = {   /* what one coin buys at each stall, tonight's events and the pr
   hoop: function () { return 5 + (NM.has("bracelet") ? 1 : 0); },
   balloon: function () { return 8 + (NM.ev("shots") ? 2 : 0); },
   marble: function () { return 5 + (NM.has("bell") ? 1 : 0); },
-  pusher: function () { return 10; }
+  pusher: function () { return 10; },
+  rc: function () { return NM.rc.DRIVE; },
+  boat: function () { return NM.rc.DRIVE; }
 };
 NM.walkable = function (x, y) {
   for (var i = 0; i < NM.WALK.length; i++) {
@@ -204,6 +218,14 @@ NM.walkable = function (x, y) {
       }
     }
   }
+  /* a cart slot with no cart tonight: a cart parked under its tarp at the back, roped shut */
+  function parked(g, sx, w) {
+    var x = sx + 10, cw = w - 20;
+    g.rect(x, 78, cw, 26, DARK); g.dither(x, 78, cw, 26, MID, 1);
+    g.rect(x - 2, 74, cw + 4, 5, MID); g.rect(x - 2, 74, cw + 4, 1, PAPER);
+    for (var k = x + 8; k < x + cw - 4; k += 14) g.rect(k, 75, 1, 29, INK);
+    for (var wh = 0; wh < 2; wh++) { var wx = x + 8 + wh * (cw - 16); NM.disc(g, wx, OLD_GROUND - 6, 5, 5, INK); NM.disc(g, wx, OLD_GROUND - 6, 3, 3, DARK); }
+  }
   function glow(g, cx, cy) {
     g.sprite(A.bulb, cx - 1, cy);
     var on = Math.floor(game.time * 2 + cx) % 9 !== 0;
@@ -279,11 +301,29 @@ NM.walkable = function (x, y) {
       g.rect(sx + 4, 76, 8, 8, MID); g.frame(sx + 4, 76, 8, 8, INK);
       NM.disc(g, sx + 8, 62, 4, 5, Math.floor(t * 2) % 5 ? PAPER : MID);
       g.rect(sx + 8, 55, 1, 2, INK);
-    } else if (s.food != null) {
-      /* tonight's dish on the counter's left, steam curling up off the stove behind it */
-      var dish = NM.dishAt(s), spr = dish && A["food_" + dish.id];
+    } else if (s.id === "rc") {
+      /* a little track on the counter, a car going round it */
+      NM.ellipse(g, cx, 74, 26, 11, MID); NM.ellipse(g, cx, 74, 18, 6, MID);
+      var ra = t * 2.2;
+      g.rect(Math.round(cx + Math.cos(ra) * 22) - 2, Math.round(74 + Math.sin(ra) * 8.5) - 1, 4, 3, PAPER);
+      g.rect(sx + 8, 58, 10, 6, DARK); g.rect(sx + 10, 56, 2, 2, MID);   /* the remote on its hook */
+    } else if (s.id === "boat") {
+      /* a long tub of water, a boat or two making rings */
+      g.rect(sx + 6, 66, s.w - 12, 24, MID); g.rect(sx + 8, 68, s.w - 16, 20, DARK);
+      for (var bb = 0; bb < 2; bb++) {
+        var bxx = sx + 14 + ((t * 14 + bb * 37) % (s.w - 30)), byy = 73 + bb * 8;
+        g.rect(Math.round(bxx), byy, 6, 2, PAPER); g.pixel(Math.round(bxx) - 2, byy + 1, MID); g.pixel(Math.round(bxx) - 4, byy + 1, MID);
+      }
+    } else if (s.id === "pets") {
+      /* little cages on the counter: a wheel, a chick, a rabbit's ears */
+      for (var pc = 0; pc < 3; pc++) { g.frame(sx + 6 + pc * 22, 66, 20, 24, MID); g.rect(sx + 7 + pc * 22, 84, 18, 5, DARK); }
+      NM.ellipse(g, sx + 16, 76, 6, 6, PAPER); g.sprite(A.pet_chick, sx + 34, 80 - (Math.floor(t * 2) % 2));
+      g.sprite(A.pet_bunny, sx + 56, 79);
+    } else if (NM.isShop(s)) {
+      /* tonight's dish on the counter's left, steam curling up off the stove behind it; a goods cart has no stove */
+      var dish = NM.dishAt(s), spr = dish && (A[(dish.goods ? "goods_" : "food_") + dish.id] || A.goods_check);
       g.rect(sx + 6, 84, 40, 8, DARK); g.rect(sx + 6, 84, 40, 1, MID);
-      for (var st = 0; st < 3; st++) for (var sy = 0; sy < 18; sy += 2) {
+      if (dish && !dish.goods) for (var st = 0; st < 3; st++) for (var sy = 0; sy < 18; sy += 2) {
         var ph = (t * 12 + sy + st * 5) % 18;
         g.pixel(sx + 14 + st * 10 + Math.round(Math.sin((sy + t * 4 + st) * 0.7) * 2), 82 - ph, ph < 12 ? MID : DARK);
       }
@@ -295,10 +335,11 @@ NM.walkable = function (x, y) {
     var dy = base(s) - OLD_GROUND, sx = s.x;
     if (sx > cam.x + 160 || sx + s.w < cam.x || base(s) - 104 > cam.y + VIEW_H || base(s) < cam.y) return;
     g.origin(-cam.x, HUD - cam.y + dy);
+    if (s.cart != null && !NM.dishAt(s)) { parked(g, sx, s.w); world(g); return; }
     roof(g, sx, s.w, 32);
     g.rect(sx + 2, 52, s.w - 4, OLD_GROUND - 52, INK);
     g.rect(sx, 40, 2, OLD_GROUND - 40, DARK); g.rect(sx + s.w - 2, 40, 2, OLD_GROUND - 40, DARK);
-    var shut = s.closed || (s.food != null && !NM.dishAt(s)), kp = NM.keeperPic(s, "street");
+    var shut = s.closed || (NM.isShop(s) && !NM.dishAt(s)), kp = NM.keeperPic(s, "street");
     if (shut) {
       /* tonight this stall stays shut: the shutter is down */
       for (var k = sx + 3; k < sx + s.w - 3; k += 4) g.rect(k, 54, 3, OLD_GROUND - 56, k % 8 < 4 ? MID : DARK);
@@ -316,6 +357,10 @@ NM.walkable = function (x, y) {
       awning(g, sx, s.w, 42);
       glow(g, sx + Math.floor(s.w / 2), 57);
       sign(g, sx + s.w / 2, 29, NM.stallName(s));
+      if (s.cart != null) for (var wh = 0; wh < 2; wh++) {   /* a cart: two wheels under its counter */
+        var wx = sx + 12 + wh * (s.w - 24);
+        NM.disc(g, wx, OLD_GROUND - 3, 5, 5, INK); NM.disc(g, wx, OLD_GROUND - 3, 3, 3, DARK); g.pixel(wx, OLD_GROUND - 3, MID);
+      }
     }
     world(g);
   }
@@ -415,8 +460,8 @@ NM.walkable = function (x, y) {
   }
   function drawBanner(g) {
     if (banner <= 0) return;
-    /* the night's opening word: its number, its two events and the three dishes on the lower lane */
-    var S = NM.S, food = NM.bannerFood(g), fwt = NM.fwText(), goose = S.goose ? t("套圈摊来了一只鹅", "Goose at the ring toss") : "";
+    /* the night's opening word: its number, its two events, tonight's dishes and carts, the goose and the fireworks */
+    var S = NM.S, food = NM.bannerFood(g).concat(NM.bannerFood(g, true)), fwt = NM.fwText(), goose = S.goose ? t("套圈摊来了一只鹅", "Goose at the ring toss") : "";
     var more = (goose ? 1 : 0) + (fwt ? 1 : 0), h = 50 + (food.length + more) * 13, y = Math.round(HUD + 6 - Math.max(0, banner - 3.6) * 120);
     g.window(8, y, 144, h);
     g.text(t("第 {n} 晚", "Night {n}", { n: S.night }), 80, y + 5, { align: "center" });
@@ -440,13 +485,14 @@ NM.walkable = function (x, y) {
   async function interact() {
     var s = here; if (!s || NM.busy) return;
     NM.busy = true;
-    if (s.closed || (s.food != null && !NM.dishAt(s))) {
-      await game.say(s.id === "rent" ? t("空摊位，招租中。还没有人来开张。", "An empty stall, for rent. Nobody has opened it yet.")
-        : t("这个摊今晚没开。", "This stall is closed tonight."));
+    if (s.closed || (NM.isShop(s) && !NM.dishAt(s))) {
+      await game.say(s.closed ? t("空摊位，招租中。还没有人来开张。", "An empty stall, for rent. Nobody has opened it yet.")
+        : s.cart != null ? t("今晚这里没有推车来。", "No cart here tonight.") : t("这个摊今晚没开。", "This stall is closed tonight."));
       NM.busy = false; return;
     }
-    if (s.food != null) { await NM.eat(s); NM.busy = false; return; }
+    if (NM.isShop(s)) { await NM.eat(s); NM.busy = false; return; }
     if (s.id === "fortune") { await NM.tellFortune(s); NM.busy = false; return; }
+    if (s.id === "pets") { NM.busy = false; sfx("tap"); game.go("pets", {}); return; }
     if (s.id === "booth") {
       if (NM.S.coins > 0) {
         await game.say(t("还有 {n} 个币，先去玩吧。", "{n} coins left. Go and play.", { n: NM.S.coins }));
