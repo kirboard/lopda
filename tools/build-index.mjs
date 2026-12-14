@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 
 const root = join(import.meta.dirname, "..");
 const appsDir = join(root, "registry", "apps");
@@ -58,13 +59,15 @@ function datesFor(id, version) {
   return { released: first.date, updated };
 }
 
+/* the checker of this tree, loaded once: a process per app paid its start-up (about 3 s of library hashing) 31 times */
+const { checkApp } = await import(pathToFileURL(join(root, "tools", "check-app.mjs")).href);
 const apps = [];
 for (const id of ids) {
   const dir = join(appsDir, id);
-  try {
-    execFileSync(process.execPath, [join(root, "tools", "check-app.mjs"), dir], { stdio: "pipe" });
-  } catch (e) {
-    console.error(`skip ${id}: checker failed\n${e.stdout}`);
+  let r;
+  try { r = checkApp(dir); } catch (e) { r = { errors: [String(e && e.message || e)] }; }
+  if (r.errors.length) {
+    console.error(`skip ${id}: checker failed\n${r.errors.map((e) => "  error: " + e).join("\n")}`);
     continue;
   }
   const m = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8"));

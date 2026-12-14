@@ -42,28 +42,31 @@ jobs:
         env:
           E2E_SHARD: ${{ matrix.shard }}/4
   e2e-apps:
-    # The per-app browser tests (tests/e2e-*.test.mjs) and Tape4's (tests/studio-e2e.test.mjs).
+    # The per-app browser tests (tests/e2e-*.test.mjs), split into groups of about equal time by
+    # tools/e2e-split.mjs from tests/e2e-times.json, and Tape4's (tests/studio-e2e.test.mjs).
     # The plain `node --test` job above picks them up too but skips them, having no Playwright.
-    # One file at a time inside each job, as a local run of one file would go: the link tests
-    # time real audio between two pages, and a busy runner makes those flaky.
-    name: e2e (${{ matrix.group }})
+    # One file at a time inside each group, as a local run of one file would go: the link tests
+    # time real audio between two pages, and a busy runner makes those flaky. When a group passes
+    # the CI time budget (CONTRIBUTING.md, "CI time"), add a group here: tests/ci-budget.test.mjs
+    # reads the count from this list.
+    name: e2e (${{ matrix.group == 'studio' && 'studio' || format('apps {0}', matrix.group) }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        group: [apps, studio]
+        group: [1/3, 2/3, 3/3, studio]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm i --no-save playwright && npx playwright install --with-deps chromium
-      - if: matrix.group == 'apps'
-        run: node --test --test-concurrency=1 tests/e2e-*.test.mjs
+      - if: matrix.group != 'studio'
+        run: node tools/e2e-split.mjs run ${{ matrix.group }}
       - if: matrix.group == 'studio'
         run: node --test tests/studio-e2e.test.mjs
   # main's ruleset requires a check named "e2e"; the shards report as "e2e (k/4)" and the app
-  # groups as "e2e (apps)" / "e2e (studio)", so this one job passes only when every one of them
+  # groups as "e2e (apps k/n)" / "e2e (studio)", so this one job passes only when every one of them
   # passed (a failed or cancelled job fails it).
   e2e:
     needs: [e2e-shard, e2e-apps]

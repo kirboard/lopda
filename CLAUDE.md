@@ -69,7 +69,7 @@ sdk/            MIT. pad-shim.js (PAD bridge), lo-game.js (game framework), LO-G
                 examples/ (save-book, sound-board, sensor-desk, blow-candles: working examples kept out of the store, `dev.html?app=sdk/examples/<id>`; decisions.md section 72), fonts/ (lopix12, OFL)
 registry/       index.json (generated; its order is the store order inside each category, from order.json, unlisted apps after by id) + apps/<id>/{manifest.json,index.html,src/ (optional sources)}
 tools/          check-app.mjs (also prints each app's size, warns over 450 KB), build-index.mjs (also stamps each app's released/updated dates from git), bundle-app.mjs (+ lo-game.mjs alias), lo-game-lib.mjs, strip-js.mjs (what the bundler ships: every block
-                it fills loses comments and spare whitespace, tokens untouched, licence comments kept; decisions.md section 87), stamp-preview.mjs (Node 20+, no deps);
+                it fills loses comments and spare whitespace, tokens untouched, licence comments kept; decisions.md section 87), stamp-preview.mjs (Node 20+, no deps); e2e-split.mjs (the per-app browser tests in CI groups of about equal time, from tests/e2e-times.json);
                 ai-review.mjs (the AI pre-review behind .github/workflows/ai-review.yml: the owner's `/review` on a PR; diff as text only,
                 a fixed local scan with red/yellow levels per area, one chat completion with no tools whose rules are docs/ai-review.md,
                 a comment headed by one badge (PASS / CHECK / BLOCK, the stricter of scan and model); OpenCode by OIDC with var OPENCODE_CLIENT_ID, or secret AI_REVIEW_KEY; vars AI_REVIEW_URL / AI_REVIEW_MODEL);
@@ -179,7 +179,11 @@ node --test                                  # the test suite; must pass
   `compare <dirA> <dirB>` checks them pixel by pixel. Capture a worktree of main and your tree, then compare.
 - `tests/e2e.test.mjs` boots the runtime and every registry app in headless Chromium; it skips unless
   Playwright is installed (`npm i --no-save playwright && npx playwright install chromium`).
-  CI runs it in four shards, and every per-app `tests/e2e-*.test.mjs` plus `tests/studio-e2e.test.mjs` in the `e2e (apps)` / `e2e (studio)` jobs.
+  CI runs it in four shards, the per-app `tests/e2e-*.test.mjs` in time-balanced groups (`e2e (apps k/n)`, `tools/e2e-split.mjs`
+  from `tests/e2e-times.json`) and `tests/studio-e2e.test.mjs` in `e2e (studio)`.
+- CI time budget: every job's tests finish in 10 minutes or less; when tests grow past that, split the job (add an `e2e-apps`
+  group, shard, or split the file) instead of letting it grow. `tests/ci-budget.test.mjs` checks the app groups; CONTRIBUTING.md
+  "CI time" has the steps.
 - Browser tests start Chromium with `launchChromium(pw, options)` from `tests/helpers.mjs`, never `pw.chromium.launch`
   (tests/repo.test.mjs checks): it adds `--mute-audio --disable-audio-output` and stands in for `speechSynthesis.speak`
   (the system voice ignores both flags), so a run on a laptop is silent. A test's own speechSynthesis stub still sees every call.

@@ -68,3 +68,18 @@ What gets rejected:
 
 - Keep the design rule in mind: a change should remove a decision from the user
   or keep the count the same. Changes that add options need a strong reason.
+
+## CI time
+
+Every CI job should finish its tests in **10 minutes or less** (the time after setup, such as installing
+Chromium). When tests grow past that, split the job; do not let one job grow.
+
+- The per-app browser tests (`tests/e2e-*.test.mjs`) run in groups of about equal time:
+  `tools/e2e-split.mjs` balances them from `tests/e2e-times.json`, and `tests/ci-budget.test.mjs` fails when a group
+  is expected to pass the budget. Then add a group to `e2e-apps` in `.github/workflows/test.yml` (`1/4` ... `4/4`).
+- Each group's log ends with `e2e-time <file> <seconds>` lines. After adding or growing a browser test, refresh the
+  times from a CI log: `node tools/e2e-split.mjs times <log>`. A new file counts as 20 s until then.
+- One file over the budget on its own is split into two files (by language, screen size or part of the app).
+- The other jobs follow the same rule: `tests/e2e.test.mjs` already runs in four shards (`E2E_SHARD`); when the plain
+  `node --test` job passes 10 minutes, shard it too, or make its slowest tests cheaper first (a tool that starts a
+  process per app is the usual cause).
