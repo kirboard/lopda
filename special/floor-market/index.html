@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>地板夜市 · 捏个人 / Night Market people</title>
+<meta name="description" content="Lo-PDA special project #1: make your look for the Night Market game, as a short code a forum reply can carry.">
+<link rel="icon" href="../../runtime/icons/icon-192.png">
+<link rel="stylesheet" href="../../site/site.css">
+<style>
+/* Special project #1: the character page for 地板夜市 / Night Market. Phone first: the preview stays at the top while
+   the options scroll under it. Everything is drawn by ../../registry/apps/night-market/src/60-people.js, the same file
+   the game uses, and the lines in the game's font from ../../sdk/fonts/lopix12.json. No third-party requests.
+   MIT License, see LICENSE. */
+@font-face{font-family:"VT323";font-display:swap;src:url(../../runtime/fonts/vt323-002.woff2) format("woff2")}
+:root{
+  --case:#171815; --case-2:#22241f; --case-line:#33362e;
+  --ink:#1f2a14; --dark:#4a5a32; --mid:#7d8a58; --paper:#a3ad7e;
+  --on-case:#eef0e6; --on-case-dim:#9a9f8c; --home:#c4432f;
+  --f-body:-apple-system,"SF Pro Text",system-ui,"Segoe UI",Roboto,"PingFang SC",sans-serif;
+  --f-lcd:"VT323",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--case);color:var(--on-case);font:16px/1.5 var(--f-body);-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+.head{padding:22px 0 10px}
+.eyebrow{font:20px/1 var(--f-lcd);letter-spacing:.08em;color:var(--mid);text-transform:uppercase}
+h1{font:700 clamp(28px,6vw,40px)/1.1 var(--f-body);letter-spacing:-.02em;margin:6px 0 8px}
+.lede{color:var(--on-case-dim);margin:0;max-width:46ch}
+/* the preview: the game's own 160 x 144 screen, sticky under the site bar */
+.stage{position:sticky;top:calc(env(safe-area-inset-top,0px) + 52px);z-index:3;background:var(--case);padding:10px 0 8px;display:flex;gap:10px;align-items:flex-end}
+.lcd{background:var(--case-2);border-radius:12px;padding:8px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.35);flex:none}
+canvas.scr{display:block;width:min(60vw,320px);height:auto;image-rendering:pixelated;border-radius:4px;background:var(--paper)}
+.side{display:flex;flex-direction:column;gap:8px;min-width:0;flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:999px;padding:10px 16px;font:600 15px/1 var(--f-body);border:0;cursor:pointer;background:var(--case-2);color:var(--on-case);box-shadow:inset 0 0 0 1.5px var(--case-line)}
+.btn.home{background:var(--home);color:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.btn:disabled{opacity:.4;cursor:default}
+.code{font:18px/1.1 var(--f-lcd);letter-spacing:.06em;color:var(--on-case-dim);overflow-wrap:anywhere}
+/* tabs: one row that scrolls sideways */
+.tabs{position:sticky;z-index:2;background:var(--case);display:flex;gap:6px;overflow-x:auto;padding:6px 0 10px;scrollbar-width:none;border-bottom:1px solid var(--case-line)}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;min-height:40px;padding:8px 14px;border-radius:999px;border:0;background:var(--case-2);color:var(--on-case-dim);font:600 15px/1 var(--f-body);cursor:pointer}
+.tab[aria-selected="true"]{background:var(--paper);color:var(--ink)}
+.panel{padding:14px 0 28px}
+.group{margin-bottom:20px}
+.group h2{font:600 15px/1.2 var(--f-body);color:var(--on-case-dim);margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px}
+.opt{border:0;border-radius:10px;background:var(--paper);padding:4px 2px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--ink);font:12px/1.15 var(--f-body);min-height:44px;box-shadow:inset 0 0 0 2px transparent}
+.opt canvas{image-rendering:pixelated;width:48px;height:auto}
+.opt[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--ink);background:#b7c08f}
+.tones{display:flex;gap:10px}
+.tone{width:44px;height:44px;border-radius:10px;border:0;cursor:pointer;box-shadow:inset 0 0 0 2px var(--case-line)}
+.tone[aria-pressed="true"]{box-shadow:0 0 0 3px var(--on-case),inset 0 0 0 2px var(--case-line)}
+.slider{display:flex;align-items:center;gap:12px}
+.slider input{flex:1;height:44px;accent-color:var(--paper)}
+.slider span{font:20px/1 var(--f-lcd);min-width:2ch;text-align:right}
+label.f{display:block;font-weight:600;margin:14px 0 6px}
+input.t,textarea{width:100%;font:16px/1.4 var(--f-body);background:var(--paper);color:var(--ink);border:0;border-radius:10px;padding:11px 12px;min-height:44px}
+input.t::placeholder,textarea::placeholder{color:var(--dark)}
+.count{float:right;font:18px/1 var(--f-lcd);color:var(--on-case-dim)}
+.err{color:#e2a07f;font-size:14px;min-height:1.4em;margin-top:4px}
+.ok{color:#b9d48a}
+.check{display:flex;gap:12px;align-items:flex-start;min-height:44px;cursor:pointer;margin:6px 0 4px}
+.check input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--paper);flex:none}
+.check .dim{color:var(--on-case-dim);font-size:14px}
+.shot{margin:12px 0 0}
+.shot img{display:block;width:100%;max-width:400px;height:auto;image-rendering:pixelated;border-radius:6px}
+.shot figcaption{color:var(--on-case-dim);font-size:14px;margin-top:6px}
+.box{background:var(--case-2);border:1px solid var(--case-line);border-radius:14px;padding:16px;margin:10px 0 18px}
+.box h2{font:700 20px/1.2 var(--f-body);margin:0 0 8px}
+.box p,.box li{color:var(--on-case-dim);font-size:15px}
+.box ul{margin:8px 0 0;padding-left:20px}
+pre.json{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,Menlo,monospace;background:#0c0d0b;border:1px solid var(--case-line);border-radius:8px;padding:12px;margin:10px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+footer{padding:28px 0 40px;color:var(--on-case-dim);font-size:14px}
+footer a{color:inherit}
+@media (min-width:640px){canvas.scr{width:320px}}
+</style>
+</head>
+<body>
+<script src="../../site/site.js" data-root="../../" data-page=""></script>
+<main class="wrap">
+  <header class="head">
+    <div class="eyebrow" data-t="eyebrow"></div>
+    <h1 data-t="title"></h1>
+    <p class="lede" data-t="lede"></p>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="lcd"><canvas class="scr" id="scr" width="160" height="144" aria-label=""></canvas></div>
+    <div class="side">
+      <button class="btn" type="button" id="rand" data-t="random"></button>
+      <button class="btn" type="button" id="undo" data-t="undo"></button>
+      <div class="code" id="code"></div>
+    </div>
+  </div>
+
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+  <section class="panel" id="panel"></section>
+
+  <section class="box" id="out">
+    <h2 data-t="outH"></h2>
+    <p data-t="outP"></p>
+    <label class="check"><input type="checkbox" id="npc"><span><b data-t="npcL"></b><br><span class="dim" data-t="npcP"></span></span></label>
+    <div class="err" id="outErr"></div>
+    <pre class="json" id="json"></pre>
+    <div class="row"><button class="btn home" type="button" id="copy" data-t="copy"></button><button class="btn" type="button" id="shot" data-t="shot"></button><span id="copied" class="ok"></span></div>
+    <figure class="shot" id="shotOut" hidden><img id="shotImg" alt=""><figcaption data-t="shotHint"></figcaption></figure>
+  </section>
+
+  <section class="box">
+    <h2 data-t="inH"></h2>
+    <p data-t="inP"></p>
+    <textarea id="paste" rows="4" data-ph="inPh"></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn" type="button" id="load" data-t="load"></button></div>
+    <div class="err" id="inErr"></div>
+  </section>
+
+  <section class="box">
+    <h2 data-t="rulesH"></h2>
+    <ul id="rules"></ul>
+  </section>
+</main>
+<footer class="wrap"><span data-t="foot"></span></footer>
+
+<script src="../../registry/apps/night-market/src/60-people.js"></script>
+<script>
+(function () {
+  "use strict";
+  var P = NMPeople, site = window.LopdaSite || { lang: "zh", onLang: function () {} };
+  var lang = site.lang;
+  var PAL = ["#1f2a14", "#4a5a32", "#7d8a58", "#a3ad7e"], RGB = [[31, 42, 20], [74, 90, 50], [125, 138, 88], [163, 173, 126]];
+  var T = {
+    zh: {
+      eyebrow: "特别企划 #1", title: "地板夜市 · 捏个人",
+      lede: "给自己捏一个形象，写最多三句话。复制最下面那段文字回帖，你就会出现在 Lo-PDA 的地板夜市里逛街。",
+      random: "随机", undo: "撤销",
+      outH: "回帖用的这一段", outP: "确认预览没问题，复制这一段到论坛的企划帖回帖。",
+      copy: "复制", copied: "已复制", shot: "存成图片", shotHint: "可以把这张图和回帖一起发。手机上没弹出保存的话，长按图片保存。",
+      shotTitle: "地板夜市·捏个人",
+      npcL: "也愿意去 Lo-PDA 的其他 app 里当 NPC（可选）",
+      npcP: "勾上的话，你的形象和这几句话也可能出现在别的 Lo-PDA app 里，比如当路人或店主。不勾就只在地板夜市里。", copyFail: "没能复制，请长按选中这段手动复制",
+      inH: "从回帖读回来", inP: "把一段回帖贴在这里，可以看它在游戏里的样子，也可以接着改。",
+      inPh: "{\"v\":1,\"id\":...}", load: "预览这段", loaded: "读进来了，可以接着改",
+      rulesH: "须知",
+      rules: ["形象和你写的话会以 MIT 许可放进 Lo-PDA 的开源仓库，谁都能看到和复用。",
+        "只用你自己的论坛 ID。不写脏话、链接、电话号码，也不写别人的真实信息。",
+        "想撤下来说一声，之后的版本会删掉；已经发布的旧版本和 git 历史里还会留着。",
+        "摊位冠名先到先得，一个 ID 一个摊位，摊主会长成你捏的样子。",
+        "勾了「其他 app 当 NPC」的，也可能出现在 Lo-PDA 的其他 app 里，同样按 MIT；之后想撤回，重新回帖不勾就行。",
+        "第一版里的路人是随机生成的，会慢慢换成大家捏的人。"],
+      foot: "Lo-PDA 特别企划。本页的画法和游戏里是同一份代码。",
+      tabs: { body: "身材", hair: "发型", face: "脸", glasses: "眼镜", hat: "帽子", top: "上衣", bottom: "下装", shoes: "鞋", prop: "道具", words: "说的话" },
+      fields: { sex: "性别", skin: "肤色", height: "高矮", build: "胖瘦", head: "脸型", hair: "发型", hairTone: "发色", eyes: "眼睛",
+        brows: "眉毛", mouth: "嘴", beard: "胡子", glasses: "眼镜", hat: "帽子", hatTone: "帽子颜色", top: "上衣", topTone: "上衣颜色",
+        topPat: "花纹", bottom: "下装", bottomTone: "下装颜色", shoes: "鞋", shoeTone: "鞋的颜色", prop: "手里拿的" },
+      idL: "论坛 ID", idPh: "你在论坛的 ID", lineL: "第 {n} 句", linePh: "可以空着",
+      errs: { empty: "不能是空的", long: "太长了", "char": "游戏的字体里没有「{ch}」", word: "这句里有不合适的词", link: "不能写链接或邮箱",
+        number: "不能写电话号码这样的长数字", space: "开头、结尾不要空格，也不要连着两个空格", json: "这不是一段完整的回帖", version: "看不懂这个版本",
+        lines: "最多三句话", key: "这段被改动过，请回到本页重新生成", prefix: "形象码不对", length: "形象码长度不对", letter: "形象码里有不认识的字母",
+        check: "形象码校验不对，可能抄错了", range: "形象码里有超出范围的选项" },
+      needId: "先在「说的话」里填上论坛 ID", where: { id: "论坛 ID：", look: "形象码：", line: "第 {n} 句：", lines: "", json: "", v: "", k: "" },
+      loading: "正在读游戏字体…", fontFail: "游戏字体没读到，暂时没法检查字。"
+    },
+    en: {
+      eyebrow: "Special project #1", title: "Night Market: make yourself",
+      lede: "Make a look for yourself and write up to three lines. Copy the text at the bottom into a reply on the forum, and you'll walk the Night Market in Lo-PDA.",
+      random: "Random", undo: "Undo",
+      outH: "Your reply", outP: "When the preview looks right, copy this into a reply on the project's forum thread.",
+      copy: "Copy", copied: "Copied", shot: "Save as picture", shotHint: "Post this picture with your reply. If your phone didn't offer to save it, long-press the picture.",
+      shotTitle: "Night Market",
+      npcL: "I'm happy to be an NPC in other Lo-PDA apps too (optional)",
+      npcP: "Ticked, your look and lines may also turn up in other Lo-PDA apps, as a passer-by or a shopkeeper. Unticked, you stay in the Night Market.", copyFail: "Couldn't copy: long-press the text to copy it",
+      inH: "Read a reply back", inP: "Paste a reply here to see how it looks in the game, or to keep editing it.",
+      inPh: "{\"v\":1,\"id\":...}", load: "Preview this", loaded: "Read it in: you can keep editing",
+      rulesH: "Before you post",
+      rules: ["Your look and lines go into Lo-PDA's open-source repository under the MIT licence, where anyone can see and reuse them.",
+        "Use only your own forum ID. No swearing, links, phone numbers or anyone's real details.",
+        "Ask and later versions will take yours out; released versions and the git history keep the old ones.",
+        "Stall names are first come, first served, one stall per ID, and the stall keeper takes your look.",
+        "If you tick \"NPC in other apps\", you may turn up in other Lo-PDA apps too, under the same MIT licence; to take it back, reply again unticked.",
+        "The first version's passers-by are random people who give way to yours over time."],
+      foot: "A Lo-PDA special project. This page draws with the same code as the game.",
+      tabs: { body: "Body", hair: "Hair", face: "Face", glasses: "Glasses", hat: "Hat", top: "Top", bottom: "Bottom", shoes: "Shoes", prop: "Carry", words: "Words" },
+      fields: { sex: "Sex", skin: "Skin", height: "Height", build: "Build", head: "Face shape", hair: "Hair", hairTone: "Hair colour", eyes: "Eyes",
+        brows: "Brows", mouth: "Mouth", beard: "Beard", glasses: "Glasses", hat: "Hat", hatTone: "Hat colour", top: "Top", topTone: "Top colour",
+        topPat: "Pattern", bottom: "Bottom", bottomTone: "Bottom colour", shoes: "Shoes", shoeTone: "Shoe colour", prop: "In hand" },
+      idL: "Forum ID", idPh: "Your ID on the forum", lineL: "Line {n}", linePh: "May stay empty",
+      errs: { empty: "Can't be empty", long: "Too long", "char": "The game's font has no “{ch}”", word: "This line has a word that isn't allowed", link: "No links or email addresses",
+        number: "No long numbers like phone numbers", space: "No space at the start or end, or two in a row", json: "This isn't a whole reply", version: "Unknown version",
+        lines: "Three lines at most", key: "This was changed by hand: make it again on this page", prefix: "Wrong look code", length: "The look code has the wrong length", letter: "The look code has a letter it can't use",
+        check: "The look code doesn't check out: maybe a typo", range: "The look code has an option out of range" },
+      needId: "Fill in your forum ID under Words first", where: { id: "Forum ID: ", look: "Look code: ", line: "Line {n}: ", lines: "", json: "", v: "", k: "" },
+      loading: "Loading the game's font…", fontFail: "Couldn't load the game's font, so characters aren't checked yet."
+    }
+  };
+  function t(k) { return T[lang][k]; }
+  function fmt(s, v) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v[k] != null ? v[k] : m; }); }
+
+  var TABS = [
+    ["body", ["sex", "skin", "height", "build", "head"]], ["hair", ["hair", "hairTone"]], ["face", ["eyes", "brows", "mouth", "beard"]],
+    ["glasses", ["glasses"]], ["hat", ["hat", "hatTone"]], ["top", ["top", "topPat", "topTone"]], ["bottom", ["bottom", "bottomTone"]],
+    ["shoes", ["shoes", "shoeTone"]], ["prop", ["prop"]], ["words", []]];
+  var SLIDERS = { height: 1, build: 1 }, TONEF = { hairTone: 1, hatTone: 1, topTone: 1, bottomTone: 1, shoeTone: 1 };
+  var HEADONLY = { hair: 1, eyes: 1, brows: 1, mouth: 1, beard: 1, glasses: 1, hat: 1, head: 1 };
+
+  // ---- state, kept on this device so a reload keeps the work ----
+  var KEY = "lopda-floor-market-draft";
+  var st = { look: P.defaults(), id: "", lines: ["", "", ""], npc: false }, undo = [], tab = "body";
+  try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved && saved.look) { var d = P.decode(saved.look); if (d.look) st.look = d.look; st.id = String(saved.id || ""); st.lines = (saved.lines || []).concat(["", "", ""]).slice(0, 3).map(String); st.npc = saved.npc === true; } } catch (e) {}
+  if (!localStorage.getItem(KEY)) st.look = P.random();
+  function keep() { try { localStorage.setItem(KEY, JSON.stringify({ look: P.encode(st.look), id: st.id, lines: st.lines, npc: st.npc })); } catch (e) {} }
+  function setLook(nl) { undo.push(P.encode(st.look)); if (undo.length > 60) undo.shift(); st.look = nl; changed(true); }
+
+  // ---- the game's font ----
+  var glyphs = null, fontState = "loading";
+  fetch("../../sdk/fonts/lopix12.json").then(function (r) { return r.json(); }).then(function (j) { glyphs = j.glyphs || j; fontState = "ok"; changed(false); })["catch"](function () { fontState = "fail"; changed(false); });
+  function has(ch) { return !glyphs || ch === " " || Object.prototype.hasOwnProperty.call(glyphs, ch); }
+  var gcache = {};
+  function glyph(ch) {
+    if (gcache[ch]) return gcache[ch];
+    var s = glyphs && glyphs[ch]; if (!s) return null;
+    var i = s.indexOf(":"), w = +s.slice(0, i), bin = atob(s.slice(i + 1)), n = w * 14, bits = new Uint8Array(n);
+    for (var k = 0; k < n; k++) bits[k] = (bin.charCodeAt(k >> 3) >> (7 - (k & 7))) & 1;
+    return (gcache[ch] = { w: w, bits: bits });
+  }
+
+  // ---- drawing into a tone buffer, then the canvas ----
+  function buf(w, h, bg) { var b = new Uint8Array(w * h); for (var i = 0; i < b.length; i++) b[i] = bg; return { w: w, h: h, t: b }; }
+  function blit(b, pic, x, y, flip) {
+    for (var j = 0; j < pic.h; j++) for (var i = 0; i < pic.w; i++) {
+      var v = pic.px[j * pic.w + (flip ? pic.w - 1 - i : i)];
+      if (v === 255) continue;
+      var X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= b.w || Y >= b.h) continue;
+      b.t[Y * b.w + X] = v;
+    }
+  }
+  function text(b, s, x, y, tone) {
+    var cs = P.chars(s);
+    for (var c = 0; c < cs.length; c++) {
+      var g = glyph(cs[c]); if (!g) { x += 6; continue; }
+      for (var j = 0; j < 14; j++) for (var i = 0; i < g.w; i++) if (g.bits[j * g.w + i]) { var X = x + i, Y = y + j; if (X >= 0 && X < b.w && Y >= 0 && Y < b.h) b.t[Y * b.w + X] = tone; }
+      x += g.w;
+    }
+    return x;
+  }
+  function measure(s) { var w = 0, cs = P.chars(s); for (var c = 0; c < cs.length; c++) { var g = glyph(cs[c]); w += g ? g.w : 6; } return w; }
+  function rectT(b, x0, y0, x1, y1, tone) { for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) b.t[y * b.w + x] = tone; }
+  function paint(cv, b) {
+    var ctx = cv.getContext("2d"), img = ctx.createImageData(b.w, b.h);
+    for (var i = 0; i < b.t.length; i++) { var c = RGB[b.t[i]]; img.data[i * 4] = c[0]; img.data[i * 4 + 1] = c[1]; img.data[i * 4 + 2] = c[2]; img.data[i * 4 + 3] = 255; }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  // The preview screen: the talking view on the left (the full figure), a box of lines below, and the same person
+  // walking at street size on the right, turning round, so both sizes show at once.
+  var scr = document.getElementById("scr"), tick = 0, linePick = -1;
+  function drawScreen() {
+    var b = buf(160, 144, 3);
+    rectT(b, 0, 98, 160, 144, 2);
+    // the full figure stands at the left of its picture; the room on its right is for what it holds
+    blit(b, P.render(st.look, { size: "full", dir: 0 }), 4, 2);
+    // the walker: front, right, back, left; two steps a beat; placed by its feet, so turning round stays in place
+    var turn = Math.floor(tick / 16) % 4, step = [0, 1, 0, 2][Math.floor(tick / 4) % 4];
+    var dir = [0, 2, 1, 2][turn], flip = turn === 3, wk = P.render(st.look, { size: "street", dir: dir, frame: step });
+    blit(b, wk, 132 - (flip ? wk.w - 1 - wk.ax : wk.ax), 44, flip);
+    rectT(b, 116, 84, 150, 85, 1);
+    // the lines: one at a time in a box, as the game shows them
+    var lines = st.lines.filter(function (l) { return l; });
+    rectT(b, 2, 104, 158, 142, 3); rectT(b, 2, 104, 158, 105, 0); rectT(b, 2, 141, 158, 142, 0); rectT(b, 2, 104, 3, 142, 0); rectT(b, 157, 104, 158, 142, 0);
+    // the name on a tab on the box's top edge, at the right, clear of the figure and what it holds
+    var name = st.id || (lang === "zh" ? "你的 ID" : "your ID"), nw = Math.min(84, Math.max(24, measure(name))), nx = 157 - nw - 8;
+    rectT(b, nx, 88, 158, 106, 3); rectT(b, nx, 88, 158, 89, 0); rectT(b, nx, 88, nx + 1, 105, 0); rectT(b, 157, 88, 158, 105, 0);
+    text(b, name, nx + 4, 90, st.id ? 0 : 1);
+    if (lines.length) {
+      var li = linePick >= 0 && st.lines[linePick] ? lines.indexOf(st.lines[linePick]) : Math.floor(tick / 40) % lines.length;
+      text(b, lines[li < 0 ? 0 : li], 8, 110, 0);
+      text(b, (li + 1) + "/" + lines.length, 128, 124, 1);
+    } else text(b, lang === "zh" ? "……" : "...", 8, 110, 1);
+    paint(scr, b);
+  }
+  setInterval(function () { tick++; drawScreen(); }, 100);
+
+  // thumbnails: the current look with one option changed; head options show the head bigger
+  function thumb(field, v) {
+    var l = {}; for (var k in st.look) l[k] = st.look[k];
+    l[field] = v;
+    if (field === "hatTone" && !l.hat) l.hat = 2;
+    if (field === "topPat" && l.topTone === 3) l.topTone = 1;
+    var pic = P.render(l, { size: "full", dir: 0 }), cv = document.createElement("canvas"), b;
+    if (HEADONLY[field]) {
+      var top = 96 - (64 + l.height * 3) - 10;
+      b = buf(48, 44, 3); blit(b, pic, 0, -Math.max(0, top));
+    } else { b = buf(field === "prop" ? pic.w : 48, 96, 3); blit(b, pic, 0, 0); } // only the props need the room on the right
+    cv.width = b.w; cv.height = b.h; paint(cv, b);
+    cv.style.width = (HEADONLY[field] ? 48 : Math.round(b.w * 40 / 48)) + "px";
+    return cv;
+  }
+
+  // ---- the panel ----
+  var panel = document.getElementById("panel"), tabsEl = document.getElementById("tabs");
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function drawTabs() {
+    tabsEl.innerHTML = "";
+    TABS.forEach(function (tb) {
+      var b = el("button", "tab", t("tabs")[tb[0]]); b.type = "button"; b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", tb[0] === tab ? "true" : "false");
+      b.onclick = function () { tab = tb[0]; drawTabs(); drawPanel(); b.scrollIntoView({ block: "nearest", inline: "center" }); };
+      tabsEl.appendChild(b);
+    });
+  }
+  function drawPanel() {
+    panel.innerHTML = "";
+    var fields = TABS.filter(function (x) { return x[0] === tab; })[0][1];
+    if (tab === "words") return drawWords();
+    fields.forEach(function (f) {
+      var g = el("div", "group"); g.appendChild(el("h2", null, t("fields")[f]));
+      var info = P.field[f];
+      if (SLIDERS[f]) {
+        var row = el("div", "slider"), inp = document.createElement("input"), out = el("span", null, String(st.look[f] + 1));
+        inp.type = "range"; inp.min = 0; inp.max = info.max; inp.step = 1; inp.value = st.look[f];
+        inp.setAttribute("aria-label", t("fields")[f]);
+        inp.oninput = function () { var nl = copy(st.look); nl[f] = +inp.value; out.textContent = String(nl[f] + 1); setLook(nl); };
+        row.appendChild(inp); row.appendChild(out); g.appendChild(row);
+      } else if (TONEF[f]) {
+        var tr = el("div", "tones");
+        info.opts.forEach(function (o, v) {
+          var b = el("button", "tone"); b.type = "button"; b.style.background = PAL[v]; b.title = o[lang === "zh" ? 0 : 1];
+          b.setAttribute("aria-label", o[lang === "zh" ? 0 : 1]); b.setAttribute("aria-pressed", st.look[f] === v ? "true" : "false");
+          b.onclick = function () { var nl = copy(st.look); nl[f] = v; setLook(nl); drawPanel(); };
+          tr.appendChild(b);
+        });
+        g.appendChild(tr);
+      } else {
+        var grid = el("div", "grid");
+        info.opts.forEach(function (o, v) {
+          var b = el("button", "opt"); b.type = "button"; b.setAttribute("aria-pressed", st.look[f] === v ? "true" : "false");
+          b.appendChild(thumb(f, v)); b.appendChild(el("span", null, o[lang === "zh" ? 0 : 1]));
+          b.onclick = function () { var nl = copy(st.look); nl[f] = v; setLook(nl); drawPanel(); };
+          grid.appendChild(b);
+        });
+        g.appendChild(grid);
+      }
+      panel.appendChild(g);
+    });
+  }
+  function errText(r) {
+    if (!r) return "";
+    return fmt(t("errs")[r.err] || r.err, { ch: r.ch || "" });
+  }
+  function drawWords() {
+    var g = el("div", "group");
+    var lab = el("label", "f", t("idL")); lab.setAttribute("for", "fid"); g.appendChild(lab);
+    var id = document.createElement("input"); id.className = "t"; id.id = "fid"; id.placeholder = t("idPh"); id.value = st.id; id.maxLength = 40; id.autocomplete = "off";
+    var idErr = el("div", "err");
+    id.oninput = function () { st.id = id.value; changed(false); idErr.textContent = st.id ? errText(P.checkText(st.id, P.ID_MAX, has)) : ""; };
+    g.appendChild(id); g.appendChild(idErr);
+    if (st.id) idErr.textContent = errText(P.checkText(st.id, P.ID_MAX, has));
+    for (var n = 0; n < 3; n++) (function (n) {
+      var l = el("label", "f", fmt(t("lineL"), { n: n + 1 })), cnt = el("span", "count");
+      l.setAttribute("for", "fl" + n); l.appendChild(cnt); g.appendChild(l);
+      var inp = document.createElement("input"); inp.className = "t"; inp.id = "fl" + n; inp.placeholder = t("linePh"); inp.value = st.lines[n]; inp.maxLength = 40; inp.autocomplete = "off";
+      var e = el("div", "err");
+      function upd() {
+        var len = P.chars(inp.value).length; cnt.textContent = len + "/" + P.LINE_MAX;
+        e.textContent = inp.value ? errText(P.checkText(inp.value, P.LINE_MAX, has)) : "";
+      }
+      inp.oninput = function () { st.lines[n] = inp.value; linePick = n; upd(); changed(false); };
+      inp.onfocus = function () { linePick = n; };
+      upd(); g.appendChild(inp); g.appendChild(e);
+    })(n);
+    panel.appendChild(g);
+  }
+  function copy(o) { var r = {}; for (var k in o) r[k] = o[k]; return r; }
+
+  // ---- the reply ----
+  var jsonEl = document.getElementById("json"), outErr = document.getElementById("outErr"), copyBtn = document.getElementById("copy"), copied = document.getElementById("copied");
+  var current = null;
+  function drawOut() {
+    document.getElementById("code").textContent = P.encode(st.look);
+    var lines = st.lines.filter(function (l) { return l; });
+    current = null; copied.textContent = ""; shotBtn.disabled = true; document.getElementById("shotOut").hidden = true;
+    if (fontState === "loading") { outErr.textContent = t("loading"); jsonEl.textContent = ""; copyBtn.disabled = true; return; }
+    if (!st.id) { outErr.textContent = t("needId"); jsonEl.textContent = ""; copyBtn.disabled = true; return; }
+    var e = P.makeEntry(st.id, st.look, lines, st.npc), r = P.checkEntry(e, glyphs ? has : null);
+    if (r.err) {
+      outErr.textContent = fmt(t("where")[r.where] || "", { n: (r.n || 0) + 1 }) + errText(r);
+      jsonEl.textContent = ""; copyBtn.disabled = true; return;
+    }
+    outErr.textContent = fontState === "fail" ? t("fontFail") : "";
+    current = JSON.stringify(e);
+    jsonEl.textContent = current; copyBtn.disabled = false; shotBtn.disabled = false;
+  }
+  copyBtn.onclick = function () {
+    if (!current) return;
+    var done = function () { copied.textContent = t("copied"); }, fail = function () { copied.textContent = t("copyFail"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(current).then(done, fail);
+    else fail();
+  };
+
+  // ---- the picture for the forum: the full figure, the person walking at street size, the first line ----
+  // Drawn in the four tones at the game's own pixels, then every pixel made SHOT x SHOT (putImageData only, no scaling
+  // by drawImage: Safari swaps red and blue on that path).
+  var SHOT = 4, shotBtn = document.getElementById("shot");
+  function drawCard() {
+    var W = 212, H = 180, b = buf(W, H, 3); // wide enough for the longest ID: 16 characters of 12 dots
+    rectT(b, 0, 0, W, 18, 0);
+    text(b, t("shotTitle"), 6, 2, 3);
+    text(b, "Lo-PDA", W - 6 - measure("Lo-PDA"), 2, 2);
+    rectT(b, 0, 104, W, 128, 2);
+    blit(b, P.render(st.look, { size: "full", dir: 0 }), 6, 22);
+    // the small one: front, side, back, standing on the street
+    rectT(b, 84, 104, W - 4, 105, 1);
+    [0, 2, 1].forEach(function (dir, i) {
+      var wk = P.render(st.look, { size: "street", dir: dir, frame: 0 });
+      blit(b, wk, 104 + i * 32 - wk.ax, 64);
+    });
+    // the first line in the game's box, the name on its tab
+    var line = st.lines.filter(function (l) { return l; })[0] || "……";
+    rectT(b, 4, 130, W - 4, 160, 3); rectT(b, 4, 130, W - 4, 131, 0); rectT(b, 4, 159, W - 4, 160, 0); rectT(b, 4, 130, 5, 160, 0); rectT(b, W - 5, 130, W - 4, 160, 0);
+    var nw = Math.min(W - 18, Math.max(24, measure(st.id))), nx = W - 5 - nw - 8;
+    rectT(b, nx, 114, W - 4, 132, 3); rectT(b, nx, 114, W - 4, 115, 0); rectT(b, nx, 114, nx + 1, 131, 0); rectT(b, W - 5, 114, W - 4, 131, 0);
+    text(b, st.id, nx + 4, 116, 0);
+    text(b, line, 10, 137, 0);
+    text(b, P.encode(st.look), 6, 163, 1);
+    return b;
+  }
+  function cardCanvas() {
+    var b = drawCard(), cv = document.createElement("canvas"), W = b.w * SHOT, H = b.h * SHOT;
+    cv.width = W; cv.height = H;
+    var ctx = cv.getContext("2d"), img = ctx.createImageData(W, H), d = img.data;
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var c = RGB[b.t[((y / SHOT) | 0) * b.w + ((x / SHOT) | 0)]], o = (y * W + x) * 4;
+      d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    return cv;
+  }
+  function dataBlob(url) {
+    var bin = atob(url.slice(url.indexOf(",") + 1)), a = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    return new Blob([a], { type: "image/png" });
+  }
+  shotBtn.onclick = function () {
+    if (!current) return;
+    // made in the tap itself, so the share sheet still counts as the player's own action
+    var url = cardCanvas().toDataURL("image/png"), name = "night-market-" + P.encode(st.look) + ".png";
+    document.getElementById("shotImg").src = url;
+    document.getElementById("shotImg").alt = t("shotTitle") + " " + st.id;
+    document.getElementById("shotOut").hidden = false;
+    var file = null;
+    try { file = new File([dataBlob(url)], name, { type: "image/png" }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file] })["catch"](function () {});
+      return;
+    }
+    var a = document.createElement("a"); a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+
+  document.getElementById("load").onclick = function () {
+    var raw = document.getElementById("paste").value.trim(), ie = document.getElementById("inErr");
+    var m = raw.match(/\{[\s\S]*\}/); // a reply may have words round it
+    var r = P.checkEntry(m ? m[0] : raw, glyphs ? has : null);
+    if (r.err) { ie.className = "err"; ie.textContent = fmt(t("where")[r.where] || "", { n: (r.n || 0) + 1 }) + errText(r); return; }
+    undo.push(P.encode(st.look));
+    st.look = r.look; st.id = r.entry.id; st.lines = r.entry.lines.concat(["", "", ""]).slice(0, 3); st.npc = r.npc; npcBox.checked = st.npc;
+    ie.className = "ok"; ie.textContent = t("loaded");
+    changed(true);
+    document.getElementById("stage").scrollIntoView({ block: "start" });
+  };
+
+  var npcBox = document.getElementById("npc");
+  npcBox.checked = st.npc;
+  npcBox.onchange = function () { st.npc = npcBox.checked; changed(false); };
+  document.getElementById("rand").onclick = function () { setLook(P.random()); };
+  var undoBtn = document.getElementById("undo");
+  undoBtn.onclick = function () { var c = undo.pop(); if (!c) return; st.look = P.decode(c).look; changed(true); };
+
+  function changed(redrawPanel) {
+    keep(); drawOut(); drawScreen();
+    undoBtn.disabled = !undo.length;
+    if (redrawPanel && tab !== "words") drawPanel();
+  }
+  function drawText() {
+    var all = document.querySelectorAll("[data-t]");
+    for (var i = 0; i < all.length; i++) all[i].textContent = t(all[i].getAttribute("data-t"));
+    var ph = document.querySelectorAll("[data-ph]");
+    for (var j = 0; j < ph.length; j++) ph[j].placeholder = t(ph[j].getAttribute("data-ph"));
+    var ul = document.getElementById("rules"); ul.innerHTML = "";
+    t("rules").forEach(function (r) { ul.appendChild(el("li", null, r)); });
+    document.title = lang === "zh" ? "地板夜市 · 捏个人 · Lo-PDA" : "Night Market people · Lo-PDA";
+    scr.setAttribute("aria-label", lang === "zh" ? "游戏里的样子" : "How you look in the game");
+    var nav = document.querySelector("nav.site");
+    document.getElementById("tabs").style.top = (document.getElementById("stage").offsetHeight + (nav ? nav.offsetHeight : 52)) + "px";
+  }
+  site.onLang(function (l) { lang = l; drawText(); drawTabs(); drawPanel(); changed(false); });
+  window.addEventListener("resize", drawText);
+  drawText(); drawTabs(); drawPanel(); changed(false);
+})();
+</script>
+</body>
+</html>

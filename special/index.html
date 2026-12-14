@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lo-PDA 特别企划 / Special projects</title>
+<meta name="description" content="Lo-PDA special projects: things the community makes together with the handheld's games.">
+<link rel="icon" href="../runtime/icons/icon-192.png">
+<link rel="stylesheet" href="../site/site.css">
+<style>
+/* The list of special projects: things the forum makes together with a game. One card each, newest first.
+   MIT License, see LICENSE. */
+@font-face{font-family:"VT323";font-display:swap;src:url(../runtime/fonts/vt323-002.woff2) format("woff2")}
+:root{--case:#171815;--case-2:#22241f;--case-line:#33362e;--mid:#7d8a58;--on-case:#eef0e6;--on-case-dim:#9a9f8c;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--case);color:var(--on-case);font:17px/1.55 -apple-system,"SF Pro Text",system-ui,"Segoe UI",Roboto,"PingFang SC",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+.eyebrow{font:20px/1 "VT323",ui-monospace,Menlo,monospace;letter-spacing:.08em;color:var(--mid);text-transform:uppercase}
+h1{font:700 clamp(30px,6vw,44px)/1.1 -apple-system,system-ui,sans-serif;letter-spacing:-.02em;margin:6px 0 10px}
+.lede{color:var(--on-case-dim);margin:0 0 24px}
+.card{display:block;text-decoration:none;color:inherit;background:var(--case-2);border:1px solid var(--case-line);border-radius:14px;padding:20px;margin-bottom:14px}
+.card:hover{border-color:var(--on-case-dim)}
+.card h2{margin:8px 0 4px;font-size:22px}
+.card p{margin:0;color:var(--on-case-dim)}
+</style>
+</head>
+<body>
+<script src="../site/site.js" data-root="../" data-page="special"></script>
+<main class="wrap">
+  <div class="eyebrow" data-t="eyebrow"></div>
+  <h1 data-t="title"></h1>
+  <p class="lede" data-t="lede"></p>
+  <a class="card" href="floor-market/">
+    <div class="eyebrow">#1</div>
+    <h2 data-t="p1"></h2>
+    <p data-t="p1d"></p>
+  </a>
+</main>
+<script>
+(function () {
+  var T = {
+    zh: { eyebrow: "Lo-PDA", title: "特别企划", lede: "大家一起给掌机里的游戏添东西。每个企划有自己的页面，做好的东西复制到论坛回帖就行。",
+      p1: "地板夜市 · 捏个人", p1d: "捏一个自己，写三句话，到夜市里逛街；先到的还能给摊位冠名。" },
+    en: { eyebrow: "Lo-PDA", title: "Special projects", lede: "Things everyone adds to the handheld's games together. Each project has its own page; you post what you make as a forum reply.",
+      p1: "Night Market: make yourself", p1d: "Make yourself, write three lines and walk the Night Market; the first to come can name a stall." }
+  };
+  var site = window.LopdaSite || { lang: "zh", onLang: function () {} };
+  function draw(l) {
+    var all = document.querySelectorAll("[data-t]");
+    for (var i = 0; i < all.length; i++) all[i].textContent = T[l][all[i].getAttribute("data-t")];
+    document.title = l === "zh" ? "Lo-PDA 特别企划" : "Lo-PDA special projects";
+  }
+  site.onLang(draw); draw(site.lang);
+})();
+</script>
+</body>
+</html>

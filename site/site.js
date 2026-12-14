@@ -3,7 +3,7 @@
  * A page loads site/site.css in its head and puts this script where the bar goes:
  *   <script src="site/site.js" data-root="" data-page="home"></script>          (the landing page)
  *   <script src="../site/site.js" data-root="../" data-page="gallery"></script>  (a page one folder down)
- * data-root leads back to the site's root; data-page marks the current page in the bar ("home", "gallery", "events").
+ * data-root leads back to the site's root; data-page marks the current page in the bar ("home", "gallery", "events", "special").
  * The script writes the bar in place while the page loads, so it never flashes in late.
  *
  * The language: the visitor's choice (kept in localStorage) wins, else the phone's. window.LopdaSite.lang is "en" or
@@ -14,14 +14,14 @@
   var me = document.currentScript, root = me.getAttribute("data-root") || "", page = me.getAttribute("data-page") || "";
   var KEY = "lopda-landing-lang";
   var T = {
-    en: { home: "Home", gallery: "Gallery", events: "Events", open: "Open", lang: "中文" },
-    zh: { home: "首页", gallery: "精选", events: "活动", open: "打开", lang: "EN" }
+    en: { home: "Home", gallery: "Gallery", events: "Events", special: "Special", open: "Open", lang: "中文" },
+    zh: { home: "首页", gallery: "精选", events: "活动", special: "特别企划", open: "打开", lang: "EN" }
   };
   /* [label key, where it goes, the page it is]: the site's pages only. The landing page's sections had links here too
      (camera, inside, apps, make an app), but a bar of eight items was too busy and did not fit a phone (owner,
      2026-11-26); the landing page is one scroll. Home is spelled out: not everyone knows the mark leads back
      (owner, 2026-11-26). */
-  var LINKS = [["home", "", "home"], ["gallery", "gallery/", "gallery"], ["events", "events/", "events"]];
+  var LINKS = [["home", "", "home"], ["gallery", "gallery/", "gallery"], ["events", "events/", "events"], ["special", "special/", "special"]];
 
   var lang = null;
   try { lang = localStorage.getItem(KEY); } catch (e) {}

@@ -60,9 +60,9 @@ jobs:
           # The sdk scripts, the dev harness and the sound chip it shares with the runtime are what every app link
           # runs on, so a change there lists all apps. sdk/*.md and the templates are docs: they do not.
           if printf '%s\n' "$CHANGED" | grep -qE '^(sdk/(.*\.js|dev\.html)|runtime/chip\.js)$'; then APPS=$(ls registry/apps); fi
-          # The landing page at the site root (index.html, the pictures it shows, its events page, its gallery and the top bar they share in site/).
+          # The landing page at the site root (index.html, the pictures it shows, its events page, its gallery, the special projects and the top bar they share in site/).
           LANDING=false
-          if printf '%s\n' "$CHANGED" | grep -qE '^(index\.html|docs/images/|docs/video/|events/|gallery/|site/)'; then LANDING=true; fi
+          if printf '%s\n' "$CHANGED" | grep -qE '^(index\.html|docs/images/|docs/video/|events/|gallery/|site/|special/)'; then LANDING=true; fi
           # Docs, tests, CI only: nothing a preview could show, so no deploy and no comment.
           if [ -z "$APPS" ] && [ "$RUNTIME" = false ] && [ "$LANDING" = false ]; then
             echo "deploy=false" >> "$GITHUB_OUTPUT"
@@ -151,7 +151,7 @@ jobs:
             # also has its own link into the preview's runtime, which installs it, or updates an older copy this
             # preview installed (decisions.md section 68). The dev harness is a desktop tool: small buttons, a log.
             echo "- runtime: $SITE/pr/$PR/runtime/"
-            if [ "$LANDING" = true ]; then echo "- landing page / 落地页: $SITE/pr/$PR/"; echo "- events / 活动: $SITE/pr/$PR/events/"; echo "- gallery / 精选: $SITE/pr/$PR/gallery/"; fi
+            if [ "$LANDING" = true ]; then echo "- landing page / 落地页: $SITE/pr/$PR/"; echo "- events / 活动: $SITE/pr/$PR/events/"; echo "- gallery / 精选: $SITE/pr/$PR/gallery/"; echo "- special projects / 特别企划: $SITE/pr/$PR/special/"; fi
             for id in $APPS; do
               echo "- $id (phone / 手机): $SITE/pr/$PR/runtime/?app=$id"
               echo "- $id (dev harness, desktop / 开发台，电脑上用): $SITE/pr/$PR/sdk/dev.html?app=registry/apps/$id"

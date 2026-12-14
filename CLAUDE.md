@@ -18,7 +18,8 @@ and origin lines;
 `algo-see.md`, 算法看得见 / Seeing Algorithms, the algorithms course (0.1.0 has units 0-7, 27 lessons; units 3-7 built from the brief kept in the doc);
 `guitar-strum.md`, the guitar strumming course (0.1.0 is a judging prototype: three lessons, calibration, scored practice);
 `tape4-import.md`, MIDI import into Tape4, after 1.0;
-`tape4-music.md`, Tape4 songs in apps through `PAD.music.play(tape)`, album files and a built-in player, after 1.0).
+`tape4-music.md`, Tape4 songs in apps through `PAD.music.play(tape)`, album files and a built-in player, after 1.0;
+`floor-market.md`, 地板夜市 / Night Market: the bigger market, its forum people and the shared people engine `registry/apps/night-market/src/60-people.js`).
 
 ## Layout
 
@@ -97,6 +98,8 @@ gallery/        the app gallery (index.html, ?app=<id> for one app): the best st
                 gallery.js), media in media/builtin/<id>/ and builtin-icons.js from tools/gallery-builtins.mjs, cut from
                 tools/launch-video.mjs's clips
 site/           the top bar every page of the website shares (site.js writes it and keeps the page language, site.css)
+special/        special projects (index.html lists them): floor-market/ is the character page for 地板夜市, drawing with
+                registry/apps/night-market/src/60-people.js and checking text against sdk/fonts/lopix12.json
 index.html      the landing page at the site root (English markup, Chinese table in its script; no third-party requests); the handheld is runtime/
 SPEC.md         app spec lopda/1 (MIT)
 README.md (English, the homepage) README.zh.md (Chinese) LICENSE NOTICE LICENSING.md CONTRIBUTING.md
