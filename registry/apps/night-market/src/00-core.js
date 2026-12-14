@@ -52,12 +52,13 @@ function nightBands(s, st) {
 NM.nightBands = nightBands;
 
 /* ---------------- the save ----------------
-   {v: 1, night, coins, tix, nightTix, best, events: [ids], owned: {id: 1}, caps: {id: n}, tips: {}}
+   {v: 1, night, coins, tix, nightTix, best, events: [ids], owned: {id: 1}, caps: {id: n}, tips: {}, me: look code | null}
+   me is how you look on the street (src/25-me.js); a code that does not read is dropped, the default look comes back.
    A save that cannot be read, or one from a newer version, is never written over (SPEC.md 8). */
 var SAVE_V = 1;
 NM.S = null; NM.saveOk = false; NM.saveMsg = null;
 function freshSave() {
-  return { v: SAVE_V, night: 0, coins: 0, tix: 0, nightTix: 0, best: 0, events: [], owned: {}, caps: {}, tips: {}, played: 0, prizes: 0, endShown: 0 };
+  return { v: SAVE_V, night: 0, coins: 0, tix: 0, nightTix: 0, best: 0, events: [], owned: {}, caps: {}, tips: {}, played: 0, prizes: 0, endShown: 0, me: null };
 }
 NM.load = function () {
   return game.load("save").then(function (v) {
@@ -68,6 +69,7 @@ NM.load = function () {
     ["night", "coins", "tix", "nightTix", "best", "played", "prizes", "endShown"].forEach(function (k) { if (typeof v[k] === "number" && v[k] >= 0) S[k] = Math.floor(v[k]); });
     if (Array.isArray(v.events)) S.events = v.events.filter(function (e) { return typeof e === "string"; }).slice(0, 3);
     ["owned", "caps", "tips"].forEach(function (k) { if (v[k] && typeof v[k] === "object") S[k] = v[k]; });
+    if (typeof v.me === "string" && NMPeople.decode(v.me).look) S.me = v.me;
     NM.S = S; NM.saveOk = true;
   }, function () { NM.S = freshSave(); NM.saveMsg = t("存档读不出，这次不保存", "Save unreadable: not saving"); });
 };
@@ -253,11 +255,37 @@ NM.worldTap = function (held) {
 NM.busy = false;
 
 /* a stall's round is over: say what it paid, then play again or walk back out */
-NM.roundOver = async function (stall, summary) {
+/* the stall keeper's word on the round (owner, 2026-12-14): warm after an ordinary round, kind after nothing,
+   and a little sour after a round that took a lot of tickets, all for laughs. GREAT is a round's tickets that
+   count as a lot at each stall; guesses from what a round can pay, to tune by playing. */
+NM.OWNER = {
+  none: [["下次一定行！", "Next time, for sure!"], ["手感还没来嘛。", "Not warmed up yet."], ["我看好你！", "I believe in you!"]],
+  ok: [["不错嘛！", "Not bad at all!"], ["有两下子！", "You've got a knack!"], ["手气正旺啊！", "You're on a roll!"]],
+  great: [["打得真好啊……", "Nicely played..."], ["我的票啊……", "My poor tickets..."], ["来砸场子的吧……", "Here to ruin me?"]]
+};
+NM.GREAT = { hoop: 20, balloon: 14, fish: 15, marble: 20 };
+NM.ownerMood = function (stall, earned) {
+  return !(earned > 0) ? "none" : earned >= (NM.GREAT[stall] || 99) ? "great" : "ok";
+};
+/* the keeper's line, a box at the top of the screen under the round's menu */
+function ownerScene(text) {
+  return {
+    draw: function (g) {
+      var w = Math.min(152, g.measure(text) + 12), x = Math.round((160 - w) / 2);
+      g.window(x, HUD + 3, w, 18);
+      g.text(text, 80, HUD + 5, { align: "center" });
+    }
+  };
+}
+NM.roundOver = async function (stall, summary, earned) {
   NM.busy = true;
   var items = [t("再来一局（1 币）", "Again (1 coin)"), t("回到街上", "Back to the street")];
   if (NM.S.coins <= 0) items = [t("回到街上", "Back to the street")];
+  var lines = NM.OWNER[NM.ownerMood(stall, earned)], line = lines[Math.floor(NM.rnd.next() * lines.length)];
+  NM.ownerSaid = { stall: stall, mood: NM.ownerMood(stall, earned), line: line };
+  game.push(ownerScene(t("老板：", "") + t(line[0], line[1])));
   var i = await game.choose(items, { title: summary, cancel: true });
+  game.pop();
   NM.busy = false;
   if (NM.S.coins > 0 && i === 0) {
     if (NM.payCoin()) { sfx("coin"); return true; }

@@ -57,7 +57,7 @@
   async function finish() {
     if (done) return; done = true;
     var msg = popped ? t("打爆 {n} 个，+{t} 票", "{n} popped, +{t} tickets", { n: popped, t: earned }) : t("一个也没打中", "Nothing popped");
-    if (await NM.roundOver("balloon", msg)) board();
+    if (await NM.roundOver("balloon", msg, earned)) board();
   }
 
   function drawBoard(g) {

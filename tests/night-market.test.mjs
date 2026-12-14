@@ -69,8 +69,11 @@ test("night-market: each stall takes a coin and pays into the save", { timeout: 
   const s = start({ w: 331, h: 359 });
   await s.run(20); await s.tap("a", 40); await s.run(250);
   const NM = s.get("NM"), game = s.get("game");
-  /* walk to the ring toss and pay */
-  await s.hold("right", 80);
+  /* walk up the middle aisle to the top lane, then left to the balloons and the ring toss */
+  await s.hold("up", 260);
+  assert.ok(NM.streetState().p.y < 150, "the middle aisle leads up to the top lane");
+  await s.hold("left", 200);
+  await s.run(10);
   await s.tap("a", 20);                          /* the stall asks */
   await s.tap("a", 40);                          /* 玩（1 币） */
   assert.equal(NM.current, "hoop");
@@ -79,6 +82,8 @@ test("night-market: each stall takes a coin and pays into the save", { timeout: 
   for (let i = 0; i < 5; i++) { await s.hold("a", 30 + i * 9); await s.run(80); }
   await s.run(60);
   assert.ok(NM.busy, "the round is over and asks again or back");
+  assert.equal(NM.ownerSaid.stall, "hoop", "the keeper says a word on the round");
+  assert.ok(NM.OWNER[NM.ownerSaid.mood].includes(NM.ownerSaid.line));
   await s.tap("b", 40);                          /* cancel: back to the street */
   await s.run(40);
   assert.equal(NM.S.coins, 11, "walking out costs nothing more");
@@ -125,7 +130,8 @@ test("night-market: a spent night ends, the booth starts the next", { timeout: 3
   s.get("game").go("street", { at: "hoop", from: "hoop" }); await s.run(80);
   assert.equal(NM.S.endShown, 1, "the night's summary was shown");
   for (let i = 0; i < 12 && NM.busy; i++) await s.tap("a", 15);
-  await s.hold("left", 160);
+  const p = NM.streetState().p;
+  p.x = 162; p.y = 292; await s.run(6);                   /* at the coin booth on the lower lane */
   await s.tap("a", 20); await s.tap("a", 40);             /* 开始第 2 晚 */
   assert.equal(NM.S.night, 2);
   assert.equal(NM.S.coins, 12);
@@ -206,9 +212,10 @@ test("night-market: a forum person on the street talks, a cat says 喵喵, and t
   await s.tap("a", 40);
   await s.run(260);
   const NM = s.get("NM"), st = NM.streetState();
-  st.p.x = 65; await s.run(20);                 /* between the coin booth and the ring toss: no stall in front */
+  st.p.x = 240; st.p.y = 200; await s.run(20);  /* in the middle aisle between the lanes: no stall in front */
+  st.crowd.length = 0;
   const me = st.cast.find((c) => c.forum);
-  st.crowd.push({ x: 70, dir: -1, sp: 0.01, who: me, ph: 0 });
+  st.crowd.push({ x: 246, y: 200, vx: 0, vy: 0, sp: 0.01, who: me, ph: 0 });
   await s.run(4);
   await s.tap("a", 6);
   const talk = NM.streetState().talk;
@@ -221,13 +228,80 @@ test("night-market: a forum person on the street talks, a cat says 喵喵, and t
   assert.notEqual(NM.streetState().talk.line, first, "the next time it is the next line");
   await s.tap("b", 6);
   st.crowd.splice(st.crowd.findIndex((w) => w.who === me), 1);
-  const cat = { x: 60, dir: 1, sp: 0.01, pet: "cat", ph: 0, say: 0 };
+  const cat = { x: 236, y: 201, vx: 1, vy: 0, sp: 0.01, pet: "cat", ph: 0, say: 0 };
   st.crowd.push(cat);
   await s.run(4);
   await s.tap("a", 6);
   assert.ok(cat.say > 0, "the cat answers");
   assert.equal(NM.streetState().talk, null, "with a line over the street, not a talk");
+  /* a seeded passer-by talks too, with two lines picked by its seed */
+  await s.run(60);
+  st.crowd.length = 0;
+  const by = st.cast.find((c) => !c.forum);
+  st.crowd.push({ x: 246, y: 200, vx: 0, vy: 0, sp: 0.01, who: by, ph: 0 });
+  await s.run(4);
+  await s.tap("a", 6);
+  const t2 = NM.streetState().talk;
+  assert.ok(t2 && t2.who === by, "A talks to a passer-by too");
+  assert.ok(NM.CHAT.some((c) => c[0] === t2.line), "a passer-by's line comes from the chat list");
+  await s.tap("a", 6);
   assert.equal(NM.ANIMALS.cat.says.zh, "喵喵");
   assert.equal(NM.ANIMALS.dog.says.zh, "汪汪");
   assert.equal(s.stats().bad, 0, "four tones only");
+});
+
+test("night-market: My look takes a pasted code or a reply's JSON, spins one, keeps it in the save, and goes back to the default", { timeout: 30000 }, async () => {
+  const store = {};
+  const s = start({ w: 331, h: 359 }, "zh", store);
+  await s.run(20); await s.tap("a", 40); await s.run(260);
+  const NM = s.get("NM"), P = s.get("NMPeople");
+  const def = NM.me().look;
+  /* pasted text: a code, a reply's JSON (its look only, edited lines and all), and what does not read */
+  const code = "N1-2N4852B5PG2180";
+  assert.equal(NM.parseLook(code).code, code);
+  assert.equal(NM.parseLook(" n1 2n48 52b5 pg21 80 ").code, code, "case and spaces do not matter");
+  assert.equal(NM.parseLook(JSON.stringify({ v: 1, id: "x", look: code, lines: ["edited"], k: "0000" })).code, code);
+  assert.equal(NM.parseLook("{“look”: “" + code + "”}").code, code, "curly quotes from a phone");
+  for (const bad of ["", "hello", "N1-2N4852B5PG2181", "N1-2N48", "{\"id\": 1}"]) assert.ok(NM.parseLook(bad).err, bad);
+  /* START -> 我的形象 -> 摇一个 -> right -> A keeps it */
+  await s.tap("start", 6);
+  await s.tap("down", 2); await s.tap("down", 2); await s.tap("a", 50);
+  await s.tap("down", 4); await s.tap("a", 6);
+  await s.tap("right", 4);
+  await s.tap("a", 6);
+  assert.ok(NM.S.me && P.decode(NM.S.me).look, "the spun look is kept as a code");
+  assert.equal(store.save.me, NM.S.me, "and saved");
+  assert.equal(NM.me().code, NM.S.me, "the street draws the new look");
+  assert.notDeepEqual(NM.me().look, def);
+  /* 换回默认 */
+  await s.tap("down", 4); await s.tap("a", 6);
+  assert.equal(NM.S.me, null);
+  assert.deepEqual(NM.me().look, def, "back to the default look");
+  await s.tap("b", 50);
+  assert.ok(NM.streetState().p, "B goes back to the street");
+  assert.equal(s.stats().bad, 0, "four tones only");
+});
+
+test("night-market: a kept look comes back on the next start; one that does not read is dropped", async () => {
+  for (const [me, want] of [["N1-2N4852B5PG2180", "N1-2N4852B5PG2180"], ["N1-NOTACODE", null], [7, null]]) {
+    const store = { save: { v: 1, night: 1, coins: 3, me } };
+    const s = start({ w: 331, h: 359 }, "en", store);
+    await s.run(20);
+    assert.equal(s.get("NM").S.me, want);
+  }
+});
+
+test("night-market: the keeper is kind after nothing, warm after a round, sour after a big one, in one line", async () => {
+  const s = start({ w: 331, h: 359 });
+  await s.run(20);
+  const NM = s.get("NM"), g = s.get("game").g;
+  for (const st of ["hoop", "balloon", "fish", "marble"]) {
+    assert.equal(NM.ownerMood(st, 0), "none");
+    assert.equal(NM.ownerMood(st, 3), "ok");
+    assert.equal(NM.ownerMood(st, NM.GREAT[st]), "great");
+  }
+  for (const mood of Object.keys(NM.OWNER)) for (const [zh, en] of NM.OWNER[mood]) {
+    assert.ok(g.measure("老板：" + zh) <= 140, zh);
+    assert.ok(g.measure(en) <= 140, en);   /* in English the line reads as the keeper's without a label */
+  }
 });

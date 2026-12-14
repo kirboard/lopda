@@ -80,7 +80,7 @@
   async function finish() {
     if (done) return; done = true;
     var msg = caught ? t("捞到 {n} 条，+{t} 票", "{n} caught, +{t} tickets", { n: caught, t: earned }) : t("一条也没捞到", "None caught");
-    if (await NM.roundOver("fish", msg)) setup();
+    if (await NM.roundOver("fish", msg, earned)) setup();
   }
 
   function drawTub(g) {

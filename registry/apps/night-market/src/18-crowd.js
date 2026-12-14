@@ -6,6 +6,17 @@ NM.FORUM = [
   /* 1 */ { "v": 1, "id": "屋大维", "look": "N1-2N4852B5PG2180", "lines": ["想去喝杯咖啡！", "完蛋了！", "不知道。。。"], "k": "b11e" }
 ];
 NM.PEOPLE = 200;   /* forum people and seeded passers-by together */
+/* what a seeded passer-by says: two of these each, picked by the seed, said in turn like a forum person's lines */
+NM.CHAT = [
+  ["今晚人真多。", "Busy tonight."], ["套圈好难。", "Ring toss is hard."], ["你也来逛啊？", "Out for a walk too?"],
+  ["我赢了一只青蛙。", "I won a tin frog."], ["金鱼会跑。", "The fish dodge."], ["再玩一局就走。", "One more round."],
+  ["好香啊。", "Something smells good."], ["灯真好看。", "Nice lights."], ["我在等朋友。", "Waiting for a friend."],
+  ["小吃摊还没开？", "Food stalls shut?"], ["票攒够了！", "Enough tickets!"], ["弹珠台我最行。", "I rule the marbles."],
+  ["别挡路哦。", "Mind the way."], ["明天还来。", "Back tomorrow."], ["气球打不破。", "Balloons won't pop."],
+  ["扭蛋出了个重复的。", "Got a double capsule."], ["有点冷。", "Bit cold out."], ["你见过那只猫吗？", "Seen the cat?"],
+  ["钱包要空了。", "Almost out of coins."], ["这里每晚都开吗？", "Open every night?"]
+];
+NM.ME_SEED = 4004;   /* how you look on the street: one seeded person, the same every night */
 NM.CAST = 24;      /* how many of them walk tonight */
 
 (function () {
@@ -29,13 +40,18 @@ NM.CAST = 24;      /* how many of them walk tonight */
     var seeds = [], n = Math.max(0, NM.PEOPLE - forum.length);
     for (var s = 1; s <= n; s++) seeds.push(s);
     shuffle(seeds);
-    for (var k = 0; cast.length < NM.CAST && k < seeds.length; k++) cast.push({ seed: seeds[k], look: P.seeded(seeds[k]) });
+    for (var k = 0; cast.length < NM.CAST && k < seeds.length; k++) {
+      var sd = seeds[k], c1 = (sd * 7) % NM.CHAT.length, c2 = (c1 + 1 + sd % (NM.CHAT.length - 1)) % NM.CHAT.length;
+      cast.push({ seed: sd, look: P.seeded(sd), lines: [NM.CHAT[c1], NM.CHAT[c2]], said: 0 });
+    }
     return cast;
   };
-  /* a walker's three side frames at street size, drawn once */
-  NM.walkFrames = function (who) {
-    if (!who.frames) who.frames = [0, 1, 2].map(function (f) { return P.render(who.look, { size: "street", dir: 2, frame: f }); });
-    return who.frames;
+  /* a walker's three frames at street size facing one way (0 front, 1 back, 2 right), each drawn once */
+  NM.walkFrames = function (who, dir) {
+    dir = dir == null ? 2 : dir;
+    if (!who.frames) who.frames = [];
+    if (!who.frames[dir]) who.frames[dir] = [0, 1, 2].map(function (f) { return P.render(who.look, { size: "street", dir: dir, frame: f }); });
+    return who.frames[dir];
   };
   NM.talkPicture = function (who) {
     if (!who.full) who.full = P.render(who.look, { size: "full", dir: 0, frame: 0 });
@@ -46,7 +62,20 @@ NM.CAST = 24;      /* how many of them walk tonight */
     var l = who.lines || [];
     if (!l.length) return "……";
     if (!who.said) who.said = 1 + Math.floor(NM.rnd.next() * l.length);
-    return l[(who.said++ - 1) % l.length];
+    var line = l[(who.said++ - 1) % l.length];
+    return typeof line === "string" ? line : t(line[0], line[1]);
+  };
+  /* the name on the talk box: a forum person's id, or 路人 for a seeded passer-by */
+  NM.whoName = function (who) { return who.forum ? who.id : t("路人", "Passer-by"); };
+  /* you: the look kept in the save (My look, src/25-me.js), or the default seeded one. A new look is a new
+     object, so its cached walking frames are drawn again. */
+  NM.me = function () {
+    var code = (NM.S && NM.S.me) || null;
+    if (!NM._me || NM._me.code !== code) {
+      var d = code ? P.decode(code) : null;
+      NM._me = { code: code, look: d && d.look ? d.look : P.seeded(NM.ME_SEED) };
+    }
+    return NM._me;
   };
 })();
 

@@ -1,42 +1,6 @@
 /* 夜市 / Night Market: the pixel art, drawn for this game. 0 ink, 1 dark, 2 mid, 3 paper, . clear. MIT License. */
 NM.ART = LoGame.sprites({
-  /* the kid, side view facing right, two steps */
-  kid: [
-    "...0000...",
-    "..011110..",
-    ".01111110.",
-    ".01133330.",
-    ".01330330.",
-    ".00333330.",
-    "..033330..",
-    "...0000...",
-    "..022220..",
-    ".02222220.",
-    ".03222230.",
-    "..022220..",
-    "..011110..",
-    "..010010..",
-    "..010010..",
-    "..00..00.."
-  ],
-  kid2: [
-    "...0000...",
-    "..011110..",
-    ".01111110.",
-    ".01133330.",
-    ".01330330.",
-    ".00333330.",
-    "..033330..",
-    "...0000...",
-    "..022220..",
-    ".02222220.",
-    "..322223..",
-    "..022220..",
-    "..011110..",
-    ".010..010.",
-    ".010...01.",
-    ".00....00."
-  ],
+  /* the kid from behind, on the title screen */
   kidBack: [
     "...0000...",
     "..011110..",
@@ -55,6 +19,7 @@ NM.ART = LoGame.sprites({
     "..010010..",
     "..00..00.."
   ],
+  /* the kid from the front and from behind with a step each, for walking up and down the market's aisles */
   /* passers-by, drawn as one-tone silhouettes */
   adult: [
     "....0000....",

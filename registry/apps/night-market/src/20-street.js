@@ -1,100 +1,180 @@
-/* 夜市 / Night Market: the street. A side view of one night-market lane: bulbs strung overhead, five stalls and
-   the coin booth, people walking past in front and behind. Left / right walk, up or A at a stall goes in.
-   The people behind are tonight's cast (18-crowd.js): forum people talk when you meet them, the rest walk by,
-   and a cat or a dog sometimes crosses the street.
-   MIT License. */
-NM.STREET_W = 548;
+/* 夜市 / Night Market: the market. A map seen from 45 degrees above: two lanes of stalls, each lane facing the aisle
+   below it, and a middle aisle down to the gate. The D-pad walks every way, A at a stall goes in. The prize counter
+   stands at the top of the middle aisle; the coin booth and tonight's closed food stalls are on the lower lane.
+   The people walking the aisles are tonight's cast (18-crowd.js): forum people talk when you meet them, the rest
+   walk by, and a cat or a dog sometimes crosses. MIT License. */
+NM.MAP_W = 480;
+NM.MAP_H = 372;
+NM.ROWS = [124, 280];              /* where each lane's counters meet the aisle below them */
 NM.STALLS = [
-  { id: "booth", x: 6, w: 52, name: { zh: "换币", en: "Coins" } },
-  { id: "hoop", x: 72, w: 80, name: { zh: "套圈", en: "Rings" }, scene: "hoop",
+  { id: "hoop", row: 0, x: 12, w: 80, name: { zh: "套圈", en: "Rings" }, scene: "hoop",
     ask: { zh: "套圈：1 币 {n} 个圈", en: "Ring toss: 1 coin, {n} rings" } },
-  { id: "balloon", x: 164, w: 80, name: { zh: "打气球", en: "Balloons" }, scene: "balloon",
+  { id: "balloon", row: 0, x: 100, w: 80, name: { zh: "打气球", en: "Balloons" }, scene: "balloon",
     ask: { zh: "打气球：1 币 {n} 发", en: "Balloons: 1 coin, {n} shots" } },
-  { id: "fish", x: 256, w: 80, name: { zh: "捞金鱼", en: "Goldfish" }, scene: "fish",
+  { id: "counter", row: 0, x: 188, w: 104, name: { zh: "兑奖", en: "Prizes" }, scene: "counter" },
+  { id: "fish", row: 0, x: 300, w: 80, name: { zh: "捞金鱼", en: "Goldfish" }, scene: "fish",
     ask: { zh: "捞金鱼：1 币 2 张纸网", en: "Goldfish: 1 coin, 2 paper scoops" } },
-  { id: "marble", x: 348, w: 80, name: { zh: "弹珠台", en: "Marbles" }, scene: "marble",
+  { id: "marble", row: 0, x: 388, w: 80, name: { zh: "弹珠台", en: "Marbles" }, scene: "marble",
     ask: { zh: "弹珠台：1 币 {n} 颗珠", en: "Marble board: 1 coin, {n} marbles" } },
-  { id: "counter", x: 440, w: 104, name: { zh: "兑奖", en: "Prizes" }, scene: "counter" }
+  { id: "food1", row: 1, x: 24, w: 80, closed: true, name: { zh: "小吃", en: "Snacks" } },
+  { id: "booth", row: 1, x: 136, w: 52, name: { zh: "换币", en: "Coins" } },
+  { id: "food2", row: 1, x: 292, w: 80, closed: true, name: { zh: "小吃", en: "Snacks" } },
+  { id: "food3", row: 1, x: 384, w: 80, closed: true, name: { zh: "小吃", en: "Snacks" } }
 ];
+/* where feet may go: the two aisles under the lanes and the middle aisle down to the gate */
+NM.WALK = [
+  { x: 6, y: 134, w: 468, h: 42 },
+  { x: 6, y: 290, w: 468, h: 42 },
+  { x: 216, y: 134, w: 48, h: 226 }
+];
+NM.GATE = { x: 240, y: 354 };
+NM.FENCE = 340;   /* the market's lower edge, open where the middle aisle goes out */
 NM.stall = function (id) { for (var i = 0; i < NM.STALLS.length; i++) if (NM.STALLS[i].id === id) return NM.STALLS[i]; return null; };
 NM.rounds = {   /* what one coin buys at each stall, tonight's events and the prizes counted in */
   hoop: function () { return 5 + (NM.has("bracelet") ? 1 : 0); },
   balloon: function () { return 8 + (NM.ev("shots") ? 2 : 0); },
   marble: function () { return 5 + (NM.has("bell") ? 1 : 0); }
 };
+NM.walkable = function (x, y) {
+  for (var i = 0; i < NM.WALK.length; i++) {
+    var r = NM.WALK[i];
+    if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return true;
+  }
+  return false;
+};
 
 (function () {
   var A = NM.ART;
-  var GROUND = 114, FEET = 132;
-  var p = { x: 30, dir: 1, step: 0, moving: false };
-  var cam = 0, crowd = [], spawnT = 0, banner = 0, here = null;
+  var VIEW_H = 144 - HUD, OLD_GROUND = 114;   /* a stall is drawn as it stood on the old street, moved to its lane */
+  var MW = NM.MAP_W, MH = NM.MAP_H, MIDX = 240, LANE = [NM.WALK[0], NM.WALK[1]], MIDA = NM.WALK[2];
+  var p = { x: NM.GATE.x, y: NM.GATE.y, face: "up", step: 0, moving: false };
+  var cam = { x: 0, y: 0 }, crowd = [], spawnT = 0, banner = 0, here = null;
   var cast = null, near = null, talk = null, petCool = 0;
 
+  function base(s) { return NM.ROWS[s.row]; }
   function stallCenter(s) { return s.x + s.w / 2; }
+  /* the stall whose counter you stand at: in its aisle, close to the counter, in front of its middle */
   function nearStall() {
     for (var i = 0; i < NM.STALLS.length; i++) {
-      var s = NM.STALLS[i];
-      if (Math.abs(p.x - stallCenter(s)) < s.w / 2 - 6) return s;
+      var s = NM.STALLS[i], b = base(s);
+      if (p.y >= b && p.y < b + 26 && Math.abs(p.x - stallCenter(s)) < s.w / 2 - 6) return s;
     }
     return null;
   }
-  /* someone of tonight's cast who is not on the street already */
+  function camTo(x, y, snap) {
+    var tx = clamp(x - 80, 0, MW - 160), ty = clamp(y - 112, 0, MH - VIEW_H);   /* you low on the screen: the stalls are above */
+    cam.x = snap ? Math.round(tx) : Math.round(LoGame.lerp(cam.x, tx, 0.14));
+    cam.y = snap ? Math.round(ty) : Math.round(LoGame.lerp(cam.y, ty, 0.14));
+  }
+
+  /* ---- the people ---- */
+  /* someone of tonight's cast who is not walking already */
   function freeWalker() {
     var on = [], i;
     for (i = 0; i < crowd.length; i++) if (crowd[i].who) on.push(crowd[i].who);
     var free = cast.filter(function (w) { return on.indexOf(w) < 0; });
     return free.length ? free[Math.floor(NM.rnd.next() * free.length)] : null;
   }
+  function laneY(l) { return Math.round(rand(l.y + 6, l.y + l.h - 2)); }
+  /* first: anywhere on the map; later: in from a side of a lane, or up from the gate */
   function spawn(first) {
-    var fg = !first && NM.rnd.next() < 0.18, dir = NM.rnd.next() < 0.5 ? -1 : 1;
-    var x = first ? rand(0, NM.STREET_W) : (dir > 0 ? cam - 30 : cam + 190);
-    if (fg) { crowd.push({ x: x, dir: dir, sp: rand(34, 44), kind: NM.rnd.next() < 0.25 ? "child" : "adult", fg: true, ph: rand(0, 1) }); return; }
-    /* now and then a cat or a dog, never two at once */
-    var pets = crowd.some(function (w) { return w.pet; });
-    if (!first && !pets && petCool <= 0 && NM.rnd.next() < 0.12) {
+    var w = { ph: rand(0, 1), turned: 0 };
+    var r = NM.rnd.next(), dir = NM.rnd.next() < 0.5 ? -1 : 1;
+    if (r < 0.8) {
+      var l = LANE[NM.rnd.next() < 0.5 ? 0 : 1];
+      w.y = laneY(l); w.vy = 0; w.vx = dir;
+      w.x = first ? rand(20, MW - 20) : (dir > 0 ? -16 : MW + 16);
+    } else {
+      w.x = Math.round(rand(MIDA.x + 6, MIDA.x + MIDA.w - 6)); w.vx = 0; w.mx = w.x;
+      w.vy = first ? (dir) : -1;
+      w.y = first ? rand(MIDA.y + 50, MIDA.y + MIDA.h - 4) : MH + 14;
+    }
+    /* now and then a cat or a dog along a lane, never two at once */
+    var pets = crowd.some(function (c) { return c.pet; });
+    if (!first && !pets && petCool <= 0 && w.vx && NM.rnd.next() < 0.12) {
       petCool = rand(40, 80);
-      crowd.push({ x: x, dir: dir, sp: rand(20, 30), pet: NM.rnd.next() < 0.5 ? "cat" : "dog", ph: rand(0, 1), say: 0 });
-      return;
+      w.pet = NM.rnd.next() < 0.5 ? "cat" : "dog"; w.sp = rand(20, 30); w.say = 0;
+      crowd.push(w); return;
     }
     var who = freeWalker();
-    if (who) crowd.push({ x: x, dir: dir, sp: rand(12, 22), who: who, ph: rand(0, 1) });
+    if (!who) return;
+    w.who = who; w.sp = rand(12, 22);
+    crowd.push(w);
   }
-  /* a forum person or an animal close enough to talk to, when no stall is in front of you */
+  /* a walker reaching the middle aisle may turn into it; one walking it may turn into a lane. A turn happens where
+     the walker already is, never by moving them, and not again for a while after it, so nobody jumps at a corner. */
+  function steer(w, ox, oy, dt) {
+    if (w.pet) return;
+    if (w.cool > 0) { w.cool -= dt; return; }
+    if (w.mx == null) w.mx = MIDX + Math.round((w.ph - 0.5) * 32);   /* where in the middle aisle this one walks */
+    if (w.vx && (ox - w.mx) * (w.x - w.mx) <= 0 && w.y > MIDA.y) {
+      w.cool = 2;
+      if (NM.rnd.next() < 0.3) { w.vx = 0; w.vy = w.y < MIDA.y + 60 ? 1 : (NM.rnd.next() < 0.5 ? -1 : 1); }
+      return;
+    }
+    if (w.vy) {
+      for (var i = 0; i < 2; i++) {
+        var l = LANE[i], ly = l.y + 6 + w.ph * (l.h - 8);
+        if ((oy - ly) * (w.y - ly) <= 0 && (i === 0 && w.vy < 0 || NM.rnd.next() < 0.4)) {
+          w.vy = 0; w.vx = NM.rnd.next() < 0.5 ? -1 : 1; w.cool = 2; return;
+        }
+      }
+    }
+  }
+  /* someone or an animal close enough to talk to, when no stall is in front of you */
   function nearTalker() {
     if (here) return null;
-    var best = null, bd = 14;
+    var best = null, bd = 30;
     for (var i = 0; i < crowd.length; i++) {
       var w = crowd[i];
-      if (w.fg || !(w.pet || (w.who && w.who.forum))) continue;
-      var d = Math.abs(w.x - p.x);
-      if (d < bd) { bd = d; best = w; }
+      if (!(w.pet || w.who)) continue;
+      var dx = Math.abs(w.x - p.x), dy = Math.abs(w.y - p.y);
+      if (dy < 16 && dx < 22 && dx + dy < bd) { bd = dx + dy; best = w; }
     }
     return best;
   }
 
-  /* ---- drawing ---- */
-  function drawSky(g) {
-    g.rect(0, HUD, 160, GROUND - HUD, INK);
-    /* far roofs, half speed */
-    var off = Math.floor(cam * 0.5);
-    for (var bx = -((off) % 48) - 48; bx < 160; bx += 48) {
-      var k = Math.floor((bx + off) / 48), hh = 10 + ((k * 37) & 7) * 2;
-      g.rect(bx, 44 - hh, 44, hh, DARK);
-      for (var wy = 44 - hh + 3; wy < 42; wy += 5) for (var wx = bx + 4; wx < bx + 40; wx += 7)
+  /* ---- drawing, in map coordinates (g.origin puts the camera on the screen) ---- */
+  function world(g) { g.origin(-cam.x, HUD - cam.y); g.clip(cam.x, cam.y, 160, VIEW_H); }
+  function screen(g) { g.origin(0, 0); g.clip(); }
+  function drawGround(g) {
+    var x0 = cam.x, y0 = cam.y;
+    g.rect(x0, y0, 160, VIEW_H, INK);
+    /* behind the top lane: the next lanes' roofs, dark and far */
+    for (var bx = 0; bx < MW; bx += 40) {
+      var k = bx / 40, hh = 12 + ((k * 37) & 7) * 2;
+      g.rect(bx + 2, 40 - hh, 36, hh, DARK);
+      for (var wy = 40 - hh + 3; wy < 38; wy += 5) for (var wx = bx + 6; wx < bx + 34; wx += 7)
         if (((wx + wy + k * 3) & 5) === 1) g.rect(wx, wy, 2, 2, MID);
     }
-    g.rect(0, 44, 160, GROUND - 44, INK);
+    /* the paving of every aisle, one grid of 16 x 12 slabs over the whole map so the aisles meet in line;
+       the middle aisle runs on to the gate */
+    for (var i = 0; i < NM.WALK.length; i++) {
+      var r = NM.WALK[i], ry = i < 2 ? r.y - 10 : r.y, rh = i < 2 ? r.h + 12 : MH - r.y;
+      var rx = i < 2 ? 0 : r.x - 8, rw = i < 2 ? MW : r.w + 16;   /* 208 to 272: whole slabs either side of 240 */
+      g.rect(rx, ry, rw, rh, DARK);
+      g.dither(rx, ry, rw, rh, INK, 1);
+      for (var sx = rx + ((16 - rx % 16) % 16); sx < rx + rw; sx += 16) g.rect(sx, ry, 1, rh, INK);
+      for (var sy = ry + ((12 - ry % 12) % 12); sy < ry + rh; sy += 12) g.rect(rx, sy, rw, 1, INK);
+    }
+    /* the edge of the market past the lower aisle, either side of the way out */
+    var F = NM.FENCE;
+    for (var fx = 0; fx < MW; fx += 6) {
+      if (fx > MIDA.x - 8 && fx < MIDA.x + MIDA.w + 4) continue;
+      g.rect(fx, F - 10, 2, 10, MID); g.pixel(fx, F - 11, PAPER);
+    }
+    g.rect(0, F - 8, MIDA.x - 8, 1, MID); g.rect(MIDA.x + MIDA.w + 6, F - 8, MW, 1, MID);
   }
-  function drawLights(g) {
-    var y0 = HUD + 3, span = 60;
-    for (var x = 0; x < 160; x++) {
-      var wx = x + cam, ph = ((wx % span) + span) % span / span, sag = Math.round(Math.sin(ph * Math.PI) * 6);
-      g.pixel(x, y0 + sag, DARK);
-      if (((wx % 12) + 12) % 12 === 6) {
-        var on = (Math.floor(game.time * 3) + Math.floor(wx / 12)) % 4 !== 0;
-        g.rect(x - 1, y0 + sag + 1, 3, 3, on ? PAPER : DARK);
-        if (on) { g.pixel(x - 2, y0 + sag + 2, MID); g.pixel(x + 2, y0 + sag + 2, MID); g.pixel(x, y0 + sag + 4, MID); }
-      }
+  /* the two lantern posts at the way out */
+  function drawGate(g) {
+    var xs = [MIDA.x - 8, MIDA.x + MIDA.w + 6];
+    for (var i = 0; i < 2; i++) {
+      var x = xs[i];
+      var F = NM.FENCE;
+      g.rect(x, F - 32, 3, 32, MID); g.rect(x - 1, F - 2, 5, 2, PAPER);
+      var on = Math.floor(game.time * 2 + i) % 7 !== 0;
+      g.rect(x - 2, F - 34, 7, 8, on ? PAPER : MID); g.frame(x - 2, F - 34, 7, 8, INK);
+      if (on) g.dither(x - 6, F - 24, 15, 6, MID, 1);
     }
   }
   function awning(g, sx, w, y) {
@@ -106,6 +186,16 @@ NM.rounds = {   /* what one coin buys at each stall, tonight's events and the pr
       g.rect(sx + i + 2, y + 14, Math.min(4, w - i - 2), 1, tone);
     }
     g.rect(sx, y - 1, w, 1, INK);
+  }
+  /* the awning seen from above: the roof slopes back from its scalloped front edge */
+  function roof(g, sx, w, y) {
+    for (var r = 0; r < 10; r++) {
+      var inset = Math.floor((10 - r) / 3);
+      for (var i = 0; i < w; i += 8) {
+        var tone = (i / 8) % 2 ? DARK : MID;
+        g.rect(sx + i + (i === 0 ? inset : 0), y + r, Math.min(8, w - i) - (i + 8 >= w ? inset : 0), 1, tone);
+      }
+    }
   }
   function glow(g, cx, cy) {
     g.sprite(A.bulb, cx - 1, cy);
@@ -164,56 +254,96 @@ NM.rounds = {   /* what one coin buys at each stall, tonight's events and the pr
       for (var cn = 0; cn < 4; cn++) NM.disc(g, sx + 18 + cn * 6, 78, 2, 1, PAPER);
     }
   }
+  /* a stall drawn as on the old street (its counter's foot at y 114), shifted down onto its lane */
   function drawStall(g, s) {
-    var sx = Math.round(s.x - cam);
-    if (sx > 160 || sx + s.w < 0) return;
-    /* the dark inside and the posts */
-    g.rect(sx + 2, 52, s.w - 4, GROUND - 52, INK);
-    g.rect(sx, 40, 2, GROUND - 40, DARK); g.rect(sx + s.w - 2, 40, 2, GROUND - 40, DARK);
-    display(g, s, sx);
-    if (s.id !== "booth") g.sprite(A.keeper, sx + s.w - 22, 81);
-    /* the counter front */
-    g.rect(sx, 92, s.w, GROUND - 92, MID);
-    for (var k = sx + 4; k < sx + s.w; k += 8) g.rect(k, 94, 1, GROUND - 94, DARK);
-    g.rect(sx, 92, s.w, 2, PAPER);
-    g.rect(sx, GROUND - 2, s.w, 2, DARK);
-    awning(g, sx, s.w, 42);
-    glow(g, sx + Math.floor(s.w / 2), 57);
-    sign(g, sx + s.w / 2, 26, T(s.name));
+    var dy = base(s) - OLD_GROUND, sx = s.x;
+    if (sx > cam.x + 160 || sx + s.w < cam.x || base(s) - 104 > cam.y + VIEW_H || base(s) < cam.y) return;
+    g.origin(-cam.x, HUD - cam.y + dy);
+    roof(g, sx, s.w, 32);
+    g.rect(sx + 2, 52, s.w - 4, OLD_GROUND - 52, INK);
+    g.rect(sx, 40, 2, OLD_GROUND - 40, DARK); g.rect(sx + s.w - 2, 40, 2, OLD_GROUND - 40, DARK);
+    if (s.closed) {
+      /* tonight this stall stays shut: the shutter is down */
+      for (var k = sx + 3; k < sx + s.w - 3; k += 4) g.rect(k, 54, 3, OLD_GROUND - 56, k % 8 < 4 ? MID : DARK);
+      g.rect(sx + 3, 54, s.w - 6, 1, INK);
+      awning(g, sx, s.w, 42);
+      sign(g, sx + s.w / 2, 29, T(s.name));
+    } else {
+      display(g, s, sx);
+      if (s.id !== "booth") g.sprite(A.keeper, sx + s.w - 22, 81);
+      g.rect(sx, 92, s.w, OLD_GROUND - 92, MID);
+      for (var c = sx + 4; c < sx + s.w; c += 8) g.rect(c, 94, 1, OLD_GROUND - 94, DARK);
+      g.rect(sx, 92, s.w, 2, PAPER);
+      g.rect(sx, OLD_GROUND - 2, s.w, 2, DARK);
+      awning(g, sx, s.w, 42);
+      glow(g, sx + Math.floor(s.w / 2), 57);
+      sign(g, sx + s.w / 2, 29, T(s.name));
+    }
+    world(g);
   }
-  function drawWalker(g, w, ground) {
-    if (w.pet) return drawPet(g, w, ground + 4);
-    if (w.who) return drawPerson(g, w, ground);
-    var spr = w.kind === "child" ? A.child : (Math.floor(game.time * w.sp / 8 + w.ph * 4) % 2 ? A.adult2 : A.adult);
-    var x = Math.round(w.x - cam - spr.w / 2), y = ground - spr.h;
-    if (w.fg) { NM.spriteScaled(g, spr, w.x - cam, ground, 2.2, { color: INK }); return; }
-    g.sprite(spr, x, y, { flip: w.dir < 0, color: DARK });
-    if (w.balloon) {
-      var bx = x + (w.dir > 0 ? spr.w : -2), by = y - 14 + Math.round(Math.sin(game.time * 2 + w.ph * 6));
-      g.line(bx + 1, by + 6, bx + 1, y + 4, DARK);
-      NM.disc(g, bx + 1, by + 2, 3, 4, MID);
+  /* a string of bulbs along each lane, sagging between the stalls' front poles */
+  function drawLights(g, row) {
+    var y0 = NM.ROWS[row] - OLD_GROUND + 41, span = 48;
+    for (var x = Math.max(0, cam.x - 2); x < Math.min(MW, cam.x + 162); x++) {
+      var ph = (x % span) / span, sag = Math.round(Math.sin(ph * Math.PI) * 5);
+      g.pixel(x, y0 + sag, DARK);
+      if (x % 12 === 6) {
+        var on = (Math.floor(game.time * 3) + Math.floor(x / 12)) % 4 !== 0;
+        g.rect(x - 1, y0 + sag + 1, 3, 3, on ? PAPER : DARK);
+      }
     }
   }
-  /* a person of the cast at street size, by their feet; the walk is step, stand, other step, stand */
-  function drawPerson(g, w, ground) {
-    var fr = NM.walkFrames(w.who), k = w.stop ? 0 : [1, 0, 2, 0][Math.floor((game.time * w.sp) / 4 + w.ph * 4) % 4];
-    var spr = fr[k], flip = w.dir < 0, ax = flip ? spr.w - 1 - fr[0].ax : fr[0].ax;
-    g.sprite(spr, Math.round(w.x - cam - ax), ground - spr.h, { flip: flip });
+  function facing(w) { return w.vy > 0 ? 0 : w.vy < 0 ? 1 : 2; }
+  /* a person of the cast by their feet; the walk is step, stand, other step, stand */
+  function drawPerson(g, w) {
+    var d = facing(w), fr = NM.walkFrames(w.who, d), k = w.stop ? 0 : [1, 0, 2, 0][Math.floor((game.time * w.sp) / 4 + w.ph * 4) % 4];
+    var spr = fr[k], flip = d === 2 && w.vx < 0, ax = flip ? spr.w - 1 - fr[0].ax : fr[0].ax;
+    g.sprite(spr, Math.round(w.x - ax), Math.round(w.y) - spr.h, { flip: flip });
   }
-  function drawPet(g, w, ground) {
+  function drawPet(g, w) {
     var A2 = NM.ANIMALS[w.pet], spr = !w.stop && Math.floor(game.time * w.sp / 5 + w.ph * 2) % 2 ? A2.frames.b : A2.frames.a;
-    var x = Math.round(w.x - cam - spr.w / 2), y = ground - spr.h;
-    g.sprite(spr, x, y, { flip: w.dir < 0 });
+    g.sprite(spr, Math.round(w.x - spr.w / 2), Math.round(w.y) - spr.h, { flip: w.vx < 0 });
   }
-  /* what a cat or a dog says, over everything on the street */
+  /* you: a grown-up like everyone else, the same walk as theirs */
+  function drawKid(g) {
+    var d = p.face === "down" ? 0 : p.face === "up" ? 1 : 2, fr = NM.walkFrames(NM.me(), d);
+    var spr = fr[p.moving ? [1, 0, 2, 0][Math.floor(p.step * 6) % 4] : 0], flip = p.face === "left";
+    var ax = flip ? spr.w - 1 - fr[0].ax : fr[0].ax;
+    g.sprite(spr, Math.round(p.x - ax), Math.round(p.y) - spr.h, { flip: flip });
+    /* a small marker over your head, so you find yourself in the crowd; the name of what A opens takes its place */
+    if (here || (near && !(near.say > 0)) || talk) return;
+    var mx = Math.round(p.x), my = Math.round(p.y) - spr.h - 7 + (Math.floor(game.time * 2) % 2);
+    g.rect(mx - 3, my - 1, 7, 1, INK); g.rect(mx - 2, my, 5, 1, PAPER); g.rect(mx - 1, my + 1, 3, 1, PAPER); g.pixel(mx, my + 2, PAPER);
+    g.pixel(mx - 3, my, INK); g.pixel(mx + 3, my, INK); g.pixel(mx - 2, my + 1, INK); g.pixel(mx + 2, my + 1, INK); g.pixel(mx - 1, my + 2, INK); g.pixel(mx + 1, my + 2, INK); g.pixel(mx, my + 3, INK);
+  }
+  /* everything that stands on the map, back to front by where its feet are */
+  function drawStanding(g) {
+    var list = [];
+    for (var i = 0; i < NM.STALLS.length; i++) list.push({ y: base(NM.STALLS[i]), s: NM.STALLS[i] });
+    for (var j = 0; j < crowd.length; j++) list.push({ y: crowd[j].y, w: crowd[j] });
+    list.push({ y: p.y + 0.5, kid: true });
+    list.push({ y: NM.FENCE, gate: true });
+    list.sort(function (a, b) { return a.y - b.y; });
+    var lit = [false, false];
+    for (var k = 0; k < list.length; k++) {
+      var o = list[k];
+      for (var r = 0; r < 2; r++) if (!lit[r] && o.y > NM.ROWS[r]) { drawLights(g, r); lit[r] = true; }
+      if (o.s) drawStall(g, o.s);
+      else if (o.w) { if (o.w.pet) drawPet(g, o.w); else drawPerson(g, o.w); }
+      else if (o.kid) drawKid(g);
+      else drawGate(g);
+    }
+    for (var r2 = 0; r2 < 2; r2++) if (!lit[r2]) drawLights(g, r2);
+  }
+  /* what a cat or a dog says, over everything else */
   function drawSays(g) {
     for (var i = 0; i < crowd.length; i++) {
       var w = crowd[i];
-      if (w.pet && w.say > 0) bubble(g, Math.round(w.x - cam), GROUND + 1, T(NM.ANIMALS[w.pet].says));
+      if (w.pet && w.say > 0) bubble(g, Math.round(w.x - cam.x), Math.round(w.y - cam.y + HUD) - 10, T(NM.ANIMALS[w.pet].says));
     }
   }
   function bubble(g, cx, by, text) {
-    var w = g.measure(text) + 8, x = clamp(Math.round(cx - w / 2), 2, 158 - w), y = by - 16;
+    var w = g.measure(text) + 8, x = clamp(Math.round(cx - w / 2), 2, 158 - w), y = clamp(by - 16, HUD + 1, 128);
     g.window(x, y, w, 15, { thin: true });
     g.text(text, x + 4, y + 1);
     g.pixel(clamp(cx, x + 3, x + w - 4), y + 15, INK);
@@ -225,37 +355,22 @@ NM.rounds = {   /* what one coin buys at each stall, tonight's events and the pr
     NM.disc(g, 38, 76, 30, 40, DARK);
     var pic = NM.talkPicture(talk.who);
     g.sprite(pic, 38 - pic.ax, 124 - pic.h);
-    var name = talk.who.id, nw = Math.min(140, g.measure(name) + 8), nx = 150 - nw;
+    var name = NM.whoName(talk.who), nw = Math.min(140, g.measure(name) + 8), nx = 150 - nw;
     g.window(nx, 98, nw, 16, { thin: true });
     g.text(name, nx + 4, 99);
     g.window(4, 112, 152, 30);
     g.text(talk.line, 10, 120);
     if (Math.floor(game.time * 2) % 2) g.arrow(146, 134, "down");
   }
-  function drawRoad(g) {
-    g.rect(0, GROUND, 160, 144 - GROUND, DARK);
-    g.rect(0, GROUND, 160, 1, MID);
-    for (var x = -((Math.floor(cam)) % 16); x < 160; x += 16) g.rect(x, GROUND + 1, 1, 144 - GROUND, INK);
-    g.dither(0, GROUND + 6, 160, 144 - GROUND - 6, INK, 1);
-  }
-  function drawKid(g) {
-    var spr = here && !p.moving ? A.kidBack : p.moving && Math.floor(p.step * 6) % 2 ? A.kid2 : A.kid;
-    g.sprite(spr, Math.round(p.x - cam - 5), FEET - 16, { flip: p.dir < 0 });
-  }
+  /* the name of what A would open, over your head */
   function drawPrompt(g) {
     if (NM.busy || talk) return;
-    if (!here && near) {
-      if (near.say > 0) return;
-      var who = near.pet ? T(NM.ANIMALS[near.pet].name) : near.who.id;
-      var tw = g.measure(who) + 16, tx = clamp(Math.round(p.x - cam - tw / 2), 2, 158 - tw);
-      g.window(tx, FEET - 34, tw, 16, { thin: true });
-      g.arrow(tx + 4, FEET - 29, "down");
-      g.text(who, tx + 12, FEET - 33);
-      return;
-    }
-    if (!here) return;
-    var text = T(here.name), w = g.measure(text) + 16, x = Math.round(p.x - cam - w / 2), y = FEET - 34;
-    x = clamp(x, 2, 158 - w);
+    var text;
+    if (here) text = T(here.name);
+    else if (near && !(near.say > 0)) text = near.pet ? T(NM.ANIMALS[near.pet].name) : NM.whoName(near.who);
+    if (!text) return;
+    var w = g.measure(text) + 16, x = clamp(Math.round(p.x - cam.x - w / 2), 2, 158 - w);
+    var y = clamp(Math.round(p.y - cam.y + HUD) - 60, HUD + 1, 126);
     g.window(x, y, w, 16, { thin: true });
     g.arrow(x + 4, y + 5, "down");
     g.text(text, x + 12, y + 1);
@@ -281,6 +396,10 @@ NM.rounds = {   /* what one coin buys at each stall, tonight's events and the pr
   async function interact() {
     var s = here; if (!s || NM.busy) return;
     NM.busy = true;
+    if (s.closed) {
+      await game.say(t("这个摊今晚没开。", "This stall is closed tonight."));
+      NM.busy = false; return;
+    }
     if (s.id === "booth") {
       if (NM.S.coins > 0) {
         await game.say(t("还有 {n} 个币，先去玩吧。", "{n} coins left. Go and play.", { n: NM.S.coins }));
@@ -292,7 +411,7 @@ NM.rounds = {   /* what one coin buys at each stall, tonight's events and the pr
     }
     if (s.id === "counter") { NM.busy = false; sfx("tap"); game.go("counter", {}); return; }
     if (NM.S.coins <= 0) {
-      await game.say(t("今晚的币用完了。去兑奖，或回入口开下一晚。", "No coins left tonight. Swap tickets, or start a new night at the booth."));
+      await game.say(t("今晚的币用完了。去兑奖，或去换币摊开下一晚。", "No coins left tonight. Swap tickets, or start a new night at the coin booth."));
       NM.busy = false; return;
     }
     var n = NM.rounds[s.id] ? NM.rounds[s.id]() : 1;
@@ -314,19 +433,31 @@ NM.rounds = {   /* what one coin buys at each stall, tonight's events and the pr
     await game.say([
       t("第 {n} 晚的币花完了。今晚赢了 {t} 票。", "Night {n} is spent. You won {t} tickets.", { n: S.night, t: S.nightTix }),
       S.nightTix >= S.best && S.nightTix > 0 ? t("这是你最好的一晚！", "Your best night yet!") : t("最好的一晚：{b} 票。", "Best night: {b} tickets.", { b: S.best }),
-      t("票可以去右边兑奖。想再来，回入口开下一晚。", "Swap tickets at the counter on the right. The booth starts a new night.")
+      t("票可以去中间过道顶上兑奖。想再来，去下面的换币摊开下一晚。", "Swap tickets at the prize counter up the middle aisle. The coin booth below starts a new night.")
     ]);
     NM.busy = false;
   }
 
-  /* START on the street: keep walking, look at the prize shelf, or go back to the title */
+  /* START: keep walking, look at the prize shelf, change how you look, or go back to the title */
   async function pauseMenu() {
     NM.busy = true; sfx("tap");
-    var i = await game.choose([t("继续逛", "Keep walking"), t("奖品架", "My prizes"), t("回标题页", "Title screen")], { title: t("菜单", "Menu") });
+    var i = await game.choose([t("继续逛", "Keep walking"), t("奖品架", "My prizes"), t("我的形象", "My look"), t("回标题页", "Title screen")], { title: t("菜单", "Menu") });
     NM.busy = false;
     if (i === 1) game.go("shelf", { from: "street", x: p.x });
-    else if (i === 2) game.go("title");
+    else if (i === 2) game.go("me", {});
+    else if (i === 3) game.go("title");
   }
+
+  /* one step, each axis on its own so you slide along an edge */
+  function walk(dx, dy, dt) {
+    var len = Math.sqrt(dx * dx + dy * dy) || 1, sp = 52 * dt / len;
+    var nx = p.x + dx * sp, ny = p.y + dy * sp;
+    if (NM.walkable(nx, p.y)) p.x = nx;
+    if (NM.walkable(p.x, ny)) p.y = ny;
+    p.face = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
+  }
+  /* the map spot under a touch */
+  function touchAt() { return { x: game.pointer.x + cam.x, y: game.pointer.y - HUD + cam.y }; }
 
   var STREET = {
     enter: function (args) {
@@ -334,13 +465,13 @@ NM.rounds = {   /* what one coin buys at each stall, tonight's events and the pr
       NM.bands = null; NM.fxClear();
       NM.leave(function () { game.go("title"); });
       var at = args.at ? NM.stall(args.at) : null;
-      if (at) { p.x = stallCenter(at); p.dir = 1; }
-      else if (args.x != null) p.x = args.x;
-      else if (args.start) p.x = 34;
-      cam = clamp(p.x - 80, 0, NM.STREET_W - 160);
+      if (at) { p.x = stallCenter(at); p.y = base(at) + 12; p.face = "down"; }
+      else if (args.start) { p.x = NM.GATE.x; p.y = NM.GATE.y; p.face = "up"; }
+      /* from the prize shelf: back where you stood */
+      camTo(p.x, p.y, true);
       if (!cast) cast = NM.pickCast();   /* once each time the app opens */
       talk = null; near = null;
-      crowd = []; for (var i = 0; i < 7; i++) spawn(true);
+      crowd = []; for (var i = 0; i < 10; i++) spawn(true);
       here = nearStall(); banner = 0;
       game.ambience(null);
       if (NM.S.night === 0) { newNight(); return; }
@@ -354,53 +485,57 @@ NM.rounds = {   /* what one coin buys at each stall, tonight's events and the pr
         var w = crowd[i];
         if (w.say > 0) w.say -= dt;
         if (typeof w.stop === "number") { w.stop -= dt; if (w.stop <= 0) w.stop = false; }
-        if (!w.stop) w.x += w.dir * w.sp * dt;
-        if (w.x < cam - 60 || w.x > cam + 220) crowd.splice(i, 1);
+        if (!w.stop) {
+          var ox = w.x, oy = w.y;
+          w.x += w.vx * w.sp * dt; w.y += w.vy * w.sp * dt;
+          steer(w, ox, oy, dt);
+        }
+        if (w.x < -30 || w.x > MW + 30 || w.y > MH + 30) crowd.splice(i, 1);
       }
       petCool -= dt;
-      spawnT -= dt; if (spawnT <= 0) { spawnT = rand(0.8, 2.4); if (crowd.length < 10) spawn(false); }
+      spawnT -= dt; if (spawnT <= 0) { spawnT = rand(1.2, 3); if (crowd.length < 12) spawn(false); }
       if (talk) {
         if (game.pressed("a") || game.pressed("b") || NM.worldTap()) endTalk();
         return;
       }
-      if (NM.busy) return;
+      if (NM.busy) { p.moving = false; return; }
       if (game.pressed("start")) { pauseMenu(); return; }
       var dx = (game.btn("right") ? 1 : 0) - (game.btn("left") ? 1 : 0);
-      var tap = NM.worldTap(true) && !here ? game.pointer.x + cam : null;
-      if (!dx && NM.worldTap(true)) {
-        var tx = game.pointer.x + cam;
-        if (Math.abs(tx - p.x) > 8) dx = tx > p.x ? 1 : -1;
+      var dy = (game.btn("down") ? 1 : 0) - (game.btn("up") ? 1 : 0);
+      if (!dx && !dy && NM.worldTap(true)) {
+        var to = touchAt();
+        if (Math.abs(to.x - p.x) > 4) dx = to.x - p.x;
+        if (Math.abs(to.y - p.y) > 4) dy = to.y - p.y;
+        if (dx || dy) { var m = Math.max(Math.abs(dx), Math.abs(dy)); dx /= m; dy /= m; }
       }
-      p.moving = !!dx;
-      if (dx) {
-        p.dir = dx; p.x = clamp(p.x + dx * 52 * dt, 14, NM.STREET_W - 14);
+      p.moving = !!(dx || dy);
+      if (p.moving) {
+        walk(dx, dy, dt);
         var before = Math.floor(p.step * 6); p.step += dt; if (Math.floor(p.step * 6) !== before && Math.floor(p.step * 6) % 2 === 0) sfx("step");
       }
-      cam = clamp(Math.round(LoGame.lerp(cam, p.x - 80, 0.12)), 0, NM.STREET_W - 160);
+      camTo(p.x, p.y, false);
       var was = here; here = nearStall();
       if (here && here !== was) sfx("tick");
       near = nearTalker();
-      if (near && !here && (game.pressed("a") || game.pressed("up") || (NM.worldTap() && Math.abs(game.pointer.x + cam - near.x) <= 14))) { meet(near); return; }
-      if (here && (game.pressed("a") || game.pressed("up") || (NM.worldTap() && Math.abs(game.pointer.x + cam - p.x) <= 12))) interact();
-      void tap;
+      var tapped = NM.worldTap() ? touchAt() : null;
+      if (near && !here && (game.pressed("a") || (tapped && Math.abs(tapped.x - near.x) <= 14 && Math.abs(tapped.y - near.y + 20) <= 24))) { meet(near); return; }
+      if (here && (game.pressed("a") || (tapped && Math.abs(tapped.x - p.x) <= 12 && Math.abs(tapped.y - p.y + 20) <= 22) ||
+        (tapped && tapped.y < base(here) && Math.abs(tapped.x - stallCenter(here)) < here.w / 2))) interact();
     },
     draw: function (g) {
-      drawSky(g);
-      drawLights(g);
-      for (var i = 0; i < NM.STALLS.length; i++) drawStall(g, NM.STALLS[i]);
-      drawRoad(g);
-      for (var j = 0; j < crowd.length; j++) if (!crowd[j].fg) drawWalker(g, crowd[j], GROUND + 6);
-      drawKid(g);
-      drawSays(g);
-      for (var k = 0; k < crowd.length; k++) if (crowd[k].fg) drawWalker(g, crowd[k], 168);
+      world(g);
+      drawGround(g);
+      drawStanding(g);
+      screen(g);
       NM.fxDraw(g);
+      drawSays(g);
       drawPrompt(g);
       drawTalk(g);
       NM.hud(g, t("第{n}晚", "Night {n}", { n: NM.S.night }));
       drawBanner(g);
     }
   };
-  /* for the tests: who is on the street, where you stand, whom you are talking to */
-  NM.streetState = function () { return { crowd: crowd, p: p, talk: talk, cast: cast }; };
+  /* for the tests: who is walking, where you stand, whom you are talking to */
+  NM.streetState = function () { return { crowd: crowd, p: p, talk: talk, cast: cast, cam: cam }; };
   game.scene("street", STREET);
 })();

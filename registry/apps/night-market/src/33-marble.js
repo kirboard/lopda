@@ -124,7 +124,7 @@
   async function finish() {
     if (done) return; done = true;
     var msg = earned ? t("{n} 颗珠子，+{t} 票", "{n} marbles, +{t} tickets", { n: wins.length, t: earned }) : t("一颗也没进分", "No score this time");
-    if (await NM.roundOver("marble", msg)) setup();
+    if (await NM.roundOver("marble", msg, earned)) setup();
   }
 
   function drawBoard(g) {

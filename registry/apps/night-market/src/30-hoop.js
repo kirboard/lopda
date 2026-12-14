@@ -74,7 +74,7 @@
   async function finish() {
     if (done) return; done = true;
     var msg = won ? t("套中 {n} 个，+{t} 票", "{n} ringed, +{t} tickets", { n: won, t: earned }) : t("一个也没套中", "Nothing ringed");
-    if (await NM.roundOver("hoop", msg)) board();
+    if (await NM.roundOver("hoop", msg, earned)) board();
   }
 
   function drawMat(g) {
