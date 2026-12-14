@@ -1,4 +1,4 @@
-/* 夜市 / Night Market: the core. One night is twelve coins; every stall takes a coin a round and pays in
+/* 地板夜市 / Night Market: the core. One night is twelve coins; every stall takes a coin a round and pays in
    tickets; the prize counter turns tickets into prizes and capsule toys. MIT License. Copyright (c) 2026 Haowei Wu.
    Everything is drawn on lo-game's 160 x 144 four-tone screen; on a phone the canvas grows around it and the
    extra rows are night sky above and pavement below (sdk/UI.md 13). */

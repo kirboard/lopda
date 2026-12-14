@@ -1,4 +1,4 @@
-/* 夜市 / Night Market: 套圈, the ring toss. Seen from behind the thrower: the goods stand in five rows on a mat,
+/* 地板夜市 / Night Market: 套圈, the ring toss. Seen from behind the thrower: the goods stand in five rows on a mat,
    the far ones small and worth more. Left / right turn the aim; hold A and the power swings up and down;
    let go to throw. A ring that drops clean round a prize wins it; one that catches an edge clinks off.
    Depth is a simple perspective: screen row and size both fall off as 1 / (z + 20). MIT License. */

@@ -1,4 +1,4 @@
-/* 夜市 / Night Market: 兑奖摊, the prize counter, and the shelf at home. Twelve prizes, from a paper pinwheel to
+/* 地板夜市 / Night Market: 兑奖摊, the prize counter, and the shelf at home. Twelve prizes, from a paper pinwheel to
    the big bear; four of them help at a stall and the lucky cat brings a coin more each night. The capsule
    machine takes tickets (only tickets, earned in the game; nothing here is ever bought) and drops one of eight
    little night-market snacks; a double gives half its tickets back. MIT License. */

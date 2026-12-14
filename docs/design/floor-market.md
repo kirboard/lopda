@@ -2,6 +2,9 @@
 
 Draft for the next versions of `registry/apps/night-market` (0.1.x is the one-street carnival). 地板 is the nickname
 of the Discovery board of the hi-pda (now 4d4y) forum; the owner chose the name on 2026-12-13. English: Night Market.
+The app carries the name from 0.3.1 (2026-12-14): 地板夜市 in Chinese, NIGHT MARKET on the English title screen.
+The store's English name is NightMkt, because a manifest name is 1 to 8 characters (SPEC.md 2). The id stays
+`night-market`, so saves and installs carry over.
 
 ## What the owner decided (2026-12-13)
 

@@ -358,7 +358,7 @@
     {
       "spec": "lopda/1",
       "id": "night-market",
-      "name": "夜市",
+      "name": "地板夜市",
       "glyph": "市",
       "category": "game",
       "buttons": true,
@@ -380,17 +380,17 @@
         ".00000000000000.",
         "................"
       ],
-      "version": "0.3.0",
+      "version": "0.3.1",
       "released": "2026-12-13",
       "updated": "2026-12-14",
       "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台。一晚 12 个币，赢来的票换奖品、扭扭蛋。",
       "i18n": {
         "zh": {
-          "name": "夜市",
+          "name": "地板夜市",
           "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台。一晚 12 个币，赢来的票换奖品、扭扭蛋。"
         },
         "en": {
-          "name": "Carnival",
+          "name": "NightMkt",
           "description": "Ring toss, balloons, goldfish, marbles. Win tickets, swap them for prizes."
         }
       },
@@ -498,8 +498,8 @@
         }
       ],
       "path": "apps/night-market/index.html",
-      "sha256": "58aa3299649450f087209779b6116ce3640fecc1890532b66cb47629df563265",
-      "bytes": 244124
+      "sha256": "7b4e87ed0d5ba2bffa9f4161d134b55aeb89962bcf62285185fba13feae45e81",
+      "bytes": 244207
     },
     {
       "spec": "lopda/1",

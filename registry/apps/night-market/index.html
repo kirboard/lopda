@@ -443,7 +443,7 @@ LoGame.font(LO_FONT);
 LoTitle.font(LO_FONT);
 </script>
 <script data-src="src/00-core.js">
-/* 夜市 / Night Market: the core. One night is twelve coins; every stall takes a coin a round and pays in
+/* 地板夜市 / Night Market: the core. One night is twelve coins; every stall takes a coin a round and pays in
    tickets; the prize counter turns tickets into prizes and capsule toys. MIT License. Copyright (c) 2026 Haowei Wu.
    Everything is drawn on lo-game's 160 x 144 four-tone screen; on a phone the canvas grows around it and the
    extra rows are night sky above and pavement below (sdk/UI.md 13). */
@@ -487,7 +487,7 @@ NM.roundOver=async function(stall,summary,earned){NM.busy=true;var items=[t("再
 game.go("street",{at:stall,from:stall});return false;};
 </script>
 <script data-src="src/10-art.js">
-/* 夜市 / Night Market: the pixel art, drawn for this game. 0 ink, 1 dark, 2 mid, 3 paper, . clear. MIT License. */
+/* 地板夜市 / Night Market: the pixel art, drawn for this game. 0 ink, 1 dark, 2 mid, 3 paper, . clear. MIT License. */
 NM.ART=LoGame.sprites({kidBack:["...0000...","..011110..",".01111110.",".01111110.",".01111110.",".00111110.","..011110..","...0000...","..022220..",".02222220.",".03222230.","..022220..","..011110..","..010010..","..010010..","..00..00.."
 ],adult:["....0000....","...000000...","...000000...","...000000...","....0000....","..00000000..",".0000000000.",".0000000000.",".00.0000.00.",".00.0000.00.",".00.0000.00.","....0000....","...000000...","...00..00...","...00..00...","...00..00...","...00..00...","...00..00...","..000..000.."
 ],adult2:["....0000....","...000000...","...000000...","...000000...","....0000....","..00000000..",".0000000000.",".0000000000.",".00.0000.00.","..0.0000.0..","....0000....","....0000....","...000000...","..000..000..","..00....00..",".000....00..",".00......00.",".00......00.","000......000"
@@ -527,7 +527,7 @@ NM.ART=LoGame.sprites({kidBack:["...0000...","..011110..",".01111110.",".0111111
 });
 </script>
 <script data-src="src/15-music.js">
-/* 夜市 / Night Market: original music, written for this game (MIT, like the rest of it). MML is described in
+/* 地板夜市 / Night Market: original music, written for this game (MIT, like the rest of it). MML is described in
    SPEC.md 6.3. Nothing here comes from another game or song.
      title   G major pentatonic, 112 bpm, 8 bars: a bouncy street tune, as if from a stall's loudspeaker.
      street  the same tune, quieter, the drums only ticking, so it sits under the crowd.
@@ -687,7 +687,7 @@ return{FIELDS:FIELDS,TONES:TONES,field:F,defaults:defaults,encode:encode,decode:
 };})();if(typeof module!=="undefined"&&module.exports)module.exports=NMPeople;
 </script>
 <script data-src="src/18-crowd.js">
-/* 夜市 / Night Market: who walks the street. Forum people (replies made on the character page, collected by hand
+/* 地板夜市 / Night Market: who walks the street. Forum people (replies made on the character page, collected by hand
    into NM.FORUM) come first; passers-by drawn from seeds fill the rest, seeds 1 to 200 less one for every forum
    person, so the street keeps about 200 people and forum people take their places over time. Each time the app
    opens it picks a new cast. Now and then a cat or a dog crosses the street. MIT License. */
@@ -708,7 +708,7 @@ return NM._me;};})();NM.ANIMALS={cat:{says:{zh:"喵喵",en:"Meow"},name:{zh:"猫
 };
 </script>
 <script data-src="src/20-street.js">
-/* 夜市 / Night Market: the market. A map seen from 45 degrees above: two lanes of stalls, each lane facing the aisle
+/* 地板夜市 / Night Market: the market. A map seen from 45 degrees above: two lanes of stalls, each lane facing the aisle
    below it, and a middle aisle down to the gate. The D-pad walks every way, A at a stall goes in. The prize counter
    stands at the top of the middle aisle; the coin booth and tonight's closed food stalls are on the lower lane.
    The people walking the aisles are tonight's cast (18-crowd.js): forum people talk when you meet them, the rest
@@ -815,7 +815,7 @@ if(here&&(game.pressed("a")||(tapped&&Math.abs(tapped.x-p.x)<=12&&Math.abs(tappe
 };NM.streetState=function(){return{crowd:crowd,p:p,talk:talk,cast:cast,cam:cam};};game.scene("street",STREET);})();
 </script>
 <script data-src="src/25-me.js">
-/* 夜市 / Night Market: 我的形象 / My look, from the street's START menu. Three ways to change how you look:
+/* 地板夜市 / Night Market: 我的形象 / My look, from the street's START menu. Three ways to change how you look:
    paste a look code or a reply from the character page (special/floor-market), spin through random people,
    or go back to the default. A new look shows in full first; A keeps it, B leaves it. The look is kept in the
    save as its code (save.me). MIT License. Copyright (c) 2026 Haowei Wu. */
@@ -870,7 +870,7 @@ g.text(P.encode(tryLook),80,HUD+1,{align:"center",color:DARK});button(g,8,BTN_Y,
 });})();
 </script>
 <script data-src="src/30-hoop.js">
-/* 夜市 / Night Market: 套圈, the ring toss. Seen from behind the thrower: the goods stand in five rows on a mat,
+/* 地板夜市 / Night Market: 套圈, the ring toss. Seen from behind the thrower: the goods stand in five rows on a mat,
    the far ones small and worth more. Left / right turn the aim; hold A and the power swings up and down;
    let go to throw. A ring that drops clean round a prize wins it; one that catches an edge clinks off.
    Depth is a simple perspective: screen row and size both fall off as 1 / (z + 20). MIT License. */
@@ -912,7 +912,7 @@ drawAim(g);if(fly)drawFly(g);drawHand(g);drawGauge(g);drawWind(g);drawRingsLeft(
 };
 </script>
 <script data-src="src/31-balloon.js">
-/* 夜市 / Night Market: 打气球, the balloon wall. Seven by four balloons on a board, three with a star.
+/* 地板夜市 / Night Market: 打气球, the balloon wall. Seven by four balloons on a board, three with a star.
    The D-pad moves the sight, A fires (on a phone: drag to aim, let go to fire). The sight drifts a little with
    your breath, and every round's gun pulls a few pixels one way: the holes it leaves in the board show which.
    One ticket a balloon, three for a star, two more for three in a row. MIT License. */
@@ -941,7 +941,7 @@ else if(!p.down)touchAim=false;},draw:function(g){drawBoard(g);drawGun(g);drawSi
 });})();
 </script>
 <script data-src="src/32-fish.js">
-/* 夜市 / Night Market: 捞金鱼, the goldfish tub, seen from above. A coin buys two paper scoops. Move the scoop
+/* 地板夜市 / Night Market: 捞金鱼, the goldfish tub, seen from above. A coin buys two paper scoops. Move the scoop
    with the D-pad; hold A to lower it into the water and let go to lift. Wet paper weakens, faster while it moves,
    and fish dart away from a scoop that splashes about: the trick is to sink it still and let them swim over.
    Lift more weight than the paper holds and it tears. Small fish 2 tickets, black 3, the big one 6. MIT License. */
@@ -985,7 +985,7 @@ else if(!want&&poi.down)lift();if(poi.down){var moving=Math.min(1,Math.hypot(poi
 });})();
 </script>
 <script data-src="src/33-marble.js">
-/* 夜市 / Night Market: 弹珠台, the marble board. Hold A to pull the spring, let go: the harder the pull, the
+/* 地板夜市 / Night Market: 弹珠台, the marble board. Hold A to pull the spring, let go: the harder the pull, the
    further left the marble comes over the top before it falls through the pins. Left / right give the board a
    knock, twice a marble. Nine slots at the bottom; the narrow one in the middle pays 10. MIT License. */
 (function(){var G=240,BR=1.5;var CX=80,CY=86,RB=62;var L=18,Rt=138,TOP=CY-RB-2;var LANE_X=CX+RB,LANE_IN=Rt+1.5,LANE_BOT=122,SLOT_Y=114,BOT=128;var VMIN=198,VMAX=232;var VALUES=[2,0,3,1,10,1,3,0,2];var MIDW=6,EDGES=[];(function(){var w=(Rt-L-MIDW)/8,x=L;for(var i=0;i<=9;i++){EDGES.push(x);x+=i===4?MIDW:w;}})();function slotAt(x){for(var i=0;i<9;i++)if(x<EDGES[i+1])return i;return 8;}
@@ -1038,7 +1038,7 @@ var was=pull;pull=Math.min(1,pull+dt/1.3);if(Math.floor(was*8)!==Math.floor(pull
 });})();
 </script>
 <script data-src="src/40-counter.js">
-/* 夜市 / Night Market: 兑奖摊, the prize counter, and the shelf at home. Twelve prizes, from a paper pinwheel to
+/* 地板夜市 / Night Market: 兑奖摊, the prize counter, and the shelf at home. Twelve prizes, from a paper pinwheel to
    the big bear; four of them help at a stall and the lucky cat brings a coin more each night. The capsule
    machine takes tickets (only tickets, earned in the game; nothing here is ever bought) and drops one of eight
    little night-market snacks; a double gives half its tickets back. MIT License. */
@@ -1082,7 +1082,7 @@ else if(NM.worldTap()){var hit=NM.shelfHit(game.pointer.x,game.pointer.y,false);
 });})();
 </script>
 <script data-src="src/45-toys.js">
-/* 夜市 / Night Market: the toys. Every prize on the shelf at home opens as a toy to play with, the way it would on
+/* 地板夜市 / Night Market: the toys. Every prize on the shelf at home opens as a toy to play with, the way it would on
    a table: the pinwheel spins when you blow, the rattle drum's beads swing and strike its skin, the top winds,
    spins, wobbles as it slows and falls over, the bell swings with a clapper of its own, the tin frog hops as many
    times as it was wound, the kaleidoscope's beads tumble as the tube turns, and the lucky cat, the cloth tiger and
@@ -1227,7 +1227,7 @@ g.text(show,80,GY+2,{align:"center",color:MID});}
 });})();
 </script>
 <script data-src="src/50-title.js">
-/* 夜市 / Night Market: the title (sdk/lo-title.js), the prize shelf, the help pages and the start.
+/* 地板夜市 / Night Market: the title (sdk/lo-title.js), the prize shelf, the help pages and the start.
    The cover is drawn at start-up with lo-game's own drawing calls into the world buffer and read back as tone
    indices, so it is the same art as the street; its bulbs blink through lo-title's paint hook. MIT License. */
 (function(){var A=NM.ART;var titleCanvas=null,titleMenu=null,titleActs=[],busy=false;var COVER=null,BULBS=[];function drawCover(g){g.clear(INK);var r=LoGame.rng(11);for(var i=0;i<40;i++)g.pixel(Math.floor(r.next()*160),Math.floor(r.next()*40),r.next()<0.3?MID:DARK);for(var bx=-10;bx<170;bx+=26){var hh=16+Math.floor(r.next()*14);g.rect(bx,76-hh,24,hh,DARK);for(var wy=76-hh+4;wy<72;wy+=6)for(var wx=bx+3;wx<bx+21;wx+=6)if(r.next()<0.35)g.rect(wx,wy,2,2,MID);}
@@ -1240,7 +1240,7 @@ function buildCover(){var g=game.g;if(!g)return null;drawCover(g);var px=new Uin
 g.clear(INK);var base=new Uint8Array(px);var art={w:160,h:144,px:px,fps:8};art.paint=function(p,tm){p.set(base);for(var i=0;i<BULBS.length;i++){var b=BULBS[i],on=(Math.floor(tm*3)+b.k)%5!==0;if(!on)for(var yy=0;yy<b.s;yy++)for(var xx=0;xx<b.s;xx++)p[(b.y+yy)*160+b.x+xx]=2;}
 };return art;}
 function spec(){var S=NM.S,items=[],acts=[];var go={label:S&&S.night>0?t("接着逛","Back in"):t("逛夜市","Go in")};if(S&&S.night>0)go.status=t("第 {n} 晚 · 币 {c} · 票 {t}","Night {n} · {c} coins · {t} tickets",{n:S.night,c:S.coins,t:S.tix});items.push(go);acts.push("go");items.push({label:t("奖品架","My prizes")});acts.push("shelf");items.push({label:t("怎么玩","How to play")});acts.push("help");var note=NM.saveMsg||(S&&S.best?t("最好的一晚 {b} 票","Best night: {b} tickets",{b:S.best}):t("套圈 打气球 捞金鱼 弹珠","rings, balloons, fish, marbles"));return{items:items,acts:acts,note:note};}
-function mount(){if(titleMenu||typeof LoTitle==="undefined")return;if(!COVER)COVER=buildCover();titleCanvas=document.createElement("canvas");titleCanvas.className="lotitle";document.body.appendChild(titleCanvas);var e=spec();titleActs=e.acts;titleMenu=LoTitle.mount(titleCanvas,{layout:"full",theme:"dark",base:"plate",menu:"drum",art:COVER,focus:100,title:{text:t("夜 市","NIGHT MARKET"),sub:t("小时候的那条街","the street from when you were small"),y:20},items:e.items,index:0,note:e.note,hint:t("选 · A 确定","A picks"),onMove:function(){sfx("move");},onPick:function(i){sfx("tap");pick(i);}
+function mount(){if(titleMenu||typeof LoTitle==="undefined")return;if(!COVER)COVER=buildCover();titleCanvas=document.createElement("canvas");titleCanvas.className="lotitle";document.body.appendChild(titleCanvas);var e=spec();titleActs=e.acts;titleMenu=LoTitle.mount(titleCanvas,{layout:"full",theme:"dark",base:"plate",menu:"drum",art:COVER,focus:100,title:{text:t("地板夜市","NIGHT MARKET"),sub:t("小时候的那条街","the street from when you were small"),y:20},items:e.items,index:0,note:e.note,hint:t("选 · A 确定","A picks"),onMove:function(){sfx("move");},onPick:function(i){sfx("tap");pick(i);}
 });}
 function unmount(){if(titleMenu&&titleMenu.destroy)titleMenu.destroy();titleMenu=null;if(titleCanvas&&titleCanvas.parentNode)titleCanvas.parentNode.removeChild(titleCanvas);titleCanvas=null;}
 function show(on){if(!titleCanvas)return;titleCanvas.style.display=on?"block":"none";titleCanvas.style.pointerEvents=on?"auto":"none";}

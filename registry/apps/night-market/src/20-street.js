@@ -1,4 +1,4 @@
-/* 夜市 / Night Market: the market. A map seen from 45 degrees above: two lanes of stalls, each lane facing the aisle
+/* 地板夜市 / Night Market: the market. A map seen from 45 degrees above: two lanes of stalls, each lane facing the aisle
    below it, and a middle aisle down to the gate. The D-pad walks every way, A at a stall goes in. The prize counter
    stands at the top of the middle aisle; the coin booth and tonight's closed food stalls are on the lower lane.
    The people walking the aisles are tonight's cast (18-crowd.js): forum people talk when you meet them, the rest

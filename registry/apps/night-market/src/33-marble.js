@@ -1,4 +1,4 @@
-/* 夜市 / Night Market: 弹珠台, the marble board. Hold A to pull the spring, let go: the harder the pull, the
+/* 地板夜市 / Night Market: 弹珠台, the marble board. Hold A to pull the spring, let go: the harder the pull, the
    further left the marble comes over the top before it falls through the pins. Left / right give the board a
    knock, twice a marble. Nine slots at the bottom; the narrow one in the middle pays 10. MIT License. */
 (function () {

@@ -1,4 +1,4 @@
-/* 夜市 / Night Market: 捞金鱼, the goldfish tub, seen from above. A coin buys two paper scoops. Move the scoop
+/* 地板夜市 / Night Market: 捞金鱼, the goldfish tub, seen from above. A coin buys two paper scoops. Move the scoop
    with the D-pad; hold A to lower it into the water and let go to lift. Wet paper weakens, faster while it moves,
    and fish dart away from a scoop that splashes about: the trick is to sink it still and let them swim over.
    Lift more weight than the paper holds and it tears. Small fish 2 tickets, black 3, the big one 6. MIT License. */

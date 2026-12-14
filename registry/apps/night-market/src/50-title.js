@@ -1,4 +1,4 @@
-/* 夜市 / Night Market: the title (sdk/lo-title.js), the prize shelf, the help pages and the start.
+/* 地板夜市 / Night Market: the title (sdk/lo-title.js), the prize shelf, the help pages and the start.
    The cover is drawn at start-up with lo-game's own drawing calls into the world buffer and read back as tone
    indices, so it is the same art as the street; its bulbs blink through lo-title's paint hook. MIT License. */
 (function () {
@@ -99,7 +99,7 @@
     titleMenu = LoTitle.mount(titleCanvas, {
       layout: "full", theme: "dark", base: "plate", menu: "drum",
       art: COVER, focus: 100,
-      title: { text: t("夜 市", "NIGHT MARKET"), sub: t("小时候的那条街", "the street from when you were small"), y: 20 },
+      title: { text: t("地板夜市", "NIGHT MARKET"), sub: t("小时候的那条街", "the street from when you were small"), y: 20 },
       items: e.items, index: 0, note: e.note, hint: t("选 · A 确定", "A picks"),
       onMove: function () { sfx("move"); },
       onPick: function (i) { sfx("tap"); pick(i); }

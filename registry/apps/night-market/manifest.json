@@ -1,18 +1,18 @@
 {
   "spec": "lopda/1",
   "id": "night-market",
-  "name": "夜市",
+  "name": "地板夜市",
   "glyph": "市",
   "category": "game",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台。一晚 12 个币，赢来的票换奖品、扭扭蛋。",
   "i18n": {
     "zh": {
-      "name": "夜市",
+      "name": "地板夜市",
       "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台。一晚 12 个币，赢来的票换奖品、扭扭蛋。"
     },
     "en": {
-      "name": "Carnival",
+      "name": "NightMkt",
       "description": "Ring toss, balloons, goldfish, marbles. Win tickets, swap them for prizes."
     }
   },

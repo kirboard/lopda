@@ -1,4 +1,4 @@
-/* 夜市 / Night Market: original music, written for this game (MIT, like the rest of it). MML is described in
+/* 地板夜市 / Night Market: original music, written for this game (MIT, like the rest of it). MML is described in
    SPEC.md 6.3. Nothing here comes from another game or song.
      title   G major pentatonic, 112 bpm, 8 bars: a bouncy street tune, as if from a stall's loudspeaker.
      street  the same tune, quieter, the drums only ticking, so it sits under the crowd.

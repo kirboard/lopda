@@ -1,4 +1,4 @@
-/* 夜市 / Night Market: 打气球, the balloon wall. Seven by four balloons on a board, three with a star.
+/* 地板夜市 / Night Market: 打气球, the balloon wall. Seven by four balloons on a board, three with a star.
    The D-pad moves the sight, A fires (on a phone: drag to aim, let go to fire). The sight drifts a little with
    your breath, and every round's gun pulls a few pixels one way: the holes it leaves in the board show which.
    One ticket a balloon, three for a star, two more for three in a row. MIT License. */

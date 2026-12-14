@@ -1,4 +1,4 @@
-/* 夜市 / Night Market: the pixel art, drawn for this game. 0 ink, 1 dark, 2 mid, 3 paper, . clear. MIT License. */
+/* 地板夜市 / Night Market: the pixel art, drawn for this game. 0 ink, 1 dark, 2 mid, 3 paper, . clear. MIT License. */
 NM.ART = LoGame.sprites({
   /* the kid from behind, on the title screen */
   kidBack: [

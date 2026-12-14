@@ -1,4 +1,4 @@
-/* 夜市 / Night Market: 我的形象 / My look, from the street's START menu. Three ways to change how you look:
+/* 地板夜市 / Night Market: 我的形象 / My look, from the street's START menu. Three ways to change how you look:
    paste a look code or a reply from the character page (special/floor-market), spin through random people,
    or go back to the default. A new look shows in full first; A keeps it, B leaves it. The look is kept in the
    save as its code (save.me). MIT License. Copyright (c) 2026 Haowei Wu. */

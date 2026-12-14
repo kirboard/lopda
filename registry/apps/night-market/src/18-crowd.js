@@ -1,4 +1,4 @@
-/* 夜市 / Night Market: who walks the street. Forum people (replies made on the character page, collected by hand
+/* 地板夜市 / Night Market: who walks the street. Forum people (replies made on the character page, collected by hand
    into NM.FORUM) come first; passers-by drawn from seeds fill the rest, seeds 1 to 200 less one for every forum
    person, so the street keeps about 200 people and forum people take their places over time. Each time the app
    opens it picks a new cast. Now and then a cat or a dog crosses the street. MIT License. */
