@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { ROOT, read, PHONE_STAGES } from "./helpers.mjs";
 import { boot, mulberry32 } from "./app-vm.mjs";
+import { createRequire } from "node:module";
 
 const APP = join(ROOT, "registry/apps/night-market/index.html");
 const TONES = new Set(["31,42,20", "74,90,50", "125,138,88", "163,173,126"]);
@@ -162,4 +163,71 @@ test("night-market: the marble board pays about two tickets a marble at any pull
   }
   const mean = all / count;
   assert.ok(mean > 1.6 && mean < 3.0, `on average ${mean.toFixed(2)} tickets a marble`);
+});
+
+test("night-market: forum people pass the character page's rules in the game's font", () => {
+  const P = createRequire(import.meta.url)(join(ROOT, "registry/apps/night-market/src/60-people.js"));
+  const FONT = JSON.parse(read("sdk/fonts/lopix12.json")), glyphs = FONT.glyphs || FONT;
+  const has = (ch) => ch === " " || Object.prototype.hasOwnProperty.call(glyphs, ch);
+  const s = start({ w: 331, h: 359 });
+  const NM = s.get("NM");
+  assert.ok(NM.FORUM.length >= 1);
+  const ids = new Set();
+  for (const e of NM.FORUM) {
+    const r = P.checkEntry(JSON.parse(JSON.stringify(e)), has);
+    assert.ok(!r.err, `${e.id}: ${JSON.stringify(r)}`);
+    assert.ok(!ids.has(e.id), `${e.id} is listed twice`); ids.add(e.id);
+  }
+  assert.equal(NM.FORUM[0].id, "屋大维", "passer-by number 1");
+});
+
+test("night-market: each open picks a new cast, forum people first, seeded passers-by for the rest", () => {
+  const s = start({ w: 331, h: 359 });
+  const NM = s.get("NM");
+  const forum = NM.FORUM.length;
+  const seen = new Set();
+  for (let i = 0; i < 20; i++) {
+    const cast = NM.pickCast();
+    assert.equal(cast.length, NM.CAST);
+    const f = cast.filter((c) => c.forum);
+    assert.equal(f.length, Math.min(forum, NM.CAST), "every forum person walks while there are fewer than the cast");
+    assert.ok(cast.slice(0, f.length).every((c) => c.forum), "forum people come first");
+    const seeds = cast.filter((c) => c.seed).map((c) => c.seed);
+    assert.equal(new Set(seeds).size, seeds.length, "no passer-by twice");
+    for (const sd of seeds) assert.ok(sd >= 1 && sd <= NM.PEOPLE - forum, "seeds leave room for the forum people");
+    seen.add(seeds.join(","));
+  }
+  assert.ok(seen.size > 15, "a different street each time");
+});
+
+test("night-market: a forum person on the street talks, a cat says 喵喵, and the street goes on", { timeout: 30000 }, async () => {
+  const s = start({ w: 331, h: 359 });
+  await s.run(20);
+  await s.tap("a", 40);
+  await s.run(260);
+  const NM = s.get("NM"), st = NM.streetState();
+  st.p.x = 65; await s.run(20);                 /* between the coin booth and the ring toss: no stall in front */
+  const me = st.cast.find((c) => c.forum);
+  st.crowd.push({ x: 70, dir: -1, sp: 0.01, who: me, ph: 0 });
+  await s.run(4);
+  await s.tap("a", 6);
+  const talk = NM.streetState().talk;
+  assert.ok(talk && talk.who === me, "A talks to the forum person in front");
+  assert.ok(me.lines.includes(talk.line));
+  const first = talk.line;
+  await s.tap("a", 6);
+  assert.equal(NM.streetState().talk, null, "A again ends it");
+  await s.tap("a", 6);
+  assert.notEqual(NM.streetState().talk.line, first, "the next time it is the next line");
+  await s.tap("b", 6);
+  st.crowd.splice(st.crowd.findIndex((w) => w.who === me), 1);
+  const cat = { x: 60, dir: 1, sp: 0.01, pet: "cat", ph: 0, say: 0 };
+  st.crowd.push(cat);
+  await s.run(4);
+  await s.tap("a", 6);
+  assert.ok(cat.say > 0, "the cat answers");
+  assert.equal(NM.streetState().talk, null, "with a line over the street, not a talk");
+  assert.equal(NM.ANIMALS.cat.says.zh, "喵喵");
+  assert.equal(NM.ANIMALS.dog.says.zh, "汪汪");
+  assert.equal(s.stats().bad, 0, "four tones only");
 });

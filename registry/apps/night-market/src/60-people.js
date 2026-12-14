@@ -850,7 +850,10 @@ var NMPeople = (function () {
    * where: "json" | "v" | "id" | "look" | "lines" | "line" (with n) | "npc" | "k" */
   function checkEntry(x, has) {
     var e = x;
-    if (typeof x === "string") { try { e = JSON.parse(x); } catch (er) { return { err: "json", where: "json" }; } }
+    if (typeof x === "string") {
+      // a phone or a forum may turn straight quotes into curly ones; try again with them straightened, only if the text fails as it is
+      try { e = JSON.parse(x); } catch (er) { try { e = JSON.parse(x.replace(/[\u201c\u201d\u201e\u201f\u2033\uff02]/g, '"')); } catch (er2) { return { err: "json", where: "json" }; } }
+    }
     if (!e || typeof e !== "object" || Array.isArray(e)) return { err: "json", where: "json" };
     if (e.v !== 1) return { err: "version", where: "v" };
     var bad = checkText(e.id, ID_MAX, has);

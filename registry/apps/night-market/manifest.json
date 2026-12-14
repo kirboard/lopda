@@ -4,7 +4,7 @@
   "name": "夜市",
   "glyph": "市",
   "category": "game",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台。一晚 12 个币，赢来的票换奖品、扭扭蛋。",
   "i18n": {
     "zh": {

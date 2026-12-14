@@ -1,6 +1,6 @@
 {
   "spec": "lopda/1",
-  "generated": "2026-12-13",
+  "generated": "2026-12-14",
   "apps": [
     {
       "spec": "lopda/1",
@@ -380,9 +380,9 @@
         ".00000000000000.",
         "................"
       ],
-      "version": "0.1.1",
+      "version": "0.2.0",
       "released": "2026-12-13",
-      "updated": "2026-12-13",
+      "updated": "2026-12-14",
       "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台。一晚 12 个币，赢来的票换奖品、扭扭蛋。",
       "i18n": {
         "zh": {
@@ -498,8 +498,8 @@
         }
       ],
       "path": "apps/night-market/index.html",
-      "sha256": "d7b3f6a60ddd19728f65749afb090355ddf1a0ad20f27894c6b49a21d10bdb18",
-      "bytes": 177924
+      "sha256": "ea8b1fd8ed8550f02e84ca2361d719181b68b8e50d051f11b20033ebb97ec8f3",
+      "bytes": 229277
     },
     {
       "spec": "lopda/1",

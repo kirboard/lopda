@@ -54,3 +54,16 @@ that carry it.
 The page also saves a picture for the forum post (owner, 2026-12-14): the full figure, the person at street size from the
 front, side and back, the first line in the game's box with the ID on its tab, and the look code; 212 x 180 in the four
 tones, each pixel 4 x 4, made in the tap so the phone's share sheet can open, and shown on the page to long-press.
+
+## Step 2: who walks the street (owner, 2026-12-14)
+
+`src/18-crowd.js` holds `NM.FORUM`, the forum replies collected by hand, in order: number 1 is the owner's own,
+屋大维, who only walks the street and keeps no stall. Each time the app opens it picks tonight's cast of
+`NM.CAST` (24): every forum person first, in a new order, then passers-by from seeds 1 to `NM.PEOPLE` (200) less one
+per forum person, so the street keeps about 200 people and forum people take the seeded places over time. The cast
+stays the same until the app closes. On the 0.x side street they walk at street size behind the player; a forum person
+in front of you (no stall there) shows their name, and A or a tap opens the talk view: the whole figure from the front
+and one of their lines in turn in the box with their name on its tab. Seeded passers-by only walk. Now and then (no
+more than one at a time, 40 to 80 s apart) a cat or a dog crosses; A says 喵喵 / 汪汪 over its head. A reply pasted
+with curly quotes (a phone or a forum turns " into “ ”) loads too: `checkEntry` tries again with them straightened,
+only when the text fails as it is.
