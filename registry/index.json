@@ -380,18 +380,18 @@
         ".00000000000000.",
         "................"
       ],
-      "version": "0.8.0",
+      "version": "0.9.0",
       "released": "2026-12-13",
       "updated": "2026-12-14",
-      "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、遥控车船，还有小吃、小宠物和算命摊。一晚 20 个币，周末有烟花，赢来的票换奖品、扭扭蛋。",
+      "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、遥控车船，小吃、小宠物、算命摊，还能坐小火车、看戏台。一晚 20 个币，周末有烟花，赢来的票换奖品、扭扭蛋。",
       "i18n": {
         "zh": {
           "name": "地板夜市",
-          "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、遥控车船，还有小吃、小宠物和算命摊。一晚 20 个币，周末有烟花，赢来的票换奖品、扭扭蛋。"
+          "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、遥控车船，小吃、小宠物、算命摊，还能坐小火车、看戏台。一晚 20 个币，周末有烟花，赢来的票换奖品、扭扭蛋。"
         },
         "en": {
           "name": "NightMkt",
-          "description": "Ring toss, balloons, goldfish, marbles, pusher, RC cars, pets, food, fireworks."
+          "description": "Ring toss, balloons, goldfish, marbles, RC cars, pets, food, a train, a stage."
         }
       },
       "author": "Haowei Wu",
@@ -552,11 +552,30 @@
               ]
             }
           ]
+        },
+        {
+          "id": "show",
+          "zh": "今晚戏台有演出：puppet（皮影戏）或 acro（杂技）",
+          "en": "A show on the stage tonight: puppet or acro",
+          "arg": {
+            "type": "choice",
+            "choices": [
+              "puppet",
+              "acro"
+            ]
+          },
+          "ops": [
+            {
+              "op": "set",
+              "path": "save.show",
+              "value": "$arg"
+            }
+          ]
         }
       ],
       "path": "apps/night-market/index.html",
-      "sha256": "199e1901915a2fc69abee5f0c19161a68faa8bbb19b3ebc327a6167df6d9471d",
-      "bytes": 298975
+      "sha256": "a85ad6a319f2845c61d0579a79e12ccaf147a8d3c4bcf227cf2dcda9aa6cde63",
+      "bytes": 314603
     },
     {
       "spec": "lopda/1",

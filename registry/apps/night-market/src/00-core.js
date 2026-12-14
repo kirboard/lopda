@@ -54,13 +54,14 @@ NM.nightBands = nightBands;
 /* ---------------- the save ----------------
    {v: 1, night, coins, tix, nightTix, best, events: [ids], owned: {id: 1}, caps: {id: n}, tips: {}, me: look code | null,
     ate: {dish id: times eaten}, fw: tonight's fireworks reason | null, fwShown: night of the last show,
-    fortune: {night, i} | null, goose: a goose at the ring toss tonight, carts: tonight's carts [ids], 19-keepers.js}
+    fortune: {night, i} | null, goose: a goose at the ring toss tonight, carts: tonight's carts [ids], 19-keepers.js,
+    show: tonight's show on the stage, "" | "puppet" | "acro", 38-stage.js}
    me is how you look on the street (src/25-me.js); a code that does not read is dropped, the default look comes back.
    A save that cannot be read, or one from a newer version, is never written over (SPEC.md 8). */
 var SAVE_V = 1;
 NM.S = null; NM.saveOk = false; NM.saveMsg = null;
 function freshSave() {
-  return { v: SAVE_V, night: 0, coins: 0, tix: 0, nightTix: 0, best: 0, events: [], owned: {}, caps: {}, tips: {}, played: 0, prizes: 0, endShown: 0, me: null, ate: {}, fw: null, fwShown: 0, fortune: null, goose: false, carts: [] };
+  return { v: SAVE_V, night: 0, coins: 0, tix: 0, nightTix: 0, best: 0, events: [], owned: {}, caps: {}, tips: {}, played: 0, prizes: 0, endShown: 0, me: null, ate: {}, fw: null, fwShown: 0, fortune: null, goose: false, carts: [], show: "" };
 }
 NM.load = function () {
   return game.load("save").then(function (v) {
@@ -73,7 +74,11 @@ NM.load = function () {
     ["owned", "caps", "tips", "ate"].forEach(function (k) { if (v[k] && typeof v[k] === "object") S[k] = v[k]; });
     if (typeof v.fw === "string" && NM.FW_TEXT[v.fw]) S.fw = v.fw;
     if (typeof v.goose === "boolean") S.goose = v.goose;
+    /* a night started by an older version had no carts or show yet: roll them now, as if the night had just begun */
+    if (v.show === "" || v.show === "puppet" || v.show === "acro") S.show = v.show;
+    else if (S.night > 0) S.show = NM.rollShow(S.night);
     if (Array.isArray(v.carts)) S.carts = v.carts.filter(function (c, i, a) { return NM.CARTS.indexOf(c) >= 0 && a.indexOf(c) === i; }).slice(0, 2);
+    else if (S.night > 0) S.carts = NM.rollCarts(S.night);
     if (v.fortune && typeof v.fortune.night === "number" && NM.FORTUNES[v.fortune.i]) S.fortune = { night: v.fortune.night, i: v.fortune.i };
     if (typeof v.me === "string" && NMPeople.decode(v.me).look) S.me = v.me;
     NM.S = S; NM.saveOk = true;
@@ -112,6 +117,7 @@ NM.startNight = function () {
   S.fw = NM.fwReason(NM.today());   /* 27-fireworks.js: weekends, 元旦, 除夕 and 初一 by the phone's date */
   S.goose = LoGame.rng(S.night * 4441 + 17).next() < 0.35;   /* about one night in three a goose walks the ring toss's mat */
   S.carts = NM.rollCarts(S.night);   /* 19-keepers.js: none, one or two carts at the far end of the upper lane */
+  S.show = NM.rollShow(S.night);   /* 38-stage.js: about one night in three, shadow puppets or acrobats */
   NM.save();
 };
 NM.payCoin = function () {

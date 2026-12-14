@@ -308,13 +308,13 @@ test("night-market: the keeper is kind after nothing, warm after a round, sour a
   }
 });
 
-test("night-market: every stall but the booth has its keeper; a big round sours the face until the next night", async () => {
+test("night-market: every stall but the booth and the stage has its keeper; a big round sours the face until the next night", async () => {
   const s = start({ w: 331, h: 359 });
   await s.run(20); await s.tap("a", 40); await s.run(250);
   const NM = s.get("NM");
   for (const st of NM.STALLS) {
     const k = NM.keeperOf(st);
-    if (st.id === "booth" || st.closed || (NM.isShop(st) && !NM.dishAt(st))) { assert.equal(k, null); continue; }
+    if (st.id === "booth" || st.id === "stage" || st.closed || (NM.isShop(st) && !NM.dishAt(st))) { assert.equal(k, null); continue; }
     assert.ok(k && k.look, st.id + " has a keeper");
     const pic = NM.keeperPic(st, "street");
     assert.equal(pic.w * pic.h, pic.px.length);
@@ -649,4 +649,90 @@ test("night-market: the pets stall is free; a pat gets an answer and B goes back
   assert.ok(Math.abs(p.x - (ps.x + ps.w / 2)) < 50, "back on the street in front of the pets: " + p.x);
   assert.equal(NM.S.coins, coins, "looking is free");
   assert.equal(s.stats().bad, 0, "four tones only");
+});
+
+test("night-market: the little train runs the length of the market and back, waits at its station, stops for people", () => {
+  const s = start({ w: 331, h: 359 });
+  const NM = s.get("NM"), T = NM.TRAIN;
+  const tr = NM.newTrain();
+  let reachedEnd = false, steps = 0;
+  while (tr.trips === 0 && steps++ < 20000) { NM.trainStep(tr, 1 / 60, {}); if (tr.x <= T.END + 0.01) reachedEnd = true; }
+  assert.ok(reachedEnd && tr.trips === 1 && tr.mode === "wait" && tr.x === T.STATION, "one trip to the far end and back");
+  assert.ok(steps / 60 > 40 && steps / 60 < 70, "a trip takes " + (steps / 60).toFixed(1) + " s");
+  for (let i = 0; i < 60 * 30; i++) NM.trainStep(tr, 1 / 60, { hold: true });
+  assert.equal(tr.mode, "wait", "someone at the station's window keeps it waiting");
+  for (let i = 0; i < 60; i++) NM.trainStep(tr, 1 / 60, {});
+  assert.equal(tr.mode, "go", "then it leaves");
+  const x = tr.x;
+  for (let i = 0; i < 120; i++) NM.trainStep(tr, 1 / 60, { block: (a, b) => b > x - 30 });
+  assert.ok(Math.abs(tr.x - x) < 30 && tr.blocked > 1, "it waits for someone on the track ahead");
+  assert.ok(NM.stall("train") && NM.stall("stage"), "the station and the stage close the two lanes");
+  assert.ok(T.STATION >= NM.stall("train").x && T.STATION + T.LEN <= NM.stall("train").x + NM.stall("train").w, "it stops in front of its station");
+});
+
+test("night-market: a free ride on the train; the view follows it, B gets off, the station ends it", { timeout: 60000 }, async () => {
+  const s = start({ w: 331, h: 359 }, "en");
+  await s.run(20); await s.tap("a", 40); await s.run(250);
+  const NM = s.get("NM"), coins = NM.S.coins, st = NM.streetState(), ts = NM.stall("train");
+  st.p.x = ts.x + ts.w / 2; st.p.y = 292; await s.run(10);
+  for (let i = 0; i < 6000 && st.train.mode !== "wait"; i++) await s.run(1);
+  await s.tap("a", 10); await s.tap("a", 10);        /* the window, then Ride */
+  assert.ok(NM.streetState().ride, "on the train");
+  await s.run(600);
+  const mid = NM.streetState();
+  assert.ok(mid.train.x < NM.TRAIN.STATION - 100 && Math.abs(mid.cam.x + 80 - NM.trainSeat(mid.train)) < 60, "the view follows the train");
+  let n = 0;
+  while (NM.streetState().ride && n++ < 6000) await s.run(1);
+  const end = NM.streetState();
+  assert.ok(!end.ride && Math.abs(end.p.x - (ts.x + ts.w / 2)) < 2 && end.p.y < 300, "back at the station's window");
+  for (let i = 0; i < 6000 && end.train.mode !== "wait"; i++) await s.run(1);
+  await s.tap("a", 10); await s.tap("a", 10);
+  await s.run(400);
+  await s.tap("b", 10);
+  const off = NM.streetState();
+  assert.ok(!off.ride && NM.walkable(off.p.x, off.p.y) && off.p.x < NM.TRAIN.STATION - 100, "B gets off on the spot: " + off.p.x);
+  assert.equal(NM.S.coins, coins, "riding is free");
+  assert.equal(s.stats().bad, 0, "four tones only");
+});
+
+test("night-market: about one night in three a show on the stage; watching is free and B goes back", { timeout: 60000 }, async () => {
+  const s = start({ w: 331, h: 359 }, "en");
+  await s.run(20); await s.tap("a", 40); await s.run(250);
+  const NM = s.get("NM"), game = s.get("game"), g = game.g;
+  const n = { "": 0, puppet: 0, acro: 0 };
+  for (let i = 1; i <= 600; i++) n[NM.rollShow(i)]++;
+  assert.ok(n.puppet + n.acro > 600 * 0.27 && n.puppet + n.acro < 600 * 0.43, "show nights: " + JSON.stringify(n));
+  assert.ok(n.puppet > 60 && n.acro > 60, "both kinds");
+  for (const k of ["puppet", "acro"]) for (const l of [0, 1]) assert.ok(g.measure(NM.SHOWS[k].banner[l]) <= 132, NM.SHOWS[k].banner[l]);
+  for (const b of NM.SHOW_BEATS) for (const l of [1, 2]) assert.ok(g.measure(b[l]) <= 150, b[l]);
+  for (const a of NM.SHOW_ACTS) for (const l of [0, 1]) assert.ok(g.measure(a[l]) <= 150, a[l]);
+  /* the busiest opening word still fits on the screen */
+  NM.S.events = ["shots", "wind"]; NM.S.goose = true; NM.S.show = "puppet"; NM.S.carts = ["film", "chestnut"]; NM.S.fw = "weekend";
+  const rows = NM.bannerRows(g);
+  assert.ok(rows.length <= 8 && rows.every((r) => g.measure(r) <= 136), "banner rows: " + rows.length);
+  const coins = NM.S.coins;
+  for (const kind of ["puppet", "acro"]) {
+    NM.S.show = kind;
+    game.go("show", {}); await s.run(60);
+    await s.tap("a", 10);            /* the tip, the first time */
+    await s.run(60 * 25);            /* the whole story once: the people clap */
+    await s.tap("b", 40);
+    const p = NM.streetState().p, sg = NM.stall("stage");
+    assert.ok(Math.abs(p.x - (sg.x + sg.w / 2)) < 50 && p.y < 200, kind + ": back in front of the stage");
+  }
+  assert.equal(NM.S.coins, coins, "watching is free");
+  assert.equal(s.stats().bad, 0, "four tones only");
+});
+
+test("night-market: a night begun by an older version gets its carts and show when the save loads", async () => {
+  const store = { save: { v: 1, night: 9, coins: 12, tix: 3, events: [], owned: {}, caps: {}, tips: {} } };
+  const s = start({ w: 331, h: 359 }, "en", store);
+  await s.run(20);
+  const NM = s.get("NM");
+  assert.deepEqual(JSON.parse(JSON.stringify(NM.S.carts)), JSON.parse(JSON.stringify(NM.rollCarts(9))), "carts rolled for night 9");
+  assert.equal(NM.S.show, NM.rollShow(9), "the show rolled for night 9");
+  const store2 = { save: { v: 1, night: 9, coins: 12, carts: [], show: "" } };
+  const s2 = start({ w: 331, h: 359 }, "en", store2);
+  await s2.run(20);
+  assert.equal(s2.get("NM").S.carts.length, 0, "a night that rolled no carts keeps none");
 });

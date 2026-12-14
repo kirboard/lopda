@@ -186,3 +186,27 @@ shut this slice (shutters down, A says it is closed tonight); food comes in a la
 - Pets (`src/36-pets.js`): four pens behind glass, a hamster on its wheel, three chicks, two turtles and a rabbit.
   Looking is free: LEFT / RIGHT pick a pen, A pats it and it answers (吱吱, 啾啾, the turtle pulls its head in, the
   rabbit sniffs), B goes back to the street. Nothing is sold or counted.
+
+Later (owner, 2026-12-14): the RC cars and the RC boats feel a little alike; each can take more of its own later
+(things on the course, the boat's water). Nothing changes for now.
+
+## Step 3, slice 7: the train and the stage (owner, 2026-12-14)
+
+- The map is 96 px wider again (1016). The upper lane ends with 戏台 / the stage, the lower lane with 小火车 / the
+  train's station. The market's fence moves 12 px down (352) and a track runs inside it along the whole bottom of the
+  market, across the way out to the gate.
+- The train (`src/37-train.js`): an engine and two open cars, 68 px long. It waits at its station 12 s (as long as you
+  stand at the station's window), runs to the far end, waits 2 s and comes back; a trip takes about 50 s. It stops for
+  anyone standing on the track ahead, and you can't walk through it. Riding is free and pays nothing: you sit in the
+  last car and the view follows the train; B gets off where you are, and the station ends the ride. The motion is
+  pure (`NM.trainStep`, tested).
+- The stage (`src/38-stage.js`): about one night in three (`save.show`, rolled when the night starts) there is a show,
+  either 皮影戏 / shadow puppets (a fisherman catches a fish, a crane takes it, it falls back into the water, he stamps
+  his feet; 24 s, told over and over, a caption for each part) or 杂技 / acrobats (balls, a spinning plate,
+  cartwheels). Other nights the curtain is drawn. From the street the show plays small on the stage and about half
+  the people walking past stop and watch a while. A at the stage sits you in front of it, free; the people clap each
+  time round; B goes back. The opening word adds a line on show nights; on the busiest nights its eight lines sit a
+  pixel closer so it stays on the screen.
+- A night begun by an older version (a save with no `carts` or `show`) gets its carts and show when the save loads,
+  as if the night had just begun. Before this, a night started before carts existed kept both cart slots empty.
+- Cheat for testing: `cheat night-market show <puppet|acro> --yes`.
