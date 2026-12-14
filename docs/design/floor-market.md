@@ -228,3 +228,21 @@ Later (owner, 2026-12-14): the RC cars and the RC boats feel a little alike; eac
 - Size: about 5 KB (dishes, pictures, 30 new glyphs). Shows and the cut order are unchanged; 110 KB stays reserved for
   the 200 forum people.
 - Cheat for testing: `cheat night-market fest <spring|yuanxiao|duanwu|qixi|zhongqiu> --yes`.
+
+## Step 3, slice 9: stalls named for forum people (owner's plan, 2026-12-13; built 2026-12-14)
+
+- The character page gains an optional choice under the reply: which stall to ask for (games, food, carts, festival
+  dishes; 28 in all, the same list as the game's `NM.claimable`, checked by a test). The reply then carries
+  `"stall": "<id>"` after the key; it is outside the key, so a reply made before keeps its key and the owner can edit the
+  stall by hand.
+- `NM.FORUM` keeps the field as it came. `NM.claims()` (`src/18-crowd.js`) gives each stall to the first reply in
+  `NM.FORUM`'s order that asks for it, one stall per ID; a stall the game doesn't have is ignored. 屋大维 (number 1)
+  asks for none.
+- The keeper of a claimed stall takes that person's look, sour face included. The prompt over the stall reads
+  阿明的套圈 / 阿明's Rings (just the ID when both don't fit), and a food or cart keeper's word opens with the ID
+  (阿明：要辣吗？; the question alone when a long ID would push it past three lines). The sign over the stall keeps the
+  stall's own name.
+- Food and carts go by the dish or the item: the person stands behind whichever stall sells it, on the nights it is
+  sold. Someone who keeps a game stall (always open) no longer walks the street; a dish's keeper still does.
+- The owner collects the replies into `NM.FORUM` by hand, in the order they were posted, and runs the bundler, which
+  adds the new characters to the font block.

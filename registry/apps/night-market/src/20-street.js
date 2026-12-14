@@ -474,7 +474,7 @@ NM.walkable = function (x, y) {
     }
     if (NM.busy || talk) return;
     var text;
-    if (here) text = NM.stallName(here);
+    if (here) text = NM.promptName(g, here);
     else if (near && !(near.say > 0)) text = near.pet ? T(NM.ANIMALS[near.pet].name) : NM.whoName(near.who);
     if (!text) return;
     var w = g.measure(text) + 16, x = clamp(Math.round(p.x - cam.x - w / 2), 2, 158 - w);

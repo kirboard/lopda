@@ -779,3 +779,30 @@ test("night-market: a festival night by the phone's date: its name, its dish on 
   const s3 = start({ w: 331, h: 359 }, "en", { save: { v: 1, night: 2, fest: "halloween" } });
   await s3.run(20); assert.equal(s3.get("NM").S.fest, "");
 });
+
+test("night-market: a forum reply may ask for a stall; first come, first served, and the keeper takes their look", { timeout: 60000 }, async () => {
+  const s = start({ w: 331, h: 359 }, "zh");
+  await s.run(20);
+  const NM = s.get("NM"), P = s.get("NMPeople"), g = s.get("game").g;
+  const e = (id, seed, stall) => Object.assign(P.makeEntry(id, P.seeded(seed), ["你好"]), stall ? { stall } : {});
+  NM.FORUM = [NM.FORUM[0], e("甲", 31, "hoop"), e("乙", 32, "tofu"), e("丙", 33, "hoop"), e("丁", 34, "nope"), e("甲", 35, "fish"), e("戊", 36)];
+  const c = NM.claims();
+  assert.deepEqual(Object.keys(c).sort(), ["hoop", "tofu"], "one stall per ID; a stall the game lacks is ignored");
+  assert.equal(c.hoop.id, "甲", "the first reply keeps the ring toss");
+  assert.ok(P.checkEntry(NM.FORUM[1]).entry, "a stall in the reply leaves its key as it was");
+  /* the keeper wears the forum person's look; a game stall's keeper no longer walks the street */
+  const k = NM.keeperOf(NM.stall("hoop"));
+  assert.equal(k.who.id, "甲"); assert.equal(P.encode(k.look), P.encode(P.seeded(31)));
+  assert.ok(NM.keeperPic(NM.stall("hoop"), "street"));
+  assert.equal(NM.promptName(g, NM.stall("hoop")), "甲的套圈");
+  assert.equal(NM.promptName(g, NM.stall("balloon")), "打气球");
+  for (let i = 0; i < 20; i++) assert.ok(!NM.pickCast().some((w) => w.forum && w.id === "甲" && w.stall === "hoop"));
+  /* a dish keeps its keeper whichever stall sells it */
+  NM.foodTonight = () => [NM.food("haws"), NM.food("tofu")];
+  assert.equal(NM.keeperOf(NM.STALLS.filter((x) => x.food === 1)[0]).who.id, "乙");
+  assert.equal(NM.keeperOf(NM.STALLS.filter((x) => x.food === 0)[0]).who, undefined);
+  /* the character page offers exactly the stalls the game can give */
+  const page = read("special/floor-market/index.html"), block = page.slice(page.indexOf("var STALLS = ["), page.indexOf("window.LOPDA_FM_STALLS"));
+  const ids = [...block.matchAll(/\["([a-z0-9]+)", "/g)].map((m) => m[1]);
+  assert.deepEqual(ids.slice().sort(), NM.claimable().slice().sort());
+});

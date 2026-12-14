@@ -101,7 +101,20 @@
 
   /* ---- keepers ---- */
   function keeperSeed(s) { var d = NM.dishAt(s); return d ? d.seed : NM.KEEPER_SEED[s.id]; }
-  NM.keeperOf = function (s) { var sd = keeperSeed(s); return sd ? { seed: sd, look: P.seeded(sd) } : null; };
+  /* the stall's key for a forum claim: tonight's dish or cart item, else the stall itself (18-crowd.js) */
+  NM.claimKey = function (s) { var d = NM.dishAt(s); return d ? d.id : s && s.id; };
+  NM.keeperOf = function (s) {
+    var o = NM.ownerOf(NM.claimKey(s)), sd = keeperSeed(s);
+    if (o && sd) return { seed: "f:" + o.id, look: o.look, who: o };
+    return sd ? { seed: sd, look: P.seeded(sd) } : null;
+  };
+  /* the prompt over a stall: 阿明的套圈 when a forum person keeps it and that fits, else the stall's own name */
+  NM.promptName = function (g, s) {
+    var k = NM.keeperOf(s), name = NM.stallName(s);
+    if (!k || !k.who) return name;
+    var both = t("{id}的{s}", "{id}'s {s}", { id: k.who.id, s: name });
+    return g.measure(both) <= 128 ? both : k.who.id;
+  };
   /* the top rows of a picture, from the hair down: a keeper behind a counter, or a face in a box */
   function crop(pic, x0, w, h) {
     var top = 0;
@@ -129,7 +142,11 @@
   NM.keeperBox = function (s, text) {
     return {
       draw: function (g) {
-        var face = NM.keeperPic(s, "face"), x = face ? 46 : 10, lines = g.wrap(text, 156 - x - 6).slice(0, 2);
+        /* a forum person's stall: their name opens the line, 阿明：要辣吗？ */
+        var face = NM.keeperPic(s, "face"), x = face ? 46 : 10, k = NM.keeperOf(s), said = k && k.who ? k.who.id + t("：", ": ") + text : text;
+        var lines = g.wrap(said, 156 - x - 6);
+        if (lines.length > 3) lines = g.wrap(text, 156 - x - 6);   /* a long name: the question comes first */
+        lines = lines.slice(0, 3);
         g.window(4, HUD + 3, 152, 42);
         if (face) { g.rect(8, HUD + 6, 36, 36, DARK); g.sprite(face, 8, HUD + 6); }
         for (var i = 0; i < lines.length; i++) g.text(lines[i], x, HUD + 24 - lines.length * 6 + i * 13);

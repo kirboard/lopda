@@ -1,7 +1,10 @@
 /* 地板夜市 / Night Market: who walks the street. Forum people (replies made on the character page, collected by hand
    into NM.FORUM) come first; passers-by drawn from seeds fill the rest, seeds 1 to 200 less one for every forum
    person, so the street keeps about 200 people and forum people take their places over time. Each time the app
-   opens it picks a new cast. Now and then a cat or a dog crosses the street. MIT License. */
+   opens it picks a new cast. Now and then a cat or a dog crosses the street. MIT License.
+   A reply may ask for a stall ("stall": a stall's or a dish's id, outside the checked entry, so the key stays the
+   same): the first reply to ask for one keeps it, one stall each; that person stands behind its counter in their own
+   look, and the stall's prompt carries their name. People with a stall of their own don't walk the street. */
 NM.FORUM = [
   /* 1 */ { "v": 1, "id": "屋大维", "look": "N1-2N4852B5PG2180", "lines": ["想去喝杯咖啡！", "完蛋了！", "不知道。。。"], "k": "b11e" }
 ];
@@ -30,13 +33,33 @@ NM.CAST = 24;      /* how many of them walk tonight */
     var out = [];
     for (var i = 0; i < NM.FORUM.length; i++) {
       var r = P.checkEntry(NM.FORUM[i]);
-      if (!r.err) out.push({ id: r.entry.id, look: r.look, lines: r.entry.lines, forum: true, said: 0 });
+      if (!r.err) out.push({ id: r.entry.id, look: r.look, lines: r.entry.lines, forum: true, said: 0, stall: NM.FORUM[i].stall });
     }
     return out;
   };
+  /* who keeps which stall: first come, first served, one stall each; a stall or dish the game doesn't have is ignored */
+  NM.claimable = function () {
+    var ids = Object.keys(NM.KEEPER_SEED).concat(NM.FOODS.map(function (f) { return f.id; }), NM.GOODS.map(function (f) { return f.id; }));
+    for (var k in NM.FESTS) ids.push(NM.FESTS[k].food.id);
+    return ids;
+  };
+  var claims = null, claimsOf = null;
+  NM.claims = function () {
+    if (claims && claimsOf === NM.FORUM) return claims;
+    claims = {}; claimsOf = NM.FORUM;
+    var ok = NM.claimable(), people = NM.forumPeople(), has = {};
+    for (var i = 0; i < people.length; i++) {
+      var w = people[i];
+      if (typeof w.stall === "string" && ok.indexOf(w.stall) >= 0 && !claims[w.stall] && !has[w.id]) { claims[w.stall] = w; has[w.id] = 1; }
+    }
+    return claims;
+  };
+  NM.ownerOf = function (key) { return (key && NM.claims()[key]) || null; };
   /* tonight's cast: forum people first, in a new order each time; seeded passers-by only for the places left */
   NM.pickCast = function () {
-    var forum = shuffle(NM.forumPeople()), cast = forum.slice(0, NM.CAST);
+    var held = {}, c = NM.claims();
+    for (var k0 in c) if (NM.KEEPER_SEED[k0]) held[c[k0].id] = 1;   /* a game stall is always open: its keeper stays there */
+    var forum = shuffle(NM.forumPeople().filter(function (w) { return !held[w.id]; })), cast = forum.slice(0, NM.CAST);
     var seeds = [], n = Math.max(0, NM.PEOPLE - forum.length);
     for (var s = 1; s <= n; s++) seeds.push(s);
     shuffle(seeds);

@@ -65,6 +65,7 @@ input.t::placeholder,textarea::placeholder{color:var(--dark)}
 .check{display:flex;gap:12px;align-items:flex-start;min-height:44px;cursor:pointer;margin:6px 0 4px}
 .check input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--paper);flex:none}
 .check .dim{color:var(--on-case-dim);font-size:14px}
+select.t{width:100%;font:16px/1.4 var(--f-body);background:var(--paper);color:var(--ink);border:0;border-radius:10px;padding:11px 12px;min-height:44px}
 .shot{margin:12px 0 0}
 .shot img{display:block;width:100%;max-width:400px;height:auto;image-rendering:pixelated;border-radius:6px}
 .shot figcaption{color:var(--on-case-dim);font-size:14px;margin-top:6px}
@@ -104,6 +105,9 @@ footer a{color:inherit}
     <h2 data-t="outH"></h2>
     <p data-t="outP"></p>
     <label class="check"><input type="checkbox" id="npc"><span><b data-t="npcL"></b><br><span class="dim" data-t="npcP"></span></span></label>
+    <label class="f" for="stall" data-t="stallL"></label>
+    <select class="t" id="stall"></select>
+    <p data-t="stallP"></p>
     <div class="err" id="outErr"></div>
     <pre class="json" id="json"></pre>
     <div class="row"><button class="btn home" type="button" id="copy" data-t="copy"></button><button class="btn" type="button" id="shot" data-t="shot"></button><span id="copied" class="ok"></span></div>
@@ -142,6 +146,9 @@ footer a{color:inherit}
       shotTitle: "地板夜市·捏个人",
       npcL: "也愿意去 Lo-PDA 的其他 app 里当 NPC（可选）",
       npcP: "勾上的话，你的形象和这几句话也可能出现在别的 Lo-PDA app 里，比如当路人或店主。不勾就只在地板夜市里。", copyFail: "没能复制，请长按选中这段手动复制",
+      stallL: "想冠名一个摊位吗（可选）", stallNo: "不用，逛街就好",
+      stallP: "选了的话，回帖里会多一项 stall。一个摊位归最先回帖要它的人，一个 ID 一个摊位，摊主长成你的样子，招呼你的时候带着你的 ID。要晚了就照样逛街。小吃和推车按那道吃的冠名，它哪晚出摊，你哪晚在。",
+      stallG: ["玩的摊", "小吃", "推车", "过节才有"],
       inH: "从回帖读回来", inP: "把一段回帖贴在这里，可以看它在游戏里的样子，也可以接着改。",
       inPh: "{\"v\":1,\"id\":...}", load: "预览这段", loaded: "读进来了，可以接着改",
       rulesH: "须知",
@@ -173,6 +180,9 @@ footer a{color:inherit}
       shotTitle: "Night Market",
       npcL: "I'm happy to be an NPC in other Lo-PDA apps too (optional)",
       npcP: "Ticked, your look and lines may also turn up in other Lo-PDA apps, as a passer-by or a shopkeeper. Unticked, you stay in the Night Market.", copyFail: "Couldn't copy: long-press the text to copy it",
+      stallL: "Want a stall named after you? (optional)", stallNo: "No thanks, just walking",
+      stallP: "Pick one and your reply gets a stall entry. A stall goes to the first reply that asks for it, one stall per ID; its keeper takes your look and greets people with your ID. Too late, and you walk the street as usual. Food and carts go by the dish: you're there the nights it's sold.",
+      stallG: ["Games", "Food", "Carts", "Festivals only"],
       inH: "Read a reply back", inP: "Paste a reply here to see how it looks in the game, or to keep editing it.",
       inPh: "{\"v\":1,\"id\":...}", load: "Preview this", loaded: "Read it in: you can keep editing",
       rulesH: "Before you post",
@@ -199,6 +209,20 @@ footer a{color:inherit}
   function t(k) { return T[lang][k]; }
   function fmt(s, v) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return v[k] != null ? v[k] : m; }); }
 
+  // the stalls a reply may ask for, in the game's ids (tests/night-market.test.mjs checks them against the app's NM.claimable)
+  var STALLS = [
+    [["hoop", "套圈", "Ring toss"], ["balloon", "打气球", "Balloons"], ["fish", "捞金鱼", "Goldfish"], ["marble", "弹珠台", "Marbles"],
+      ["pusher", "推币机", "Coin pusher"], ["fortune", "算命摊", "Fortune teller"], ["rc", "遥控车", "RC cars"], ["boat", "遥控船", "RC boats"],
+      ["pets", "小宠物", "Pets"], ["train", "小火车", "Train"], ["counter", "兑奖台", "Prize counter"]],
+    [["jianbing", "煎饼", "Crepes"], ["haws", "糖葫芦", "Candied haws"], ["sausage", "烤肠", "Sausages"], ["tofu", "臭豆腐", "Stinky tofu"],
+      ["waffle", "鸡蛋仔", "Egg waffles"], ["yam", "烤红薯", "Sweet potatoes"], ["floss", "棉花糖", "Cotton candy"], ["oden", "关东煮", "Oden"]],
+    [["seeds", "瓜子花生", "Seeds and peanuts"], ["chestnut", "糖炒栗子", "Chestnuts"], ["film", "贴膜", "Screen film"], ["cases", "手机壳", "Cases"]],
+    [["jiaozi", "饺子（过年）", "Dumplings (New Year)"], ["tangyuan", "汤圆（元宵）", "Tangyuan (Yuanxiao)"], ["zongzi", "粽子（端午）", "Zongzi (Duanwu)"],
+      ["qiaoguo", "巧果（七夕）", "Qiaoguo (Qixi)"], ["mooncake", "月饼（中秋）", "Mooncakes (Zhongqiu)"]]
+  ];
+  window.LOPDA_FM_STALLS = STALLS;
+  var STALL_IDS = [].concat.apply([], STALLS).map(function (x) { return x[0]; });
+
   var TABS = [
     ["body", ["sex", "skin", "height", "build", "head"]], ["hair", ["hair", "hairTone"]], ["face", ["eyes", "brows", "mouth", "beard"]],
     ["glasses", ["glasses"]], ["hat", ["hat", "hatTone"]], ["top", ["top", "topPat", "topTone"]], ["bottom", ["bottom", "bottomTone"]],
@@ -208,10 +232,10 @@ footer a{color:inherit}
 
   // ---- state, kept on this device so a reload keeps the work ----
   var KEY = "lopda-floor-market-draft";
-  var st = { look: P.defaults(), id: "", lines: ["", "", ""], npc: false }, undo = [], tab = "body";
-  try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved && saved.look) { var d = P.decode(saved.look); if (d.look) st.look = d.look; st.id = String(saved.id || ""); st.lines = (saved.lines || []).concat(["", "", ""]).slice(0, 3).map(String); st.npc = saved.npc === true; } } catch (e) {}
+  var st = { look: P.defaults(), id: "", lines: ["", "", ""], npc: false, stall: "" }, undo = [], tab = "body";
+  try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved && saved.look) { var d = P.decode(saved.look); if (d.look) st.look = d.look; st.id = String(saved.id || ""); st.lines = (saved.lines || []).concat(["", "", ""]).slice(0, 3).map(String); st.npc = saved.npc === true; if (STALL_IDS.indexOf(saved.stall) >= 0) st.stall = saved.stall; } } catch (e) {}
   if (!localStorage.getItem(KEY)) st.look = P.random();
-  function keep() { try { localStorage.setItem(KEY, JSON.stringify({ look: P.encode(st.look), id: st.id, lines: st.lines, npc: st.npc })); } catch (e) {} }
+  function keep() { try { localStorage.setItem(KEY, JSON.stringify({ look: P.encode(st.look), id: st.id, lines: st.lines, npc: st.npc, stall: st.stall })); } catch (e) {} }
   function setLook(nl) { undo.push(P.encode(st.look)); if (undo.length > 60) undo.shift(); st.look = nl; changed(true); }
 
   // ---- the game's font ----
@@ -390,6 +414,7 @@ footer a{color:inherit}
       jsonEl.textContent = ""; copyBtn.disabled = true; return;
     }
     outErr.textContent = fontState === "fail" ? t("fontFail") : "";
+    if (st.stall) e.stall = st.stall;   // outside the key: the owner hands out stalls by hand, first come first served
     current = JSON.stringify(e);
     jsonEl.textContent = current; copyBtn.disabled = false; shotBtn.disabled = false;
   }
@@ -467,10 +492,31 @@ footer a{color:inherit}
     if (r.err) { ie.className = "err"; ie.textContent = fmt(t("where")[r.where] || "", { n: (r.n || 0) + 1 }) + errText(r); return; }
     undo.push(P.encode(st.look));
     st.look = r.look; st.id = r.entry.id; st.lines = r.entry.lines.concat(["", "", ""]).slice(0, 3); st.npc = r.npc; npcBox.checked = st.npc;
+    st.stall = stallIn(m ? m[0] : raw); fillStalls();
     ie.className = "ok"; ie.textContent = t("loaded");
     changed(true);
     document.getElementById("stage").scrollIntoView({ block: "start" });
   };
+
+  // the stall a pasted reply asks for, if the game has it (the checked entry leaves it out)
+  function stallIn(text) {
+    var o = null;
+    try { o = JSON.parse(text); } catch (e) { try { o = JSON.parse(text.replace(/[\u201c\u201d\u201e\u201f\u2033\uff02]/g, '"')); } catch (e2) {} }
+    return o && STALL_IDS.indexOf(o.stall) >= 0 ? o.stall : "";
+  }
+  var stallSel = document.getElementById("stall");
+  function fillStalls() {
+    stallSel.textContent = "";
+    var no = document.createElement("option"); no.value = ""; no.textContent = t("stallNo"); stallSel.appendChild(no);
+    STALLS.forEach(function (grp, gi) {
+      var og = document.createElement("optgroup"); og.label = t("stallG")[gi];
+      grp.forEach(function (x) { var o = document.createElement("option"); o.value = x[0]; o.textContent = lang === "zh" ? x[1] : x[2]; og.appendChild(o); });
+      stallSel.appendChild(og);
+    });
+    stallSel.value = st.stall;
+  }
+  fillStalls();
+  stallSel.onchange = function () { st.stall = stallSel.value; changed(false); };
 
   var npcBox = document.getElementById("npc");
   npcBox.checked = st.npc;
@@ -496,7 +542,7 @@ footer a{color:inherit}
     var nav = document.querySelector("nav.site");
     document.getElementById("tabs").style.top = (document.getElementById("stage").offsetHeight + (nav ? nav.offsetHeight : 52)) + "px";
   }
-  site.onLang(function (l) { lang = l; drawText(); drawTabs(); drawPanel(); changed(false); });
+  site.onLang(function (l) { lang = l; drawText(); drawTabs(); drawPanel(); fillStalls(); changed(false); });
   window.addEventListener("resize", drawText);
   drawText(); drawTabs(); drawPanel(); changed(false);
 })();
