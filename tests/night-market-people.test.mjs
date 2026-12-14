@@ -143,3 +143,17 @@ test("people: the yes to other apps is optional, kept and part of the key", () =
   assert.equal(P.checkEntry(dropped, has).err, "key");
   assert.equal(P.checkEntry(Object.assign({}, yes, { npc: "yes" }), has).where, "npc");
 });
+
+test("night-market people: the sour mood changes the face only, never the look or its code", () => {
+  for (let n = 1; n <= 30; n++) {
+    const look = P.seeded(n), code = P.encode(look), before = JSON.stringify(look);
+    for (const size of ["full", "street"]) {
+      const a = P.render(look, { size }), b = P.render(look, { size, mood: "sour" });
+      assert.equal(a.w, b.w); assert.equal(a.h, b.h);
+      for (const v of b.px) assert.ok(v === 255 || (v >= 0 && v <= 3), "four tones");
+      if (size === "full") assert.notDeepEqual([...a.px], [...b.px], "the face changes: " + n);
+    }
+    assert.equal(JSON.stringify(look), before, "the look is untouched");
+    assert.equal(P.encode(look), code);
+  }
+});

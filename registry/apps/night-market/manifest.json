@@ -4,16 +4,16 @@
   "name": "地板夜市",
   "glyph": "市",
   "category": "game",
-  "version": "0.3.1",
-  "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台。一晚 12 个币，赢来的票换奖品、扭扭蛋。",
+  "version": "0.4.0",
+  "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台，还有小吃。一晚 20 个币，赢来的票换奖品、扭扭蛋。",
   "i18n": {
     "zh": {
       "name": "地板夜市",
-      "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台。一晚 12 个币，赢来的票换奖品、扭扭蛋。"
+      "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台，还有小吃。一晚 20 个币，赢来的票换奖品、扭扭蛋。"
     },
     "en": {
       "name": "NightMkt",
-      "description": "Ring toss, balloons, goldfish, marbles. Win tickets, swap them for prizes."
+      "description": "Ring toss, balloons, goldfish, marbles, street food. Tickets buy prizes."
     }
   },
   "author": "Haowei Wu",

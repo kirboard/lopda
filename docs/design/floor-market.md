@@ -105,6 +105,22 @@ shut this slice (shutters down, A says it is closed tonight); food comes in a la
 - The stall keeper's word (owner, 2026-12-14): when a round ends, a line from the keeper sits over the round's menu.
   Nothing won gets a kind line, an ordinary round a warm one, and a round worth `NM.GREAT[stall]` tickets or more a
   sour one ("打得真好啊……"), all for laughs. The thresholds are guesses from what a round can pay and want tuning by
-  play. When stalls get keepers on the map (a forum person's look over a stall they named), the same mood turns the
-  keeper's eyes and mouth unhappy; there is no keeper drawn yet.
-- Still to come in step 3: food, the fireworks and festivals, the opening narration, more stalls.
+  play. The keeper's face sits beside the line (slice 2).
+- Still to come in step 3: the fireworks and festivals, more stalls.
+
+## Step 3, slice 2: keepers, food, twenty coins (owner, 2026-12-14)
+
+- A night is 20 coins (was 12). The night's opening word lists its number, its two events and tonight's three dishes;
+  the dish line breaks between names, never inside one.
+- Keepers (`src/19-keepers.js`): every stall but the coin booth has one, a seeded person from the people engine
+  (`NM.KEEPER_SEED`, one seed per stall, so the same person every night; a food stall's keeper comes with the dish).
+  On the street they stand at the back right, head and shoulders over the counter; at a round's end their face is a
+  36 x 36 portrait beside their line, the round's menu under it. A round worth `NM.GREAT` turns that keeper's face sour
+  for the rest of the night (`NM.sour`, cleared by a new night, never saved). The sour face is `render(look, {mood:
+  "sour"})` in the people engine: tired eyes, brows that droop at the ends and a frown (mouth 8, a value no code can
+  hold), over anyone's look without touching it. Later a forum person who names a stall stands there in their own look.
+- Food: the three food stalls on the lower lane sell three of the eight dishes in `NM.FOODS` each night, picked by the
+  night's number (the same three whenever that night is open). A dish costs 1 coin and pays no tickets: food is for fun
+  and the collection, with no perks (decided 2026-12-14; the owner may ask for some later). The keeper asks one question
+  (要辣吗？ 加蛋吗？ ...), the answer gets its own reply, the dish shows three times its size, and the save counts it in
+  `ate` {dish id: times}; "吃过 k/8 种" says how many you have tasted.

@@ -1,4 +1,4 @@
-// 夜市 / Night Market: the app in Node (tests/app-vm.mjs). It boots on every phone stage, every pixel it shows
+// 地板夜市 / Night Market: the app in Node (tests/app-vm.mjs). It boots on every phone stage, every pixel it shows
 // is one of the four tones, each stall takes a coin and pays tickets into the save, the counter swaps
 // tickets for a prize and a capsule, a spent night ends at the booth, and the marble board's slots pay
 // about two tickets a marble whatever the pull.
@@ -55,7 +55,7 @@ test("night-market: every phone stage, title to street, four tones only", { time
     await s.run(30);
     const NM = s.get("NM");
     assert.equal(NM.S.night, 1, `${st.w}x${st.h}: the first night starts by itself`);
-    assert.equal(NM.S.coins, 12);
+    assert.equal(NM.S.coins, 20);
     assert.equal(NM.S.events.length, 2, "two of tonight's events");
     assert.ok(!(NM.S.events.includes("wind") && NM.S.events.includes("hoop2")), "wind and double pay never together");
     const { bad, puts } = s.stats();
@@ -77,7 +77,7 @@ test("night-market: each stall takes a coin and pays into the save", { timeout: 
   await s.tap("a", 20);                          /* the stall asks */
   await s.tap("a", 40);                          /* 玩（1 币） */
   assert.equal(NM.current, "hoop");
-  assert.equal(NM.S.coins, 11);
+  assert.equal(NM.S.coins, 19);
   await s.tap("a", 4);                           /* the first-time tip */
   for (let i = 0; i < 5; i++) { await s.hold("a", 30 + i * 9); await s.run(80); }
   await s.run(60);
@@ -86,7 +86,7 @@ test("night-market: each stall takes a coin and pays into the save", { timeout: 
   assert.ok(NM.OWNER[NM.ownerSaid.mood].includes(NM.ownerSaid.line));
   await s.tap("b", 40);                          /* cancel: back to the street */
   await s.run(40);
-  assert.equal(NM.S.coins, 11, "walking out costs nothing more");
+  assert.equal(NM.S.coins, 19, "walking out costs nothing more");
   for (const scene of ["balloon", "fish", "marble"]) {
     game.go(scene, {}); await s.run(40);
     assert.equal(NM.current, scene);
@@ -134,7 +134,7 @@ test("night-market: a spent night ends, the booth starts the next", { timeout: 3
   p.x = 162; p.y = 292; await s.run(6);                   /* at the coin booth on the lower lane */
   await s.tap("a", 20); await s.tap("a", 40);             /* 开始第 2 晚 */
   assert.equal(NM.S.night, 2);
-  assert.equal(NM.S.coins, 12);
+  assert.equal(NM.S.coins, 20);
 });
 
 test("night-market: the save is never written over when it is newer or broken", async () => {
@@ -300,8 +300,90 @@ test("night-market: the keeper is kind after nothing, warm after a round, sour a
     assert.equal(NM.ownerMood(st, 3), "ok");
     assert.equal(NM.ownerMood(st, NM.GREAT[st]), "great");
   }
+  /* the line sits beside the keeper's face, two rows at most */
   for (const mood of Object.keys(NM.OWNER)) for (const [zh, en] of NM.OWNER[mood]) {
-    assert.ok(g.measure("老板：" + zh) <= 140, zh);
-    assert.ok(g.measure(en) <= 140, en);   /* in English the line reads as the keeper's without a label */
+    assert.ok(g.wrap(zh, 104).length <= 2, zh);
+    assert.ok(g.wrap(en, 104).length <= 2, en);
   }
+});
+
+test("night-market: every stall but the booth has its keeper; a big round sours the face until the next night", async () => {
+  const s = start({ w: 331, h: 359 });
+  await s.run(20); await s.tap("a", 40); await s.run(250);
+  const NM = s.get("NM");
+  for (const st of NM.STALLS) {
+    const k = NM.keeperOf(st);
+    if (st.id === "booth") { assert.equal(k, null); continue; }
+    assert.ok(k && k.look, st.id + " has a keeper");
+    const pic = NM.keeperPic(st, "street");
+    assert.equal(pic.w * pic.h, pic.px.length);
+    assert.ok(pic.px.some((v) => v !== 255), st.id + "'s keeper is drawn");
+  }
+  const hoop = NM.stall("hoop"), plain = NM.keeperPic(hoop, "face");
+  assert.equal(NM.keeperOf(hoop).seed, NM.keeperOf(hoop).seed, "the same keeper every night");
+  NM.roundOver("hoop", "x", NM.GREAT.hoop);
+  await s.run(4);
+  assert.equal(NM.ownerSaid.mood, "great");
+  assert.ok(NM.sour.hoop, "a big round sours the keeper");
+  const sour = NM.keeperPic(hoop, "face");
+  assert.notDeepEqual([...sour.px], [...plain.px], "the face changes");
+  assert.notDeepEqual([...NM.keeperPic(hoop, "street").px], [...NM.keeperPic(NM.stall("balloon"), "street").px]);
+  await s.tap("b", 40);
+  NM.startNight();
+  assert.ok(!NM.sour.hoop, "a new night, a new mood");
+  assert.deepEqual([...NM.keeperPic(hoop, "face").px], [...plain.px]);
+  assert.equal(s.stats().bad, 0, "four tones only");
+});
+
+test("night-market: three dishes a night, a coin each, the save counts what you have tasted", async () => {
+  const s = start({ w: 331, h: 359 });
+  await s.run(20); await s.tap("a", 40); await s.run(250);
+  const NM = s.get("NM"), g = s.get("game").g;
+  const tonight = NM.foodTonight().map((d) => d.id);
+  assert.equal(new Set(tonight).size, 3, "three different dishes");
+  assert.deepEqual(NM.foodTonight().map((d) => d.id), tonight, "the same three all night");
+  const seen = new Set();
+  for (let n = 1; n <= 40; n++) { NM.S.night = n; NM.foodTonight().forEach((d) => seen.add(d.id)); }
+  assert.equal(seen.size, NM.FOODS.length, "every dish comes round");
+  NM.S.night = 1;
+  for (const d of NM.FOODS) {
+    assert.ok(NM.ART["food_" + d.id], d.id + " is drawn");
+    assert.equal(d.opts.length, 2);
+    for (const lang of [0, 1]) {
+      assert.ok(g.measure([d.name.zh, d.name.en][lang]) <= 72, "the sign fits: " + d.id);
+      assert.ok(g.wrap([d.ask.zh, d.ask.en][lang], 104).length <= 2, d.id);
+      for (const o of d.opts) assert.ok(g.wrap(o[1][lang], 104).length <= 2 && g.measure(o[0][lang]) <= 120, d.id);
+    }
+  }
+  assert.ok(NM.bannerFood(g).length <= 2, "tonight's food fits the opening word");
+  const st = NM.stall("food1"), d = NM.dishAt(st), coins = NM.S.coins;
+  assert.equal(NM.stallName(st), d.name.zh);
+  const done = NM.eat(st);
+  await s.tap("a", 10);                          /* 来一份（1 币） */
+  assert.equal(NM.S.coins, coins - 1);
+  await s.tap("down", 2); await s.tap("a", 10);  /* the second answer */
+  for (let i = 0; i < 8; i++) await s.tap("a", 20);
+  await done;
+  assert.equal(NM.S.ate[d.id], 1, "the dish is counted");
+  assert.equal(s.store.save.ate[d.id], 1, "and saved");
+  assert.equal(NM.tasted(), 1);
+  assert.equal(NM.S.tix >= 0, true);
+  assert.equal(s.stats().bad, 0, "four tones only");
+  /* a kept count reads back; nonsense is dropped */
+  const s2 = start({ w: 331, h: 359 }, "en", { save: { v: 1, night: 2, coins: 3, ate: { haws: 2, nope: 1 } } });
+  await s2.run(20);
+  assert.equal(s2.get("NM").S.ate.haws, 2);
+  assert.equal(s2.get("NM").tasted(), 1, "only real dishes count");
+});
+
+test("night-market: the title screen opens My look too, and B goes back to the title", async () => {
+  const s = start({ w: 331, h: 359 });
+  await s.run(30);
+  const NM = s.get("NM");
+  assert.equal(NM.current, "title");
+  await s.tap("down", 4); await s.tap("down", 4); await s.tap("a", 50);   /* 逛夜市, 奖品架, 我的形象 */
+  assert.equal(NM.current, "me");
+  await s.tap("b", 50);
+  assert.equal(NM.current, "title", "back where it was opened");
+  assert.equal(s.stats().bad, 0);
 });

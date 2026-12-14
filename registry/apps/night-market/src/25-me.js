@@ -1,5 +1,5 @@
-/* 地板夜市 / Night Market: 我的形象 / My look, from the street's START menu. Three ways to change how you look:
-   paste a look code or a reply from the character page (special/floor-market), spin through random people,
+/* 地板夜市 / Night Market: 我的形象 / My look, from the street's START menu or the title screen. Three ways to change
+   how you look: paste a look code or a reply from the character page (special/floor-market), spin through random people,
    or go back to the default. A new look shows in full first; A keeps it, B leaves it. The look is kept in the
    save as its code (save.me). MIT License. Copyright (c) 2026 Haowei Wu. */
 (function () {
@@ -44,7 +44,8 @@
 
   function picOf(look) { return P.render(look, { size: "full", dir: 0, frame: 0 }); }
   function say(text) { noteText = text; note = 2; }
-  function leaveMe() { game.go("street", {}); }
+  var from = null;                 /* "title" when it was opened from the title screen, else the street's START menu */
+  function leaveMe() { game.go(from === "title" ? "title" : "street", {}); }
   function goBack() {
     if (sheet) { closeSheet(); return; }
     if (mode !== "menu") { mode = "menu"; sfx("tap"); return; }
@@ -138,7 +139,8 @@
   function hit(x, y, w, h) { var q = game.pointer; return q.x >= x && q.x < x + w && q.y >= y && q.y < y + h; }
 
   game.scene("me", {
-    enter: function () {
+    enter: function (args) {
+      from = args && args.from || null; NM.current = "me";
       sel = 0; mode = "menu"; note = 0; closeSheet();
       NM.leave(goBack);
     },

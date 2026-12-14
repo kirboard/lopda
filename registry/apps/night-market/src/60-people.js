@@ -236,13 +236,14 @@ var NMPeople = (function () {
 
   var HEADS = [[25, 23, 0], [23, 26, 0], [25, 23, 1], [28, 22, 0], [22, 27, 0]]; // w, h, square corners
 
-  /* opts: {size: "full" | "street", dir: 0 front, 1 back, 2 right, frame: 0 stand, 1 and 2 steps}
-   * -> {w, h, px: Uint8Array of tones, 255 clear}. */
+  /* opts: {size: "full" | "street", dir: 0 front, 1 back, 2 right, frame: 0 stand, 1 and 2 steps, mood: "sour"}
+   * -> {w, h, px: Uint8Array of tones, 255 clear}. mood "sour" is a face for the moment, never part of a look or its
+   * code: tired eyes, brows that droop at the ends and a frown, over anyone's look (a stall keeper whose tickets you won). */
   function render(look, opts) {
     opts = opts || {};
     // the person stands at x 24 of a 64-wide picture: the right 16 are room for what they hold
     var full = opts.size !== "street", s = full ? 1 : 20 / 48, W = full ? 64 : 27, Hh = full ? 96 : 40;
-    var p = new Pic(W, Hh, s), L = look, dir = opts.dir | 0, fr = opts.frame | 0;
+    var p = new Pic(W, Hh, s), L = opts.mood === "sour" ? sour(look) : look, dir = opts.dir | 0, fr = opts.frame | 0;
     var front = dir === 0, back = dir === 1, side = dir === 2;
     var skin = L.skin ? 2 : 3, hairT = L.hairTone, woman = L.sex === 1;
     // body measures, design units
@@ -627,12 +628,18 @@ var NMPeople = (function () {
     ["....", "#..#", ".##.", "...."], ["....", ".##.", ".##.", "-..-"]];
   var EYE_R = { 7: [".##.", "#+##", "####", ".##."] }; // wink: the other eye stays open
   var MOUTHS = [["#....#", ".####."], ["", ".####."], ["######", "#++++#", ".####."], ["..##..", ".#..#.", "..##.."],
-    ["#.##.#", ".#..#."], ["....##", ".####."], ["######", "#+#+##", "######"], [".####.", "..-#.."]];
+    ["#.##.#", ".#..#."], ["....##", ".####."], ["######", "#+#+##", "######"], [".####.", "..-#.."],
+    [".####.", "#....#"]]; // 8: the sour mood's frown, not a code value
   function stamp(p, rows, x, y, flip, map) {
     for (var r = 0; r < rows.length; r++) for (var c = 0; c < rows[r].length; c++) {
       var ch = rows[r].charAt(flip ? rows[r].length - 1 - c : c), t = map[ch];
       if (t !== undefined) p.px(x + c, y + r, t);
     }
+  }
+  function sour(look) {
+    var L = {}; for (var k in look) L[k] = look[k];
+    L.eyes = 3; L.brows = 5; L.mouth = 8;
+    return L;
   }
   function features(g, small) {
     var L = g.L, p = g.p, s = g.s, k = H(g);
@@ -652,6 +659,7 @@ var NMPeople = (function () {
       if (gl === 6 && !g.side) for (var xx = Math.floor(ex[0] * s) - 1; xx <= Math.floor(ex[1] * s); xx++) p.px(xx, py, 0);
       var my = Math.round(k.Y(0.75) * s), mx = Math.floor((g.side ? k.X(0.84) : k.X(0.5)) * s);
       if (L.mouth === 2 || L.mouth === 3 || L.mouth === 6) p.px(mx, my, 0);
+      if (L.mouth === 8) { p.px(mx - 1, my + 1, 0); p.px(mx, my, 0); if (!g.side) p.px(mx + 1, my + 1, 0); }
       if (L.beard === 2) { p.px(mx - 1, my - 1, L.hairTone === 3 ? 1 : L.hairTone); p.px(mx, my - 1, L.hairTone === 3 ? 1 : L.hairTone); }
       return;
     }

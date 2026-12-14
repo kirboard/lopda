@@ -85,6 +85,7 @@
     if (S && S.night > 0) go.status = t("第 {n} 晚 · 币 {c} · 票 {t}", "Night {n} · {c} coins · {t} tickets", { n: S.night, c: S.coins, t: S.tix });
     items.push(go); acts.push("go");
     items.push({ label: t("奖品架", "My prizes") }); acts.push("shelf");
+    items.push({ label: t("我的形象", "My look") }); acts.push("me");
     items.push({ label: t("怎么玩", "How to play") }); acts.push("help");
     var note = NM.saveMsg || (S && S.best ? t("最好的一晚 {b} 票", "Best night: {b} tickets", { b: S.best }) : t("套圈 打气球 捞金鱼 弹珠", "rings, balloons, fish, marbles"));
     return { items: items, acts: acts, note: note };
@@ -122,6 +123,7 @@
     var act = titleActs[i];
     if (act === "go") { game.go("street", { start: true }); return; }
     if (act === "shelf") { game.go("shelf", {}); return; }
+    if (act === "me") { game.go("me", { from: "title" }); return; }
     if (act === "help") {
       busy = true; show(false);
       await NM.help();
@@ -130,20 +132,21 @@
   }
   NM.help = function () {
     return game.say([
-      t("一晚发 12 个币。每个摊玩一局花 1 个币，赢的是票。", "Each night you get 12 coins. A round at a stall costs 1 coin and pays in tickets."),
+      t("一晚发 20 个币。每个摊玩一局花 1 个币，赢的是票。", "Each night you get 20 coins. A round at a stall costs 1 coin and pays in tickets."),
       t("套圈：←→ 瞄准，按住 A 蓄力，松手扔。越远的越值钱。", "Rings: left/right aim, hold A for power, let go. Far prizes pay more."),
       t("打气球：十字键移准星，A 开枪。枪有点偏，看弹孔修正。", "Balloons: D-pad moves the sight, A shoots. Guns pull a little: watch the holes."),
       t("捞金鱼：按住 A 把纸网放进水，松手捞起。泡久了会破。", "Goldfish: hold A to dip the paper scoop, let go to lift. It tears if soaked."),
       t("弹珠台：按住 A 拉弹簧，松手放珠。←→ 可以拍两下台子。", "Marbles: hold A to pull the spring, let go. Left/right nudge the board twice."),
-      t("票拿去最右边兑奖。有的奖品还有用处，扭蛋一套 8 个。", "Swap tickets at the counter on the far right. Some prizes help you; 8 capsule toys to collect."),
-      t("街上按 START 打开菜单：看奖品架，或回到标题页。", "On the street, START opens the menu: your prizes, or back to the title."),
+      t("票拿去中间过道顶上兑奖。有的奖品还有用处，扭蛋一套 8 个。", "Swap tickets at the counter up the middle aisle. Some prizes help you; 8 capsule toys to collect."),
+      t("下面一排有三个小吃摊，每晚换。一份 1 个币，不给票，吃个开心。", "Three food stalls on the lower lane change every night. A dish is 1 coin and pays no tickets: just enjoy it."),
+      t("街上按 START 打开菜单：看奖品架，换形象，或回到标题页。", "On the street, START opens the menu: your prizes, your look, or back to the title."),
       t("奖品架上选中一样，按 A 拿出来玩。", "On your shelf, pick a prize and press A to play with it.")
     ]);
   };
 
   game.scene("title", {
     enter: function () {
-      NM.leave(null); NM.bands = null; busy = false;
+      NM.current = "title"; NM.leave(null); NM.bands = null; busy = false;
       game.ambience(null); game.music(NM.MUSIC.title);
       unmount(); mount(); refresh();
     },
