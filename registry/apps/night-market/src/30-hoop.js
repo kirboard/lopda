@@ -1,7 +1,9 @@
 /* 地板夜市 / Night Market: 套圈, the ring toss. Seen from behind the thrower: the goods stand in five rows on a mat,
    the far ones small and worth more. Left / right turn the aim; hold A and the power swings up and down;
    let go to throw. A ring that drops clean round a prize wins it; one that catches an edge clinks off.
-   Depth is a simple perspective: screen row and size both fall off as 1 / (z + 20). MIT License. */
+   Depth is a simple perspective: screen row and size both fall off as 1 / (z + 20).
+   Some nights a goose walks round the mat (owner's plan, docs/design/floor-market.md): a ring dropped clean round
+   its neck pays GOOSE tickets and it runs off with it; one that catches it on the edge only startles it. MIT License. */
 (function () {
   var A = NM.ART;
   var R = 4.2;                                  /* the ring's radius, in mat units */
@@ -18,7 +20,8 @@
   function sx(x, z) { return 80 + x * sc(z) * 3; }
   function rowP(z) { return (z - ZMIN) / (ZMAX - ZMIN); }
 
-  var items, rings, fly, aim, power, pdir, charging, left, won, earned, wind, holdT, done, tipT;
+  var items, rings, fly, aim, power, pdir, charging, left, won, earned, wind, holdT, done, tipT, goose;
+  var GOOSE = 30, GR = 1.5;                     /* the goose's pay and its neck's radius: a hard throw, and it moves */
 
   function board() {
     items = [];
@@ -32,6 +35,43 @@
     rings = []; fly = null; aim = 0; power = 0; pdir = 1; charging = false; holdT = 0;
     left = NM.rounds.hoop(); won = 0; earned = 0; done = false;
     wind = NM.ev("wind") ? (NM.rnd.next() < 0.5 ? -1 : 1) * Math.ceil(rand(0, 3)) : 0;
+    goose = null;
+    if (NM.S.goose) {
+      var gz = rand(46, 70);
+      goose = { x: (NM.rnd.next() < 0.5 ? -1 : 1) * Math.tan(16 * Math.PI / 180) * gz, z: gz, tx: 0, tz: gz, dir: 1,
+        t: 0, step: 0, peck: 0, fast: 0, got: false, gone: false };
+      goosePick(goose);
+    }
+  }
+
+  /* the goose wanders from spot to spot between the rows, stops to peck now and then, and runs when a ring lands
+     too near; with a ring round its neck it runs off the side of the mat for the rest of the round */
+  function goosePick(gs, far) {
+    var z = rand(36, 80), lim = Math.tan(20 * Math.PI / 180) * z;
+    gs.tz = z; gs.tx = far ? (gs.x > 0 ? -lim : lim) * rand(0.5, 1) : rand(-lim, lim);
+  }
+  function gooseUpdate(dt) {
+    var gs = goose; if (!gs || gs.gone) return;
+    gs.t += dt; gs.fast = Math.max(0, gs.fast - dt);
+    if (gs.got) {
+      gs.x += gs.dir * 28 * dt; gs.step += dt * 14;
+      if (Math.abs(gs.x) > Math.tan(34 * Math.PI / 180) * gs.z + 8) gs.gone = true;
+      return;
+    }
+    if (gs.peck > 0) { gs.peck -= dt; return; }
+    var dx = gs.tx - gs.x, dz = gs.tz - gs.z, d = Math.hypot(dx, dz), v = gs.fast > 0 ? 20 : 5;
+    if (d < 0.5) { goosePick(gs); if (NM.rnd.next() < 0.5) gs.peck = rand(0.6, 1.6); return; }
+    var k = Math.min(1, v * dt / d);
+    gs.x += dx * k; gs.z += dz * k; gs.step += dt * (gs.fast > 0 ? 14 : 6);
+    if (Math.abs(dx) > 0.05) gs.dir = dx > 0 ? 1 : -1;
+  }
+  /* for the tests: tonight's goose, and a ring that lands exactly where asked */
+  NM.HOOP_GOOSE = GOOSE;
+  NM.hoopGoose = function () { return goose; };
+  NM.hoopThrowAt = function (x, z) { fly = { t: 0, dur: 0, x0: 0, z0: 8, x1: x, z1: z, h: 0, spin: 0 }; left--; land(); };
+  function honk(gs) {
+    sfx("honk");
+    NM.pops.push({ text: t("嘎！", "Honk!"), x: sx(gs.x, gs.z), y: sy(gs.z) - 22, t: 0 });
   }
 
   function throwRing() {
@@ -46,6 +86,19 @@
   function land() {
     var f = fly, best = null, bestD = 99, edge = null;
     fly = null;
+    var gs = goose && !goose.got && !goose.gone ? goose : null, gd = gs ? Math.hypot(gs.x - f.x1, gs.z - f.z1) : 99;
+    if (gs && gd <= R - GR) {
+      /* round the goose's neck: it honks, flaps and runs off wearing the ring */
+      gs.got = true; gs.dir = gs.x >= 0 ? 1 : -1;
+      var gpay = GOOSE * (NM.ev("hoop2") ? 2 : 1);
+      won++; earned += gpay;
+      sfx("ringed"); honk(gs); game.shake(2, 0.2);
+      NM.burst(sx(gs.x, gs.z), sy(gs.z) - 8, 14, PAPER, 60);
+      NM.award(gpay, sx(gs.x, gs.z), sy(gs.z) - 30);
+      if (left <= 0) game.after(1.4, finish);
+      return;
+    }
+    if (gs && gd < R + GR + 2) { gs.fast = 1.4; goosePick(gs, true); honk(gs); }
     for (var i = 0; i < items.length; i++) {
       var it = items[i]; if (it.got) continue;
       var d = Math.hypot(it.x - f.x1, it.z - f.z1);
@@ -73,8 +126,10 @@
   }
   async function finish() {
     if (done) return; done = true;
-    var msg = won ? t("套中 {n} 个，+{t} 票", "{n} ringed, +{t} tickets", { n: won, t: earned }) : t("一个也没套中", "Nothing ringed");
-    if (await NM.roundOver("hoop", msg, earned)) board();
+    var gotGoose = goose && goose.got;
+    var msg = gotGoose ? t("套中了鹅！+{t} 票", "Got the goose! +{t} tickets", { t: earned })
+      : won ? t("套中 {n} 个，+{t} 票", "{n} ringed, +{t} tickets", { n: won, t: earned }) : t("一个也没套中", "Nothing ringed");
+    if (await NM.roundOver("hoop", msg, earned, gotGoose ? NM.GOOSE_LINE : null)) board();
   }
 
   function drawMat(g) {
@@ -108,6 +163,14 @@
     var flat = 0.3 + 0.7 * Math.abs(Math.cos(f.spin));
     NM.ellipse(g, cx, cy, R * s * 3, R * s * 3 * 0.38 * flat + 1, PAPER, null, s > 0.9);
     NM.disc(g, sx(x, z), sy(z), R * s * 2, R * s * 0.6, INK);
+  }
+  function drawGoose(g) {
+    var gs = goose, x = sx(gs.x, gs.z), y = sy(gs.z), s = sc(gs.z) * 1.7;   /* a real goose stands taller than the toys */
+    var run = gs.got || gs.fast > 0, spr = run ? (Math.floor(gs.t * 10) % 2 ? A.gooseFlap : A.goose) : (Math.floor(gs.step) % 2 ? A.goose2 : A.goose);
+    var bob = gs.peck > 0 && Math.floor(gs.t * 6) % 2 ? 1 : 0;
+    NM.disc(g, x, y, 5 * s, 1.6 * s, INK);
+    NM.spriteScaled(g, spr, x, y + 1 + bob, s, { flip: gs.dir < 0 });
+    if (gs.got) NM.ellipse(g, x + gs.dir * 3 * s, y - 11 * s, 3.4 * s, 1.3 * s, PAPER);
   }
   function drawHand(g) {
     if (fly) { g.rect(70, 136, 20, 8, INK); return; }
@@ -148,6 +211,7 @@
     },
     update: function (dt) {
       NM.fxUpdate(dt);
+      gooseUpdate(dt);
       if (tipT > 0) { tipT -= dt; if (tipT <= 0 || game.pressed("a")) { tipT = 0; NM.S.tips.hoop = 1; NM.save(); } else return; }
       for (var i = 0; i < rings.length; i++) {
         var r = rings[i]; r.t += dt;
@@ -175,10 +239,12 @@
     draw: function (g) {
       drawMat(g);
       var list = items.map(function (it) { return { z: it.z, item: it }; }).concat(rings.map(function (r) { return { z: r.z + 0.01, ring: r }; }));
+      if (goose && !goose.gone) list.push({ z: goose.z - 0.02, goose: true });
       list.sort(function (a, b) { return b.z - a.z; });
       for (var i = 0; i < list.length; i++) {
         var e = list[i];
-        if (e.item) drawItem(g, e.item);
+        if (e.goose) drawGoose(g);
+        else if (e.item) drawItem(g, e.item);
         else { if (e.ring.on && e.ring.on.got === 2) continue; drawRing(g, e.ring); }
       }
       drawAim(g);
@@ -204,7 +270,7 @@ NM.quitRound = async function () {
   var i = await game.choose([t("接着玩", "Keep playing"), t("回到街上", "Back to the street")], { title: t("这一局还没完", "This round isn't over") });
   NM.busy = false;
   if (i === 1 && game.top() === top) {
-    var at = { hoop: "hoop", balloon: "balloon", fish: "fish", marble: "marble" }[NM.current] || null;
+    var at = { hoop: "hoop", balloon: "balloon", fish: "fish", marble: "marble", pusher: "pusher" }[NM.current] || null;
     game.go("street", { at: at, from: at });
   }
 };

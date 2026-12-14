@@ -83,17 +83,18 @@ test("night-market: each stall takes a coin and pays into the save", { timeout: 
   await s.run(60);
   assert.ok(NM.busy, "the round is over and asks again or back");
   assert.equal(NM.ownerSaid.stall, "hoop", "the keeper says a word on the round");
-  assert.ok(NM.OWNER[NM.ownerSaid.mood].includes(NM.ownerSaid.line));
+  assert.ok(NM.OWNER[NM.ownerSaid.mood].includes(NM.ownerSaid.line) || NM.ownerSaid.line === NM.GOOSE_LINE);
   await s.tap("b", 40);                          /* cancel: back to the street */
   await s.run(40);
   assert.equal(NM.S.coins, 19, "walking out costs nothing more");
-  for (const scene of ["balloon", "fish", "marble"]) {
+  for (const scene of ["balloon", "fish", "marble", "pusher"]) {
     game.go(scene, {}); await s.run(40);
     assert.equal(NM.current, scene);
     await s.tap("a", 4);                         /* the tip */
     if (scene === "balloon") for (let i = 0; i < 12; i++) await s.tap("a", 12);
     if (scene === "fish") for (let i = 0; i < 8; i++) { await s.hold("a", 90); await s.run(30); }
     if (scene === "marble") for (let i = 0; i < 6; i++) { await s.hold("a", 40); await s.run(220); }
+    if (scene === "pusher") { for (let i = 0; i < 10; i++) await s.tap("a", 24); await s.run(260); }
     await s.run(90);
   }
   assert.ok(NM.S.tix > 0, "some tickets were won");
@@ -313,7 +314,7 @@ test("night-market: every stall but the booth has its keeper; a big round sours 
   const NM = s.get("NM");
   for (const st of NM.STALLS) {
     const k = NM.keeperOf(st);
-    if (st.id === "booth") { assert.equal(k, null); continue; }
+    if (st.id === "booth" || st.closed) { assert.equal(k, null); continue; }
     assert.ok(k && k.look, st.id + " has a keeper");
     const pic = NM.keeperPic(st, "street");
     assert.equal(pic.w * pic.h, pic.px.length);
@@ -453,5 +454,86 @@ test("night-market: the fortune teller's stick costs a coin, says only good thin
   for (let i = 0; i < 6; i++) await s.tap("a", 20);
   await done;
   assert.equal(NM.S.coins, coins - 1, "no second coin");
+  assert.equal(s.stats().bad, 0, "four tones only");
+});
+
+test("night-market: the stalls sit inside the map, one lane each, none overlapping", async () => {
+  const s = start({ w: 331, h: 359 });
+  await s.run(20);
+  const NM = s.get("NM");
+  for (const row of [0, 1]) {
+    const lane = NM.STALLS.filter((st) => st.row === row).sort((a, b) => a.x - b.x);
+    for (let i = 0; i < lane.length; i++) {
+      assert.ok(lane[i].x >= 0 && lane[i].x + lane[i].w <= NM.MAP_W, lane[i].id + " inside the map");
+      if (i) assert.ok(lane[i].x >= lane[i - 1].x + lane[i - 1].w, lane[i].id + " clear of " + lane[i - 1].id);
+      const walk = NM.WALK[row];
+      assert.ok(lane[i].x + lane[i].w / 2 >= walk.x && lane[i].x + lane[i].w / 2 <= walk.x + walk.w, lane[i].id + " can be walked up to");
+    }
+  }
+  assert.ok(NM.stall("pusher") && NM.stall("rent").closed, "the coin pusher, and an empty stall across from it");
+});
+
+test("night-market: about one night in three a goose walks the ring toss; ringing it pays big and it runs off", { timeout: 30000 }, async () => {
+  const s = start({ w: 331, h: 359 });
+  await s.run(20); await s.tap("a", 40); await s.run(250);
+  const NM = s.get("NM"), game = s.get("game"), g = game.g;
+  let n = 0;
+  for (let i = 0; i < 300; i++) { NM.startNight(); if (NM.S.goose) n++; }
+  assert.ok(n > 300 * 0.25 && n < 300 * 0.45, "goose nights: " + n + " of 300");
+  for (const text of ["套圈摊来了一只鹅", "Goose at the ring toss"]) assert.ok(g.measure(text) <= 132, text);
+  NM.S.goose = true; NM.S.coins = 5; NM.S.events = [];
+  game.go("hoop", {}); await s.run(40);
+  await s.tap("a", 4);                           /* the tip */
+  const gs = NM.hoopGoose();
+  assert.ok(gs && !gs.got, "the goose is on the mat");
+  const before = gs.z; await s.run(120);
+  assert.ok(gs.z !== before || gs.x !== 0, "it walks about");
+  const tix = NM.S.tix;
+  NM.hoopThrowAt(gs.x, gs.z);
+  await s.run(60);
+  assert.ok(gs.got, "a ring round its neck");
+  assert.equal(NM.S.tix - tix, NM.HOOP_GOOSE, "it pays the goose's tickets");
+  await s.run(120);
+  assert.ok(gs.gone, "it runs off the mat with the ring");
+  assert.equal(s.stats().bad, 0, "four tones only");
+  /* a night without one */
+  NM.S.goose = false; game.go("hoop", {}); await s.run(40);
+  assert.equal(NM.hoopGoose(), null);
+});
+
+test("night-market: the coin pusher keeps every token, pays for what falls off the front, and its pile lasts the night", { timeout: 60000 }, async () => {
+  const s = start({ w: 331, h: 359 });
+  await s.run(20);
+  const NM = s.get("NM"), P = NM.pusher;
+  const a = P.pile(1234), b = P.pile(1234);
+  assert.deepEqual(a.toks.map((c) => [c.x, c.y, c.v]), b.toks.map((c) => [c.x, c.y, c.v]), "the same night, the same pile");
+  assert.equal(a.toks.filter((c) => c.v === P.SILVER).length, 1, "one silver token");
+  /* ten rounds of ten drops: nothing is made or lost, and a round pays a few tickets on average */
+  const rnd = mulberry32(9), st = P.pile(77), dt = 1 / 60;
+  let count = st.toks.length, paid = 0, rounds = 10;
+  for (let r = 0; r < rounds; r++) {
+    for (let k = 0; k < 10; k++) {
+      for (let i = 0; i < 20 + Math.floor(rnd() * 50); i++) {
+        const o = P.step(st, dt); count -= o.front.length + o.side.length; paid += o.front.reduce((x, c) => x + c.v, 0);
+      }
+      P.drop(st, rnd() * P.W); count++;
+    }
+    for (let i = 0; i < 240; i++) { const o = P.step(st, dt); count -= o.front.length + o.side.length; paid += o.front.reduce((x, c) => x + c.v, 0); }
+    assert.equal(st.toks.length, count, "every token is on the floor or counted off an edge");
+  }
+  assert.ok(paid / rounds >= 4 && paid / rounds <= 12, "about " + (paid / rounds).toFixed(1) + " tickets a coin");
+  for (const c of st.toks) assert.ok(c.y <= P.FRONT + P.TR && c.x > -P.TR && c.x < P.W + P.TR, "on the floor");
+  /* in the game: a coin, ten tokens, the round ends and the pile is the same one next round */
+  await s.tap("a", 40); await s.run(250);
+  NM.S.coins = 5;
+  const game = s.get("game");
+  game.go("pusher", {}); await s.run(40);
+  await s.tap("a", 4);                           /* the tip */
+  const pile = NM.pile.st;
+  for (let i = 0; i < 10; i++) await s.tap("a", 24);
+  await s.run(300);
+  assert.ok(NM.busy && NM.ownerSaid.stall === "pusher", "the round is over");
+  await s.tap("a", 40);                          /* again (1 coin) */
+  assert.equal(NM.pile.st, pile, "the pile stays");
   assert.equal(s.stats().bad, 0, "four tones only");
 });

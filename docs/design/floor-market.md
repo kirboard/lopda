@@ -139,3 +139,22 @@ shut this slice (shutters down, A says it is closed tonight); food comes in a la
   fixed per night (`(night*37+11) % 16`); a second visit the same night shows tonight's stick again for free.
 - Cheat for testing (never hinted in the app): `cheat night-market fireworks --yes` sets tonight to a
   fireworks night with 10 coins left, so the show starts as soon as the street opens.
+
+## Step 3, slice 4: the goose and the coin pusher (owner, 2026-12-14)
+
+- The goose: about one night in three (`save.goose`, rolled when the night starts) a goose walks round the ring
+  toss's mat, and the opening banner says so. It wanders between the rows, stops to peck, and stands taller than
+  the toys. A ring dropped clean round its neck (a radius of 1.5 against the ring's 4.2, and it moves) pays 30
+  tickets (60 on a double-pay night); it honks, flaps and runs off the mat wearing the ring, back next round. A ring
+  that lands next to it only startles it into a run. The keeper's word after that round is "我的鹅啊……".
+  On the street a small goose paces in front of the stall's prizes on those nights.
+- The coin pusher (推币机 / Pusher) closes the upper lane; the map is 88 px wider (568) for it. Across from it on the
+  lower lane stands an empty stall, shutter down, "招租 / For rent", waiting for a keeper.
+- 1 coin buys 10 tokens. A chute slides along the back wall; A drops a token in front of the shelf, which slides
+  back and forth and pushes the pile. Off the front lip a token pays 1 ticket, the silver one 8; past the open
+  corners at the sides it is lost. The pile is a flat bed of tokens pushed apart, simulated in `NM.pusher.step`
+  (pure, tested: no token is made or lost). The pile lasts the night (in memory, not in the save); a new night
+  lays a new one, warmed up as if earlier players had played, so the first round pays like the rest. When the
+  silver token falls a new one turns up further back. Simulated play: about 7 tickets a coin, 3 to 16 a round
+  (a guess at the feel, to tune by playing); 14 tickets counts as a big round for the keeper's face.
+- Cheat for testing: `cheat night-market goose --yes`.

@@ -4,16 +4,16 @@
   "name": "地板夜市",
   "glyph": "市",
   "category": "game",
-  "version": "0.5.0",
-  "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台，还有小吃和算命摊。一晚 20 个币，周末有烟花，赢来的票换奖品、扭扭蛋。",
+  "version": "0.6.0",
+  "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机，还有小吃和算命摊。一晚 20 个币，周末有烟花，赢来的票换奖品、扭扭蛋。",
   "i18n": {
     "zh": {
       "name": "地板夜市",
-      "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台，还有小吃和算命摊。一晚 20 个币，周末有烟花，赢来的票换奖品、扭扭蛋。"
+      "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机，还有小吃和算命摊。一晚 20 个币，周末有烟花，赢来的票换奖品、扭扭蛋。"
     },
     "en": {
       "name": "NightMkt",
-      "description": "Ring toss, balloons, goldfish, marbles, food, fortunes, weekend fireworks."
+      "description": "Ring toss, balloons, goldfish, marbles, coin pusher, food, fortunes, fireworks."
     }
   },
   "author": "Haowei Wu",
@@ -139,6 +139,18 @@
           "op": "set",
           "path": "save.coins",
           "value": 10
+        }
+      ]
+    },
+    {
+      "id": "goose",
+      "zh": "今晚套圈摊有鹅",
+      "en": "A goose at the ring toss tonight",
+      "ops": [
+        {
+          "op": "set",
+          "path": "save.goose",
+          "value": true
         }
       ]
     }

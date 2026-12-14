@@ -54,13 +54,13 @@ NM.nightBands = nightBands;
 /* ---------------- the save ----------------
    {v: 1, night, coins, tix, nightTix, best, events: [ids], owned: {id: 1}, caps: {id: n}, tips: {}, me: look code | null,
     ate: {dish id: times eaten}, fw: tonight's fireworks reason | null, fwShown: night of the last show,
-    fortune: {night, i} | null}
+    fortune: {night, i} | null, goose: a goose at the ring toss tonight}
    me is how you look on the street (src/25-me.js); a code that does not read is dropped, the default look comes back.
    A save that cannot be read, or one from a newer version, is never written over (SPEC.md 8). */
 var SAVE_V = 1;
 NM.S = null; NM.saveOk = false; NM.saveMsg = null;
 function freshSave() {
-  return { v: SAVE_V, night: 0, coins: 0, tix: 0, nightTix: 0, best: 0, events: [], owned: {}, caps: {}, tips: {}, played: 0, prizes: 0, endShown: 0, me: null, ate: {}, fw: null, fwShown: 0, fortune: null };
+  return { v: SAVE_V, night: 0, coins: 0, tix: 0, nightTix: 0, best: 0, events: [], owned: {}, caps: {}, tips: {}, played: 0, prizes: 0, endShown: 0, me: null, ate: {}, fw: null, fwShown: 0, fortune: null, goose: false };
 }
 NM.load = function () {
   return game.load("save").then(function (v) {
@@ -72,6 +72,7 @@ NM.load = function () {
     if (Array.isArray(v.events)) S.events = v.events.filter(function (e) { return typeof e === "string"; }).slice(0, 3);
     ["owned", "caps", "tips", "ate"].forEach(function (k) { if (v[k] && typeof v[k] === "object") S[k] = v[k]; });
     if (typeof v.fw === "string" && NM.FW_TEXT[v.fw]) S.fw = v.fw;
+  if (typeof v.goose === "boolean") S.goose = v.goose;
   if (v.fortune && typeof v.fortune.night === "number" && NM.FORTUNES[v.fortune.i]) S.fortune = { night: v.fortune.night, i: v.fortune.i };
   if (typeof v.me === "string" && NMPeople.decode(v.me).look) S.me = v.me;
     NM.S = S; NM.saveOk = true;
@@ -107,7 +108,8 @@ NM.startNight = function () {
     ev.push(e);
   }
   S.events = ev;
-  S.fw = NM.fwReason(NM.today());   /* 27-fireworks.js: weekends, 元旦, 除夕 and 初一 by the phone's date */
+  S.fw = NM.fwReason(NM.today());
+  S.goose = LoGame.rng(S.night * 4441 + 17).next() < 0.35;   /* about one night in three a goose walks the ring toss's mat */   /* 27-fireworks.js: weekends, 元旦, 除夕 and 初一 by the phone's date */
   NM.save();
 };
 NM.payCoin = function () {
@@ -236,7 +238,10 @@ NM.SFX = {
   jackpot: { wave: "square", duty: 1, from: 520, to: 1560, ms: 500, vol: 0.3, vibrato: { depth: 0.5, rate: 12 } },
   crank: { wave: "noise", from: 400, to: 300, ms: 90, attack: 5, vol: 0.3 },
   open: { wave: "triangle", from: 400, to: 1200, ms: 200, vol: 0.4 },
-  nope: { wave: "triangle", from: 300, to: 180, ms: 160, vol: 0.3 }
+  nope: { wave: "triangle", from: 300, to: 180, ms: 160, vol: 0.3 },
+  honk: { wave: "square", duty: 1, from: 440, to: 330, ms: 180, vol: 0.28, vibrato: { depth: 0.3, rate: 28 } },
+  drop: { wave: "triangle", from: 1600, to: 900, ms: 50, vol: 0.2 },
+  spill: { wave: "square", duty: 1, from: 1300, to: 1500, ms: 50, vol: 0.18 }
 };
 var padSfx = game.sfx;
 game.sfx = function (s) { padSfx(typeof s === "string" && NM.SFX[s] ? NM.SFX[s] : s); };
@@ -269,15 +274,16 @@ NM.OWNER = {
   ok: [["不错嘛！", "Not bad at all!"], ["有两下子！", "You've got a knack!"], ["手气正旺啊！", "You're on a roll!"]],
   great: [["打得真好啊……", "Nicely played..."], ["我的票啊……", "My poor tickets..."], ["来砸场子的吧……", "Here to ruin me?"]]
 };
-NM.GREAT = { hoop: 20, balloon: 14, fish: 15, marble: 20 };
+NM.GREAT = { hoop: 20, balloon: 14, fish: 15, marble: 20, pusher: 14 };
+NM.GOOSE_LINE = ["我的鹅啊……", "My goose..."];   /* what the ring toss's keeper says when the goose runs off with a ring */
 NM.ownerMood = function (stall, earned) {
   return !(earned > 0) ? "none" : earned >= (NM.GREAT[stall] || 99) ? "great" : "ok";
 };
-NM.roundOver = async function (stall, summary, earned) {
+NM.roundOver = async function (stall, summary, earned, said) {
   NM.busy = true;
   var items = [t("再来一局（1 币）", "Again (1 coin)"), t("回到街上", "Back to the street")];
   if (NM.S.coins <= 0) items = [t("回到街上", "Back to the street")];
-  var lines = NM.OWNER[NM.ownerMood(stall, earned)], line = lines[Math.floor(NM.rnd.next() * lines.length)];
+  var lines = NM.OWNER[NM.ownerMood(stall, earned)], line = said || lines[Math.floor(NM.rnd.next() * lines.length)];
   NM.ownerSaid = { stall: stall, mood: NM.ownerMood(stall, earned), line: line };
   if (NM.ownerSaid.mood === "great") NM.sour[stall] = 1;
   game.push(NM.keeperBox(NM.stall(stall), t(line[0], line[1])));

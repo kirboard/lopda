@@ -8,7 +8,7 @@
    of what you have tasted (S.ate). */
 (function () {
   var P = NMPeople;
-  NM.KEEPER_SEED = { hoop: 5101, balloon: 5102, counter: 5103, fish: 5104, marble: 5105, fortune: 5106 };
+  NM.KEEPER_SEED = { hoop: 5101, balloon: 5102, counter: 5103, fish: 5104, marble: 5105, fortune: 5106, pusher: 5107 };
   NM.sour = {};                    /* stall id -> 1 once a round there took a lot of tickets; a new night clears it */
 
   /* ---- tonight's food ---- */

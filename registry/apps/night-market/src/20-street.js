@@ -1,10 +1,11 @@
 /* 地板夜市 / Night Market: the market. A map seen from 45 degrees above: two lanes of stalls, each lane facing the aisle
    below it, and a middle aisle down to the gate. The D-pad walks every way, A at a stall goes in. The prize counter
    stands at the top of the middle aisle; the fortune teller (28-fortune.js), the coin booth and tonight's three food stalls
-   (19-keepers.js) are on the lower lane; some nights end in fireworks (27-fireworks.js).
+   (19-keepers.js) are on the lower lane; some nights end in fireworks (27-fireworks.js). The coin pusher (34-pusher.js)
+   closes the upper lane; across from it an empty stall waits for a keeper ("for rent").
    The people walking the aisles are tonight's cast (18-crowd.js): forum people talk when you meet them, the rest
    walk by, and a cat or a dog sometimes crosses. MIT License. */
-NM.MAP_W = 480;
+NM.MAP_W = 568;
 NM.MAP_H = 372;
 NM.ROWS = [124, 280];              /* where each lane's counters meet the aisle below them */
 NM.STALLS = [
@@ -17,16 +18,19 @@ NM.STALLS = [
     ask: { zh: "捞金鱼：1 币 2 张纸网", en: "Goldfish: 1 coin, 2 paper scoops" } },
   { id: "marble", row: 0, x: 388, w: 80, name: { zh: "弹珠台", en: "Marbles" }, scene: "marble",
     ask: { zh: "弹珠台：1 币 {n} 颗珠", en: "Marble board: 1 coin, {n} marbles" } },
+  { id: "pusher", row: 0, x: 476, w: 80, name: { zh: "推币机", en: "Pusher" }, scene: "pusher",
+    ask: { zh: "推币机：1 币 {n} 个筹码", en: "Coin pusher: 1 coin, {n} tokens" } },
   { id: "food1", food: 0, row: 1, x: 10, w: 80, name: { zh: "小吃", en: "Snacks" } },
   { id: "fortune", row: 1, x: 96, w: 42, name: { zh: "算命", en: "Luck" } },
   { id: "booth", row: 1, x: 144, w: 52, name: { zh: "换币", en: "Coins" } },
   { id: "food2", food: 1, row: 1, x: 284, w: 80, name: { zh: "小吃", en: "Snacks" } },
-  { id: "food3", food: 2, row: 1, x: 380, w: 80, name: { zh: "小吃", en: "Snacks" } }
+  { id: "food3", food: 2, row: 1, x: 380, w: 80, name: { zh: "小吃", en: "Snacks" } },
+  { id: "rent", row: 1, x: 468, w: 80, closed: true, name: { zh: "招租", en: "For rent" } }
 ];
 /* where feet may go: the two aisles under the lanes and the middle aisle down to the gate */
 NM.WALK = [
-  { x: 6, y: 134, w: 468, h: 42 },
-  { x: 6, y: 290, w: 468, h: 42 },
+  { x: 6, y: 134, w: 556, h: 42 },
+  { x: 6, y: 290, w: 556, h: 42 },
   { x: 216, y: 134, w: 48, h: 226 }
 ];
 NM.GATE = { x: 240, y: 354 };
@@ -35,7 +39,8 @@ NM.stall = function (id) { for (var i = 0; i < NM.STALLS.length; i++) if (NM.STA
 NM.rounds = {   /* what one coin buys at each stall, tonight's events and the prizes counted in */
   hoop: function () { return 5 + (NM.has("bracelet") ? 1 : 0); },
   balloon: function () { return 8 + (NM.ev("shots") ? 2 : 0); },
-  marble: function () { return 5 + (NM.has("bell") ? 1 : 0); }
+  marble: function () { return 5 + (NM.has("bell") ? 1 : 0); },
+  pusher: function () { return 10; }
 };
 NM.walkable = function (x, y) {
   for (var i = 0; i < NM.WALK.length; i++) {
@@ -218,6 +223,12 @@ NM.walkable = function (x, y) {
         g.rect(ix, iy, 4, 4 - (r === 0 ? 1 : 0), r === 1 ? MID : PAPER);
       }
       for (var k = 0; k < 4; k++) NM.ellipse(g, sx + 10 + k * 5, 64, 4, 2, PAPER);
+      if (NM.S && NM.S.goose) {
+        /* tonight's goose pacing in front of the prizes */
+        var gx = sx + 30 + Math.round(Math.sin(t * 0.6) * 16), gd = Math.cos(t * 0.6) > 0 ? 1 : -1;
+        g.rect(gx - 2, 87, 6, 3, PAPER); g.rect(gx + (gd > 0 ? 3 : -2), 83, 1, 4, PAPER);
+        g.pixel(gx + (gd > 0 ? 4 : -3), 83, MID); g.pixel(gx - 1 + (Math.floor(t * 6) % 2), 90, DARK);
+      }
     } else if (s.id === "balloon") {
       g.rect(sx + 8, 60, s.w - 16, 30, DARK);
       for (var by = 0; by < 3; by++) for (var bx = 0; bx < 7; bx++) {
@@ -254,6 +265,13 @@ NM.walkable = function (x, y) {
       g.rect(sx + 8, 62, s.w - 16, 22, DARK);
       g.frame(sx + 8, 62, s.w - 16, 22, MID);
       for (var cn = 0; cn < 4; cn++) NM.disc(g, sx + 18 + cn * 6, 78, 2, 1, PAPER);
+    } else if (s.id === "pusher") {
+      /* the machine: a glass front, the shelf sliding back and forth, a pile of tokens at its lip */
+      g.rect(sx + 14, 56, s.w - 28, 36, DARK); g.frame(sx + 13, 55, s.w - 26, 38, MID);
+      var sh = Math.round((1 - Math.cos(t * 2.4)) * 3);
+      g.rect(sx + 16, 60, s.w - 32, 6 + sh, MID); g.rect(sx + 16, 66 + sh, s.w - 32, 1, PAPER);
+      for (var pk = 0; pk < 9; pk++) NM.disc(g, sx + 20 + (pk % 5) * 9 + (pk > 4 ? 4 : 0), 76 + (pk > 4 ? 6 : 0), 3, 1, pk % 3 ? PAPER : MID);
+      g.rect(sx + 14, 90, s.w - 28, 2, INK);
     } else if (s.id === "fortune") {
       /* a cloth-covered table, the bamboo cup of sticks and a paper lantern */
       g.rect(sx + 3, 82, s.w - 6, 10, DARK); g.rect(sx + 3, 82, s.w - 6, 1, PAPER);
@@ -398,12 +416,15 @@ NM.walkable = function (x, y) {
   function drawBanner(g) {
     if (banner <= 0) return;
     /* the night's opening word: its number, its two events and the three dishes on the lower lane */
-    var S = NM.S, food = NM.bannerFood(g), fwt = NM.fwText(), h = 50 + (food.length + (fwt ? 1 : 0)) * 13, y = Math.round(HUD + 6 - Math.max(0, banner - 3.6) * 120);
+    var S = NM.S, food = NM.bannerFood(g), fwt = NM.fwText(), goose = S.goose ? t("套圈摊来了一只鹅", "Goose at the ring toss") : "";
+    var more = (goose ? 1 : 0) + (fwt ? 1 : 0), h = 50 + (food.length + more) * 13, y = Math.round(HUD + 6 - Math.max(0, banner - 3.6) * 120);
     g.window(8, y, 144, h);
     g.text(t("第 {n} 晚", "Night {n}", { n: S.night }), 80, y + 5, { align: "center" });
     for (var i = 0; i < S.events.length; i++) g.text(NM.eventText(S.events[i]), 80, y + 19 + i * 13, { align: "center", color: DARK });
     for (var j = 0; j < food.length; j++) g.text(food[j], 80, y + 19 + (S.events.length + j) * 13, { align: "center", color: DARK });
-    if (fwt) g.text(fwt, 80, y + 19 + (S.events.length + food.length) * 13, { align: "center" });
+    var ly = y + 19 + (S.events.length + food.length) * 13;
+    if (goose) { g.text(goose, 80, ly, { align: "center", color: DARK }); ly += 13; }
+    if (fwt) g.text(fwt, 80, ly, { align: "center" });
   }
 
   /* ---- meeting someone ---- */
@@ -420,7 +441,8 @@ NM.walkable = function (x, y) {
     var s = here; if (!s || NM.busy) return;
     NM.busy = true;
     if (s.closed || (s.food != null && !NM.dishAt(s))) {
-      await game.say(t("这个摊今晚没开。", "This stall is closed tonight."));
+      await game.say(s.id === "rent" ? t("空摊位，招租中。还没有人来开张。", "An empty stall, for rent. Nobody has opened it yet.")
+        : t("这个摊今晚没开。", "This stall is closed tonight."));
       NM.busy = false; return;
     }
     if (s.food != null) { await NM.eat(s); NM.busy = false; return; }
