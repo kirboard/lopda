@@ -736,3 +736,46 @@ test("night-market: a night begun by an older version gets its carts and show wh
   await s2.run(20);
   assert.equal(s2.get("NM").S.carts.length, 0, "a night that rolled no carts keeps none");
 });
+
+test("night-market: a festival night by the phone's date: its name, its dish on the first food stall, lanterns, a moon", { timeout: 60000 }, async () => {
+  const s = start({ w: 390, h: 844 }, "zh");
+  await s.run(20); await s.tap("a", 40); await s.run(250);
+  const NM = s.get("NM"), game = s.get("game"), g = game.g, D = (y, m, d) => new Date(y, m - 1, d, 20);
+  /* the dates, checked against the runtime's lunar table by hand: 除夕 and 初一 2027, 元宵, 端午, 七夕, 中秋 */
+  assert.equal(NM.festOf(D(2027, 2, 5)), "spring"); assert.equal(NM.festOf(D(2027, 2, 6)), "spring");
+  assert.equal(NM.festOf(D(2026, 3, 3)), "yuanxiao"); assert.equal(NM.festOf(D(2026, 6, 19)), "duanwu");
+  assert.equal(NM.festOf(D(2026, 8, 19)), "qixi"); assert.equal(NM.festOf(D(2026, 9, 25)), "zhongqiu");
+  assert.equal(NM.festOf(D(2026, 12, 14)), ""); assert.equal(NM.festOf(D(2041, 2, 1)), "");
+  let days = 0;
+  for (let t = +D(2026, 1, 1); t < +D(2041, 1, 1); t += 86400000) if (NM.festOf(new Date(t))) days++;
+  assert.equal(days, 15 * 6, "six festival days a year, 2026 to 2040");
+  NM.today = () => D(2026, 9, 25); NM.startNight();
+  assert.equal(NM.S.fest, "zhongqiu");
+  assert.equal(NM.dishAt(NM.STALLS.filter((x) => x.food === 0)[0]).id, "mooncake", "the first food stall sells mooncakes");
+  assert.ok(NM.lamps());
+  for (const k in NM.FESTS) {
+    NM.S.fest = k;
+    for (const lang of ["zh", "en"]) {
+      const title = (lang === "zh" ? "第 199 晚 · " : "Night 199 · ") + NM.FESTS[k].name[lang === "zh" ? 0 : 1];
+      assert.ok(g.measure(title) <= 136, title);
+    }
+    assert.ok(NM.ART["food_" + NM.FESTS[k].food.id], k + " has a picture");
+    for (const l of NM.bannerFood(g)) assert.ok(g.measure(l) <= 132, l);
+  }
+  /* the festival dish costs a coin and is not one of the everyday dishes counted */
+  NM.S.fest = "duanwu"; NM.S.coins = 5; NM.S.ate = {};
+  const done = NM.eat(NM.STALLS.filter((x) => x.food === 0)[0]);
+  await s.tap("a", 10); await s.tap("a", 10);
+  for (let i = 0; i < 8; i++) await s.tap("a", 20);
+  await done;
+  assert.equal(NM.S.coins, 4); assert.equal(NM.S.ate.zongzi, 1); assert.equal(NM.tasted(), 0);
+  NM.S.fest = "yuanxiao"; game.go("street", {}); await s.run(60);
+  NM.today = () => D(2026, 12, 14); NM.startNight();
+  assert.equal(NM.S.fest, "", "an everyday night");
+  assert.equal(s.stats().bad, 0, "four tones only");
+  /* the save keeps the night's festival; anything else is dropped */
+  const s2 = start({ w: 331, h: 359 }, "en", { save: { v: 1, night: 2, fest: "qixi" } });
+  await s2.run(20); assert.equal(s2.get("NM").S.fest, "qixi");
+  const s3 = start({ w: 331, h: 359 }, "en", { save: { v: 1, night: 2, fest: "halloween" } });
+  await s3.run(20); assert.equal(s3.get("NM").S.fest, "");
+});

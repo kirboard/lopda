@@ -4,7 +4,7 @@
   "name": "地板夜市",
   "glyph": "市",
   "category": "game",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、遥控车船，小吃、小宠物、算命摊，还能坐小火车、看戏台。一晚 20 个币，周末有烟花，赢来的票换奖品、扭扭蛋。",
   "i18n": {
     "zh": {
@@ -192,6 +192,28 @@
         {
           "op": "set",
           "path": "save.show",
+          "value": "$arg"
+        }
+      ]
+    },
+    {
+      "id": "fest",
+      "zh": "今晚过节：spring（过年）、yuanxiao、duanwu、qixi 或 zhongqiu",
+      "en": "Festival tonight: spring yuanxiao duanwu qixi zhongqiu",
+      "arg": {
+        "type": "choice",
+        "choices": [
+          "spring",
+          "yuanxiao",
+          "duanwu",
+          "qixi",
+          "zhongqiu"
+        ]
+      },
+      "ops": [
+        {
+          "op": "set",
+          "path": "save.fest",
           "value": "$arg"
         }
       ]

@@ -210,3 +210,21 @@ Later (owner, 2026-12-14): the RC cars and the RC boats feel a little alike; eac
 - A night begun by an older version (a save with no `carts` or `show`) gets its carts and show when the save loads,
   as if the night had just begun. Before this, a night started before carts existed kept both cart slots empty.
 - Cheat for testing: `cheat night-market show <puppet|acro> --yes`.
+
+## Step 3, slice 8: festivals (owner's plan, 2026-12-13; built 2026-12-14)
+
+- A night started on a festival day, by the phone's own date, keeps that festival all night (`save.fest`,
+  `src/29-festivals.js`): 过年 (除夕 and 初一, the same days as the fireworks), 元宵, 端午, 七夕 and 中秋. Six days a year;
+  the lunar dates for 2026-2040 come from the runtime's table (runtime/lunar.js). After 2040 there are none until the
+  table is extended.
+- The opening word's title says it: 第 12 晚 · 中秋节 (English uses the pinyin names, Yuanxiao, Duanwu, Qixi, Zhongqiu,
+  so the line fits at night 199). No extra line, so the busiest night still has eight.
+- The first food stall sells the festival dish: 饺子, 汤圆, 粽子, 巧果, 月饼, one coin, a question and an answer like
+  every dish, its own keeper. Festival dishes are kept in the save but not counted in "吃过 k/n 种", which stays the
+  eight everyday dishes; the keeper's last line says 过节才有的月饼。
+- On 过年, 元宵 and 中秋 every bulb on the strings becomes a small paper lantern, on the street and in the sky above
+  it. On 元宵 and 中秋 a full moon hangs in that sky. The street view has no sky of its own (the far roofs fill its top),
+  so the moon shows where a phone's screen is taller than the game.
+- Size: about 5 KB (dishes, pictures, 30 new glyphs). Shows and the cut order are unchanged; 110 KB stays reserved for
+  the 200 forum people.
+- Cheat for testing: `cheat night-market fest <spring|yuanxiao|duanwu|qixi|zhongqiu> --yes`.

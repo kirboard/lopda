@@ -382,13 +382,13 @@ NM.walkable = function (x, y) {
   }
   /* a string of bulbs along each lane, sagging between the stalls' front poles */
   function drawLights(g, row) {
-    var y0 = NM.ROWS[row] - OLD_GROUND + 41, span = 48;
+    var y0 = NM.ROWS[row] - OLD_GROUND + 41, span = 48, lamps = NM.lamps();
     for (var x = Math.max(0, cam.x - 2); x < Math.min(MW, cam.x + 162); x++) {
       var ph = (x % span) / span, sag = Math.round(Math.sin(ph * Math.PI) * 5);
       g.pixel(x, y0 + sag, DARK);
       if (x % 12 === 6) {
         var on = (Math.floor(game.time * 3) + Math.floor(x / 12)) % 4 !== 0;
-        g.rect(x - 1, y0 + sag + 1, 3, 3, on ? PAPER : DARK);
+        if (lamps) NM.lantern(g, x, y0 + sag + 1, on); else g.rect(x - 1, y0 + sag + 1, 3, 3, on ? PAPER : DARK);
       }
     }
   }
@@ -498,7 +498,8 @@ NM.walkable = function (x, y) {
     /* the busiest nights have eight lines under the title: they sit a pixel closer so the word stays on the screen */
     var lh = rows.length > 6 ? 12 : 13, h = 24 + rows.length * lh, y = Math.round(HUD + 6 - Math.max(0, banner - 3.6) * 120);
     g.window(8, y, 144, h);
-    g.text(t("第 {n} 晚", "Night {n}", { n: NM.S.night }), 80, y + 5, { align: "center" });
+    var fn = NM.festName();
+    g.text(t("第 {n} 晚", "Night {n}", { n: NM.S.night }) + (fn ? " · " + fn : ""), 80, y + 5, { align: "center" });
     for (var i = 0; i < rows.length; i++) g.text(rows[i], 80, y + 19 + i * lh, { align: "center", color: rows[i] === fwt ? INK : DARK });
   }
 

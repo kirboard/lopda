@@ -380,7 +380,7 @@
         ".00000000000000.",
         "................"
       ],
-      "version": "0.9.0",
+      "version": "0.10.0",
       "released": "2026-12-13",
       "updated": "2026-12-14",
       "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、遥控车船，小吃、小宠物、算命摊，还能坐小火车、看戏台。一晚 20 个币，周末有烟花，赢来的票换奖品、扭扭蛋。",
@@ -571,11 +571,33 @@
               "value": "$arg"
             }
           ]
+        },
+        {
+          "id": "fest",
+          "zh": "今晚过节：spring（过年）、yuanxiao、duanwu、qixi 或 zhongqiu",
+          "en": "Festival tonight: spring yuanxiao duanwu qixi zhongqiu",
+          "arg": {
+            "type": "choice",
+            "choices": [
+              "spring",
+              "yuanxiao",
+              "duanwu",
+              "qixi",
+              "zhongqiu"
+            ]
+          },
+          "ops": [
+            {
+              "op": "set",
+              "path": "save.fest",
+              "value": "$arg"
+            }
+          ]
         }
       ],
       "path": "apps/night-market/index.html",
-      "sha256": "a85ad6a319f2845c61d0579a79e12ccaf147a8d3c4bcf227cf2dcda9aa6cde63",
-      "bytes": 314603
+      "sha256": "c711621b692ec0eb0858903d8d132581838e515dd540d5f8f31f2b572e10d0c4",
+      "bytes": 320648
     },
     {
       "spec": "lopda/1",

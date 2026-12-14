@@ -27,6 +27,8 @@ function nightBands(s, st) {
     var sx = Math.floor(STARS[i][0] * w), sy = Math.floor(STARS[i][1] * Math.max(0, top - 10));
     if (sy < top - 10 && Math.floor(game.time * 0.7 + STARS[i][2] * 6) % 5 !== 0) s.pixel(sx, sy, STARS[i][2] > 0.7 ? MID : DARK);
   }
+  var f = NM.fest();
+  if (f && f.moon && top > 30) NM.moon(s, Math.round(w * 0.78), Math.round((top - 12) / 2));
   if (top > 12) {                  /* a string of bulbs sagging along the bottom of the sky */
     var y0 = top - 9;
     for (var x = 0; x < w; x++) {
@@ -34,7 +36,7 @@ function nightBands(s, st) {
       s.pixel(x, y0 + sag, DARK);
       if (x % 10 === 5) {
         var on = (Math.floor(game.time * 2) + Math.floor(x / 10)) % 3 !== 0;
-        s.rect(x - 1, y0 + sag + 1, 3, 3, on ? PAPER : DARK);
+        if (NM.lamps()) NM.lantern(s, x, y0 + sag + 1, on); else s.rect(x - 1, y0 + sag + 1, 3, 3, on ? PAPER : DARK);
       }
     }
   }
@@ -55,13 +57,14 @@ NM.nightBands = nightBands;
    {v: 1, night, coins, tix, nightTix, best, events: [ids], owned: {id: 1}, caps: {id: n}, tips: {}, me: look code | null,
     ate: {dish id: times eaten}, fw: tonight's fireworks reason | null, fwShown: night of the last show,
     fortune: {night, i} | null, goose: a goose at the ring toss tonight, carts: tonight's carts [ids], 19-keepers.js,
-    show: tonight's show on the stage, "" | "puppet" | "acro", 38-stage.js}
+    show: tonight's show on the stage, "" | "puppet" | "acro", 38-stage.js,
+    fest: the festival the night started on, "" or a key of NM.FESTS, 29-festivals.js}
    me is how you look on the street (src/25-me.js); a code that does not read is dropped, the default look comes back.
    A save that cannot be read, or one from a newer version, is never written over (SPEC.md 8). */
 var SAVE_V = 1;
 NM.S = null; NM.saveOk = false; NM.saveMsg = null;
 function freshSave() {
-  return { v: SAVE_V, night: 0, coins: 0, tix: 0, nightTix: 0, best: 0, events: [], owned: {}, caps: {}, tips: {}, played: 0, prizes: 0, endShown: 0, me: null, ate: {}, fw: null, fwShown: 0, fortune: null, goose: false, carts: [], show: "" };
+  return { v: SAVE_V, night: 0, coins: 0, tix: 0, nightTix: 0, best: 0, events: [], owned: {}, caps: {}, tips: {}, played: 0, prizes: 0, endShown: 0, me: null, ate: {}, fw: null, fwShown: 0, fortune: null, goose: false, carts: [], show: "", fest: "" };
 }
 NM.load = function () {
   return game.load("save").then(function (v) {
@@ -79,6 +82,7 @@ NM.load = function () {
     else if (S.night > 0) S.show = NM.rollShow(S.night);
     if (Array.isArray(v.carts)) S.carts = v.carts.filter(function (c, i, a) { return NM.CARTS.indexOf(c) >= 0 && a.indexOf(c) === i; }).slice(0, 2);
     else if (S.night > 0) S.carts = NM.rollCarts(S.night);
+    if (typeof v.fest === "string" && NM.FESTS[v.fest]) S.fest = v.fest;
     if (v.fortune && typeof v.fortune.night === "number" && NM.FORTUNES[v.fortune.i]) S.fortune = { night: v.fortune.night, i: v.fortune.i };
     if (typeof v.me === "string" && NMPeople.decode(v.me).look) S.me = v.me;
     NM.S = S; NM.saveOk = true;
@@ -117,6 +121,7 @@ NM.startNight = function () {
   S.fw = NM.fwReason(NM.today());   /* 27-fireworks.js: weekends, 元旦, 除夕 and 初一 by the phone's date */
   S.goose = LoGame.rng(S.night * 4441 + 17).next() < 0.35;   /* about one night in three a goose walks the ring toss's mat */
   S.carts = NM.rollCarts(S.night);   /* 19-keepers.js: none, one or two carts at the far end of the upper lane */
+  S.fest = NM.festOf(NM.today());   /* 29-festivals.js: 过年, 元宵, 端午, 七夕 or 中秋 by the phone's date */
   S.show = NM.rollShow(S.night);   /* 38-stage.js: about one night in three, shadow puppets or acrobats */
   NM.save();
 };

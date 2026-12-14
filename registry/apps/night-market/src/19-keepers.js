@@ -67,6 +67,7 @@
     var night = (NM.S && NM.S.night) || 1, r = LoGame.rng(night * 104729 + 3), out = [], n = NM.dishCount(night);
     var pool = NM.FOODS.filter(function (f) { return !f.cart; });
     while (out.length < n) out.push(pool.splice(Math.floor(r.next() * pool.length), 1)[0]);
+    var f = NM.fest(); if (f) out[0] = f.food;   /* 29-festivals.js: the festival dish takes the first food stall */
     return out;
   };
   /* tonight's carts: none on about a quarter of the nights, else one or two of the four */
@@ -173,6 +174,7 @@
     NM.S.ate[d.id] = (NM.S.ate[d.id] || 0) + 1; NM.save();
     await game.say([
       t("老板：", "Keeper: ") + t(o[1][0], o[1][1]),
+      d.fest ? t("过节才有的{d}。", "A festival {d}.", { d: T(d.dish) }) :
       (first ? t("第一次吃{d}。", "Your first {d}. ", { d: T(d.dish) }) : t("又吃了一份{d}。", "Another {d}. ", { d: T(d.dish) })) +
         t("吃过 {k}/{n} 种。", "Tasted {k} of {n}.", { k: NM.tasted(), n: NM.FOODS.length })
     ]);
