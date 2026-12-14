@@ -4,7 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { ROOT, tool, copyApp } from "./helpers.mjs";
+import { ROOT, tool, copyApp, checker } from "./helpers.mjs";
+const check = await checker();
 
 const APPS = readdirSync(join(ROOT, "registry", "apps")).map((id) => join(ROOT, "registry", "apps", id));
 
@@ -24,7 +25,7 @@ function counter(t, change = {}) {
 const withCode = (code) => ({ html: (h) => h.replace(/<\/script>\s*<\/body>/, code + "\n</script>\n</body>") });
 
 test("every registry app passes", () => {
-  const r = tool("check-app.mjs", ...APPS);
+  const r = check(...APPS);
   assert.equal(r.code, 0, r.out);
 });
 
@@ -32,7 +33,7 @@ test("every registry app passes", () => {
 test("every sdk example passes, and none of them is also in the store", () => {
   const ids = readdirSync(join(ROOT, "sdk", "examples")).filter((d) => !d.includes("."));
   assert.ok(ids.length >= 3);
-  const r = tool("check-app.mjs", ...ids.map((id) => join(ROOT, "sdk", "examples", id)));
+  const r = check(...ids.map((id) => join(ROOT, "sdk", "examples", id)));
   assert.equal(r.code, 0, r.out);
   const listed = JSON.parse(readFileSync(join(ROOT, "registry", "index.json"), "utf8")).apps.map((a) => a.id);
   for (const id of ids) assert.ok(!listed.includes(id), id);
@@ -45,7 +46,7 @@ test("every sdk template passes once named after its id and built", (t) => {
     const id = JSON.parse(readFileSync(join(ROOT, "sdk", d, "manifest.json"), "utf8")).id;
     const dir = copyApp(t, "sdk/" + d, id);
     if (readFileSync(join(dir, "index.html"), "utf8").includes("data-lo-game")) assert.equal(tool("lo-game.mjs", dir).code, 0, d);
-    const r = tool("check-app.mjs", dir);
+    const r = check(dir);
     assert.equal(r.code, 0, d + "\n" + r.out);
   }
 });
@@ -53,7 +54,7 @@ test("every sdk template passes once named after its id and built", (t) => {
 test("a manifest cannot set released or updated: the index stamps them from git", (t) => {
   for (const key of ["released", "updated"]) {
     const app = counter(t, { manifest: (m) => { m[key] = "2026-10-25"; } });
-    const r = tool("check-app.mjs", app);
+    const r = check(app);
     assert.notEqual(r.code, 0, key);
     assert.match(r.out, /released and updated are computed by tools\/build-index\.mjs from git/, key);
   }
@@ -61,14 +62,14 @@ test("a manifest cannot set released or updated: the index stamps them from git"
 
 test("the counter template passes without warnings; the game template needs lo-game", (t) => {
   const app = counter(t);
-  const r1 = tool("check-app.mjs", app);
+  const r1 = check(app);
   assert.equal(r1.code, 0, r1.out);
   assert.doesNotMatch(r1.out, /warn:/);
 
   const game = copyApp(t, "sdk/template-game", "my-game");
-  assert.match(tool("check-app.mjs", game).out, /the lo-game block is empty/);
+  assert.match(check(game).out, /the lo-game block is empty/);
   assert.equal(tool("lo-game.mjs", game).code, 0);
-  const r2 = tool("check-app.mjs", game);
+  const r2 = check(game);
   assert.equal(r2.code, 0, r2.out);
   assert.match(r2.out, /lo-game 1\.\d+\.\d+ verified/);
   assert.match(r2.out, /lo-font verified/);
@@ -81,7 +82,7 @@ test("a lo-3d app is a framework app: no height:100% or PAD warnings", (t) => {
   writeFileSync(hPath, '<!doctype html><html><body><canvas id="c"></canvas>\n<script data-lo-3d="1.0.0"></script>\n'
     + '<script>var R = Lo3D.create({ width: 160, height: 144 });</script>\n</body></html>\n');
   assert.equal(tool("bundle-app.mjs", dir).code, 0);
-  const r = tool("check-app.mjs", dir);
+  const r = check(dir);
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /lo-3d 1\.\d+\.\d+ verified/);
   assert.doesNotMatch(r.out, /height:100%|does not use PAD/);
@@ -94,7 +95,7 @@ test("usage error without arguments", () => {
 test("missing files", (t) => {
   const dir = counter(t);
   rmSync(join(dir, "index.html"));
-  const r = tool("check-app.mjs", dir);
+  const r = check(dir);
   assert.equal(r.code, 1);
   assert.match(r.out, /missing index\.html/);
 });
@@ -182,7 +183,7 @@ for (const [name, change, want] of FAILS) {
   test("rejects: " + name, (t) => {
     const dir = counter(t, change);
     if (change.raw) writeFileSync(join(dir, "manifest.json"), change.raw);
-    const r = tool("check-app.mjs", dir);
+    const r = check(dir);
     assert.equal(r.code, 1, r.out);
     assert.match(r.out, want);
   });
@@ -217,19 +218,19 @@ const PASSES = [
 
 for (const [name, change] of PASSES) {
   test("accepts: " + name, (t) => {
-    const r = tool("check-app.mjs", counter(t, change));
+    const r = check(counter(t, change));
     assert.equal(r.code, 0, r.out);
   });
 }
 
 test("prints each app's index.html size, and warns above 450 KB without failing", (t) => {
-  let r = tool("check-app.mjs", counter(t));
+  let r = check(counter(t));
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /info:\s+index\.html \d+ KB/);
   assert.doesNotMatch(r.out, /over the 450 KB advice/);
 
   const big = counter(t, { html: (h) => h + "<!--" + "x".repeat(460 * 1024) + "-->" });
-  r = tool("check-app.mjs", big);
+  r = check(big);
   assert.equal(r.code, 0, "the advice is a warning, not a failure:\n" + r.out);
   assert.match(r.out, /warn:\s+index\.html is \d+ KB, over the 450 KB advice/);
 });
@@ -237,55 +238,55 @@ test("prints each app's index.html size, and warns above 450 KB without failing"
 test("warns, without failing, about PAD.on with buttons off and about extra files", (t) => {
   const dir = counter(t, { manifest: (m) => delete m.buttons });
   writeFileSync(join(dir, "notes.txt"), "x");
-  const r = tool("check-app.mjs", dir);
+  const r = check(dir);
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /"buttons" is not true/);
   assert.match(r.out, /extra files are not shipped: notes\.txt/);
 });
 
 test("warns about a files permission the app never uses", (t) => {
-  const r = tool("check-app.mjs", counter(t, { manifest: (m) => (m.permissions = ["files"]) }));
+  const r = check(counter(t, { manifest: (m) => (m.permissions = ["files"]) }));
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /"files" is declared but PAD\.exportFile\/importFile are never used/);
 });
 
 test("sensor: warns about a motion or mic permission the app never uses", (t) => {
-  const r = tool("check-app.mjs", counter(t, { manifest: (m) => (m.permissions = ["motion", "mic"]) }));
+  const r = check(counter(t, { manifest: (m) => (m.permissions = ["motion", "mic"]) }));
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /"motion" is declared but PAD\.motion/);
   assert.match(r.out, /"mic" is declared but PAD\.mic/);
 });
 
 test("notes: warns about a notes permission the app never uses", (t) => {
-  const r = tool("check-app.mjs", counter(t, { manifest: (m) => (m.permissions = ["notes"]) }));
+  const r = check(counter(t, { manifest: (m) => (m.permissions = ["notes"]) }));
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /"notes" is declared but PAD\.notes\.append is never used/);
 });
 
 test("camera: warns about a camera permission the app never uses", (t) => {
-  const r = tool("check-app.mjs", counter(t, { manifest: (m) => (m.permissions = ["camera"]) }));
+  const r = check(counter(t, { manifest: (m) => (m.permissions = ["camera"]) }));
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /"camera" is declared but PAD\.camera\.snap is never used/);
 });
 
 test("wordbook: warns about a wordbook permission the app never uses", (t) => {
-  const r = tool("check-app.mjs", counter(t, { manifest: (m) => (m.permissions = ["wordbook"]) }));
+  const r = check(counter(t, { manifest: (m) => (m.permissions = ["wordbook"]) }));
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /"wordbook" is declared but PAD\.dict\.addWord\/removeWord\/inBook are never used/);
 });
 
 test("link: warns about a link permission the app never uses", (t) => {
-  const r = tool("check-app.mjs", counter(t, { manifest: (m) => (m.permissions = ["link"]) }));
+  const r = check(counter(t, { manifest: (m) => (m.permissions = ["link"]) }));
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /"link" is declared but PAD\.link is never used/);
 });
 
 test("info for a manifest without i18n", (t) => {
-  assert.match(tool("check-app.mjs", counter(t, { manifest: (m) => delete m.i18n })).out, /no i18n in the manifest/);
+  assert.match(check(counter(t, { manifest: (m) => delete m.i18n })).out, /no i18n in the manifest/);
 });
 
 test("one failing app fails the run, and each app is reported", (t) => {
-  const r = tool("check-app.mjs", counter(t), counter(t, { manifest: (m) => (m.license = "GPL-3.0") }));
+  const r = check(counter(t), counter(t, { manifest: (m) => (m.license = "GPL-3.0") }));
   assert.equal(r.code, 1);
   assert.match(r.out, /PASS {2}my-app[\s\S]*FAIL {2}my-app/);
 });
@@ -296,13 +297,13 @@ test("PAD.BUTTONS counts as using the buttons, a comment naming it does not", (t
     manifest: (m) => delete m.buttons,
     html: (h) => h.replace(/PAD\.on\("press"[\s\S]*?\n  \}\);/, extra)
   });
-  let r = tool("check-app.mjs", counter(t, noPress("var names = PAD.BUTTONS;")));
+  let r = check(counter(t, noPress("var names = PAD.BUTTONS;")));
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /"buttons" is not true/);
-  r = tool("check-app.mjs", counter(t, noPress("/* PAD.BUTTONS lists the names */")));
+  r = check(counter(t, noPress("/* PAD.BUTTONS lists the names */")));
   assert.equal(r.code, 0, r.out);
   assert.doesNotMatch(r.out, /"buttons" is not true/);
-  r = tool("check-app.mjs", counter(t, {
+  r = check(counter(t, {
     manifest: (m) => { m.spec = "lopda/0"; delete m.buttons; },
     html: (h) => h.replace(/PAD\.on\("press"[\s\S]*?\n  \}\);/, "var names = PAD.BUTTONS;").replace(/PAD\.sfx\(sound\);/, "")
   }));

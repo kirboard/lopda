@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { tool, copyApp } from "./helpers.mjs";
+import { tool, copyApp, checker } from "./helpers.mjs";
+const check = await checker();
 import { build } from "../tools/lo-game-lib.mjs";
 
 /* the counter template with one data-src block and a source file */
@@ -31,7 +32,7 @@ test("bundle fills a data-src block from src/ and is idempotent", (t) => {
   const twice = readFileSync(file, "utf8");
   assert.ok(twice.includes("FROM_SRC=2") && !twice.includes("FROM_SRC=1"));
   assert.equal(twice.split('data-src="src/a.js"').length, 2);
-  const c = tool("check-app.mjs", dir);
+  const c = check(dir);
   assert.equal(c.code, 0, c.out);
   assert.doesNotMatch(c.out, /warn:/);
 });
@@ -48,7 +49,7 @@ test("bundle rejects </script in a source file and bad paths", (t) => {
     const rb = tool("bundle-app.mjs", bad);
     assert.equal(rb.code, 1, p);
     assert.match(rb.out, re, p);
-    assert.match(tool("check-app.mjs", bad).out, re, "checker: " + p);
+    assert.match(check(bad).out, re, "checker: " + p);
   }
 });
 
@@ -80,21 +81,21 @@ test("the shared font block follows the later framework block, whichever order t
 
 test("the checker wants index.html to match src/ exactly", (t) => {
   const { dir, file } = srcApp(t);
-  assert.match(tool("check-app.mjs", dir).out, /index\.html is out of date with src\/: run node tools\/bundle-app\.mjs/);
+  assert.match(check(dir).out, /index\.html is out of date with src\/: run node tools\/bundle-app\.mjs/);
   tool("bundle-app.mjs", dir);
-  assert.equal(tool("check-app.mjs", dir).code, 0);
+  assert.equal(check(dir).code, 0);
   writeFileSync(join(dir, "src", "a.js"), "var FROM_SRC = 3;\n");
-  assert.match(tool("check-app.mjs", dir).out, /out of date with src\//);
+  assert.match(check(dir).out, /out of date with src\//);
   tool("bundle-app.mjs", dir);
   writeFileSync(file, readFileSync(file, "utf8").replace("FROM_SRC=3", "FROM_SRC=4"));
-  assert.match(tool("check-app.mjs", dir).out, /out of date with src\//, "editing the bundled copy is caught");
+  assert.match(check(dir).out, /out of date with src\//, "editing the bundled copy is caught");
 });
 
 test("the checker warns about a src file no block uses, and does not call src extra", (t) => {
   const { dir } = srcApp(t);
   tool("bundle-app.mjs", dir);
   writeFileSync(join(dir, "src", "unused.js"), "var U = 1;\n");
-  const c = tool("check-app.mjs", dir);
+  const c = check(dir);
   assert.equal(c.code, 0, c.out);
   assert.match(c.out, /warn:\s+src\/unused\.js is not referenced/);
   assert.doesNotMatch(c.out, /extra files/);
@@ -103,7 +104,7 @@ test("the checker warns about a src file no block uses, and does not call src ex
 test("forbidden APIs and off-palette colours inside a src file are still caught", (t) => {
   const { dir } = srcApp(t, 'fetch("x"); var c = "#ff0000"; localStorage.x = 1;\n');
   tool("bundle-app.mjs", dir);
-  const c = tool("check-app.mjs", dir);
+  const c = check(dir);
   assert.equal(c.code, 1);
   assert.match(c.out, /forbidden: network: fetch/);
   assert.match(c.out, /forbidden: storage/);

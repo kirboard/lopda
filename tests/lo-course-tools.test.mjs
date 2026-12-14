@@ -5,7 +5,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { ROOT, readJSON, tool, copyApp } from "./helpers.mjs";
+import { ROOT, readJSON, tool, copyApp, checker } from "./helpers.mjs";
+const check = await checker();
 import { LIBC, LIBC_MIN, LIBC_VERSION, LIBC_BLOCK, appText, build, sha } from "../tools/lo-game-lib.mjs";
 
 /* the library is being written in another place: until sdk/lo-course.js is here, these tests have nothing to check */
@@ -40,7 +41,7 @@ function withCourse(t, { learn = true, title = true, order = "learn,title,course
 
 test("an empty lo-course block fails the checker; the tool fills it, and the app passes", { skip }, (t) => {
   const { dir, file } = withCourse(t);
-  assert.match(tool("check-app.mjs", dir).out, /the lo-course block is empty/);
+  assert.match(check(dir).out, /the lo-course block is empty/);
   const r = tool("bundle-app.mjs", dir);
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /lo-course \d+\.\d+\.\d+/);
@@ -48,21 +49,21 @@ test("an empty lo-course block fails the checker; the tool fills it, and the app
   assert.ok(html.includes(`<script data-lo-course="${LIBC_VERSION}">\n${LIBC_MIN}</script>`));
   assert.ok(html.includes("<script data-lo-font=\"lopix12\">"), "the title block's font follows");
   assert.equal(build(html, dir), html, "idempotent");
-  const c = tool("check-app.mjs", dir);
+  const c = check(dir);
   assert.equal(c.code, 0, c.out);
   assert.match(c.out, new RegExp(`lo-course ${LIBC_VERSION.replace(/\./g, "\\.")} verified`));
   /* the framework copy is never scanned as the app's own code */
   assert.ok(!appText(html).includes("var LoCourse"), "appText drops the block");
   /* an edited copy is rejected */
   writeFileSync(file, html.replace(LIBC_BLOCK, (m) => m.replace("</script>", "/* mine */\n</script>")));
-  assert.match(tool("check-app.mjs", dir).out, /the lo-course copy differs from every released version/);
+  assert.match(check(dir).out, /the lo-course copy differs from every released version/);
 });
 
 test("a lo-course block with no data-lo-learn block fails the checker", { skip }, (t) => {
   const { dir } = withCourse(t, { learn: false });
   const r = tool("bundle-app.mjs", dir);
   assert.equal(r.code, 0, r.out);
-  const c = tool("check-app.mjs", dir);
+  const c = check(dir);
   assert.equal(c.code, 1, c.out);
   assert.match(c.out, /the lo-course block needs a data-lo-learn block: add an empty one and run the bundler/);
 });
@@ -71,7 +72,7 @@ test("a lo-course block with no data-lo-title block fails the checker", { skip }
   const { dir } = withCourse(t, { title: false });
   const r = tool("bundle-app.mjs", dir);
   assert.equal(r.code, 0, r.out);
-  const c = tool("check-app.mjs", dir);
+  const c = check(dir);
   assert.equal(c.code, 1, c.out);
   assert.match(c.out, /the lo-course block needs a data-lo-title block for its font: add an empty one and run the bundler/);
 });
@@ -80,7 +81,7 @@ test("a lo-course block before the data-lo-learn block fails the checker", { ski
   const { dir } = withCourse(t, { order: "course,learn,title" });
   const r = tool("bundle-app.mjs", dir);
   assert.equal(r.code, 0, r.out);
-  const c = tool("check-app.mjs", dir);
+  const c = check(dir);
   assert.equal(c.code, 1, c.out);
   assert.match(c.out, /the lo-course block must come after the data-lo-learn block/);
 });

@@ -272,18 +272,27 @@ export function checkApp(dir) {
   return { id, errors, warnings, info };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const dirs = process.argv.slice(2);
-  if (!dirs.length) { console.error("usage: node tools/check-app.mjs registry/apps/<id> [...]"); process.exit(2); }
+/* what the command line prints for these folders, and its exit code; the tests call this in their own process,
+   since starting a process costs a few seconds of tools/lo-game-lib.mjs setup each time (CONTRIBUTING.md, "CI time") */
+export function report(dirs) {
   let failed = 0;
+  const lines = [];
   for (const d of dirs) {
     const r = checkApp(d);
     const ok = r.errors.length === 0;
     if (!ok) failed++;
-    console.log(`${ok ? "PASS" : "FAIL"}  ${r.id}`);
-    r.errors.forEach((e) => console.log(`  error: ${e}`));
-    r.warnings.forEach((w) => console.log(`  warn:  ${w}`));
-    (r.info || []).forEach((w) => console.log(`  info:  ${w}`));
+    lines.push(`${ok ? "PASS" : "FAIL"}  ${r.id}`);
+    r.errors.forEach((e) => lines.push(`  error: ${e}`));
+    r.warnings.forEach((w) => lines.push(`  warn:  ${w}`));
+    (r.info || []).forEach((w) => lines.push(`  info:  ${w}`));
   }
-  process.exit(failed ? 1 : 0);
+  return { code: failed ? 1 : 0, out: lines.length ? lines.join("\n") + "\n" : "" };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const dirs = process.argv.slice(2);
+  if (!dirs.length) { console.error("usage: node tools/check-app.mjs registry/apps/<id> [...]"); process.exit(2); }
+  const r = report(dirs);
+  process.stdout.write(r.out);
+  process.exit(r.code);
 }

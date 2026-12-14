@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ROOT, readJSON, tool, copyApp } from "./helpers.mjs";
+import { ROOT, readJSON, tool, copyApp, checker } from "./helpers.mjs";
+const check = await checker();
 import { LIBL, LIBL_MIN, LIBL_VERSION, LIBL_BLOCK, appText, build, fontBlock, sha } from "../tools/lo-game-lib.mjs";
 
 const SRC = readFileSync(join(ROOT, "sdk", "lo-learn.js"), "utf8");
@@ -566,7 +567,7 @@ function withLearn(t, title = true) {
 
 test("an empty lo-learn block fails the checker; the tool fills it, and the app passes", (t) => {
   const { dir, file } = withLearn(t);
-  assert.match(tool("check-app.mjs", dir).out, /the lo-learn block is empty/);
+  assert.match(check(dir).out, /the lo-learn block is empty/);
   const r = tool("bundle-app.mjs", dir);
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /lo-learn \d+\.\d+\.\d+/);
@@ -574,7 +575,7 @@ test("an empty lo-learn block fails the checker; the tool fills it, and the app 
   assert.ok(html.includes(`<script data-lo-learn="${LIBL_VERSION}">\n${LIBL_MIN}</script>`));
   assert.ok(html.includes("<script data-lo-font=\"lopix12\">"), "the title block's font follows");
   assert.equal(build(html, dir), html, "idempotent");
-  const c = tool("check-app.mjs", dir);
+  const c = check(dir);
   assert.equal(c.code, 0, c.out);
   assert.match(c.out, new RegExp(`lo-learn ${LIBL_VERSION.replace(/\./g, "\\.")} verified`));
   assert.match(c.out, /lo-font verified \(\d+ glyphs\)/);
@@ -584,7 +585,7 @@ test("an empty lo-learn block fails the checker; the tool fills it, and the app 
   assert.ok(!appText(html).includes("）"), "but the font subset is not built from it");
   /* an edited copy is rejected */
   writeFileSync(file, html.replace(LIBL_BLOCK, (m) => m.replace("</script>", "/* mine */\n</script>")));
-  assert.match(tool("check-app.mjs", dir).out, /the lo-learn copy differs from every released version/);
+  assert.match(check(dir).out, /the lo-learn copy differs from every released version/);
 });
 
 test("lo-learn without a lo-title block is filled, gets no font block, and the checker fails it", (t) => {
@@ -595,7 +596,7 @@ test("lo-learn without a lo-title block is filled, gets no font block, and the c
   assert.ok(html.includes(`<script data-lo-learn="${LIBL_VERSION}">\n${LIBL_MIN}</script>`));
   assert.ok(!html.includes("data-lo-font"), "the letters come from lo-title");
   /* every letter would be blank without the font block, so this is an error, not advice */
-  const c = tool("check-app.mjs", dir);
+  const c = check(dir);
   assert.equal(c.code, 1, c.out);
   assert.match(c.out, /the lo-learn block needs a data-lo-title block for its font/);
 });

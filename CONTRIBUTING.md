@@ -80,6 +80,8 @@ Chromium). When tests grow past that, split the job; do not let one job grow.
 - Each group's log ends with `e2e-time <file> <seconds>` lines. After adding or growing a browser test, refresh the
   times from a CI log: `node tools/e2e-split.mjs times <log>`. A new file counts as 20 s until then.
 - One file over the budget on its own is split into two files (by language, screen size or part of the app).
-- The other jobs follow the same rule: `tests/e2e.test.mjs` already runs in four shards (`E2E_SHARD`); when the plain
-  `node --test` job passes 10 minutes, shard it too, or make its slowest tests cheaper first (a tool that starts a
-  process per app is the usual cause).
+- The other jobs follow the same rule: `tests/e2e.test.mjs` runs in four shards (`E2E_SHARD`), and the plain
+  `node --test` job in three (`test (k/3)`, `--test-shard`, every third file; a summary job named `test` is the check
+  main requires). When a shard passes 10 minutes, add a shard, or make its slowest tests cheaper (a tool that starts
+  a process per app is the usual cause: the checker tests call `tools/check-app.mjs` in their own process through
+  `checker()` in tests/helpers.mjs, which took one file from 12 minutes to under one).

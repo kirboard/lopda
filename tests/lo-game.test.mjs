@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { ROOT, read, readJSON, runScript, tool, copyApp, PHONE_STAGES } from "./helpers.mjs";
+import { ROOT, read, readJSON, runScript, tool, copyApp, PHONE_STAGES, checker } from "./helpers.mjs";
+const check = await checker();
 import { LIB, LIB_MIN, LIB_VERSION, LIB_BLOCK, FONT_BLOCK, build, fontBlock, appText, sha } from "../tools/lo-game-lib.mjs";
 
 const APPS = readdirSync(join(ROOT, "registry", "apps")).map((id) => join(ROOT, "registry", "apps", id));
@@ -93,11 +94,11 @@ test("an edited lo-game copy or font block is rejected by the checker", (t) => {
   tool("lo-game.mjs", dir);
   const file = join(dir, "index.html"), good = readFileSync(file, "utf8");
   writeFileSync(file, good.replace("var INK=0", "var INK=0/* mine */"));
-  assert.match(tool("check-app.mjs", dir).out, /differs from every released version/);
+  assert.match(check(dir).out, /differs from every released version/);
   writeFileSync(file, good.replace('"cell":', '"evil":1,"cell":'));
-  assert.match(tool("check-app.mjs", dir).out, /lo-font block is out of date or was edited/);
+  assert.match(check(dir).out, /lo-font block is out of date or was edited/);
   writeFileSync(file, good.replace("</body>", "<p>新字</p></body>"));
-  assert.match(tool("check-app.mjs", dir).out, /lo-font block is out of date/);
+  assert.match(check(dir).out, /lo-font block is out of date/);
 });
 
 /* ---------------- pure helpers ---------------- */

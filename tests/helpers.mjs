@@ -1,6 +1,7 @@
 // Shared by the tests: repo paths, running the browser scripts in a vm, running the tools.
 import { readFileSync, readdirSync, mkdtempSync, cpSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import vm from "node:vm";
@@ -19,6 +20,16 @@ export function runScript(rel, globals) {
   if (!("window" in ctx)) ctx.window = ctx;
   vm.runInContext(read(rel), ctx, { filename: rel });
   return ctx;
+}
+
+/* tools/check-app.mjs in this process, the same { code, out } as tool("check-app.mjs", ...dirs) without the stderr
+   of a process: starting one costs a few seconds of tools/lo-game-lib.mjs setup, and the checker tests made
+   about a hundred (CONTRIBUTING.md, "CI time"). Use: const check = await checker(); check(dir) */
+export async function checker() {
+  const { report } = await import(pathToFileURL(join(ROOT, "tools", "check-app.mjs")).href);
+  return (...dirs) => {
+    try { return report(dirs); } catch (e) { return { code: 1, out: String((e && e.stack) || e) }; }
+  };
 }
 
 /* run a tool and capture its output; never throws on a non-zero exit */

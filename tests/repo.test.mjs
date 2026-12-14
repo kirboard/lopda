@@ -7,7 +7,8 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import vm from "node:vm";
-import { ROOT, read, readJSON, tool, tempDir, EMOJI, RUNTIME_JS } from "./helpers.mjs";
+import { ROOT, read, readJSON, tempDir, EMOJI, RUNTIME_JS, checker } from "./helpers.mjs";
+const check = await checker();
 
 const APP_IDS = readdirSync(join(ROOT, "registry", "apps")).sort();
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
@@ -238,7 +239,7 @@ test("build-index refuses an app that fails the checker", (t) => {
   const index = JSON.parse(readFileSync(join(copy, "registry", "index.json"), "utf8"));
   assert.ok(!index.apps.some((a) => a.id === APP_IDS[0]), out);
   assert.equal(index.apps.length, APP_IDS.length - 1);
-  assert.ok(tool("check-app.mjs", join(ROOT, "registry", "apps", APP_IDS[0])).code === 0, "the real app is untouched");
+  assert.ok(check(join(ROOT, "registry", "apps", APP_IDS[0])).code === 0, "the real app is untouched");
 });
 
 test("every preview comment links the runtime, also for a PR that only changes an app", () => {

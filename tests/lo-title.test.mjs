@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { readJSON, tool, copyApp, runScript } from "./helpers.mjs";
+import { readJSON, tool, copyApp, runScript, checker } from "./helpers.mjs";
+const check = await checker();
 import { LIBT, LIBT_MIN, LIBT_VERSION, LIBT_BLOCK, build, sha } from "../tools/lo-game-lib.mjs";
 
 test("the current lo-title.js is a released version", () => {
@@ -26,14 +27,14 @@ function withBlock(t, from, tag, name = "my-app") {
 
 test("an empty lo-title block fails the checker; the tool fills it and its font block, and the app passes", (t) => {
   const { dir, file } = withBlock(t, "sdk/template", "<script>");
-  assert.match(tool("check-app.mjs", dir).out, /the lo-title block is empty/);
+  assert.match(check(dir).out, /the lo-title block is empty/);
   const r = tool("bundle-app.mjs", dir);
   assert.equal(r.code, 0, r.out);
   const html = readFileSync(file, "utf8");
   assert.ok(html.includes(`<script data-lo-title="${LIBT_VERSION}">\n${LIBT_MIN}</script>\n<script data-lo-font="lopix12">`), "the font follows the block");
   assert.match(html, /\nLoTitle\.font\(\{/);
   assert.equal(build(html, dir), html, "idempotent");
-  const c = tool("check-app.mjs", dir);
+  const c = check(dir);
   assert.equal(c.code, 0, c.out);
   assert.match(c.out, /lo-title \d+\.\d+\.\d+ verified/);
   assert.match(c.out, /lo-font verified \(\d+ glyphs\)/);
@@ -46,10 +47,10 @@ test("with lo-game too, one font block feeds both, and an edited lo-title copy i
   const html = readFileSync(file, "utf8");
   assert.equal((html.match(/data-lo-font=/g) || []).length, 1);
   assert.match(html, /LoGame\.font\(LO_FONT\);\nLoTitle\.font\(LO_FONT\);/);
-  const c = tool("check-app.mjs", dir);
+  const c = check(dir);
   assert.equal(c.code, 0, c.out);
   writeFileSync(file, html.replace(LIBT_BLOCK, (m) => m.replace("</script>", "/* mine */\n</script>")));
-  assert.match(tool("check-app.mjs", dir).out, /the lo-title copy differs from every released version/);
+  assert.match(check(dir).out, /the lo-title copy differs from every released version/);
 });
 
 /* ---------- the menu, on a fake canvas ---------- */

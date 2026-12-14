@@ -181,6 +181,7 @@ node --test                                  # the test suite; must pass
   Playwright is installed (`npm i --no-save playwright && npx playwright install chromium`).
   CI runs it in four shards, the per-app `tests/e2e-*.test.mjs` in time-balanced groups (`e2e (apps k/n)`, `tools/e2e-split.mjs`
   from `tests/e2e-times.json`) and `tests/studio-e2e.test.mjs` in `e2e (studio)`.
+- CI runs `node --test` in three shards (`test (k/3)`, `--test-shard`) under a summary job named `test`.
 - CI time budget: every job's tests finish in 10 minutes or less; when tests grow past that, split the job (add an `e2e-apps`
   group, shard, or split the file) instead of letting it grow. `tests/ci-budget.test.mjs` checks the app groups; CONTRIBUTING.md
   "CI time" has the steps.

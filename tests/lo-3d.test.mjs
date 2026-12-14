@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { readJSON, tool, copyApp, runScript } from "./helpers.mjs";
+import { readJSON, tool, copyApp, runScript, checker } from "./helpers.mjs";
+const check = await checker();
 import { LIB3D, LIB3D_MIN, LIB3D_VERSION, LIB3D_BLOCK, build, sha } from "../tools/lo-game-lib.mjs";
 
 test("the current lo-3d.js is a released version", () => {
@@ -28,7 +29,7 @@ function app3d(t) {
 
 test("an empty lo-3d block fails the checker; the tool fills it and the app then passes without a font block", (t) => {
   const { dir, file } = app3d(t);
-  assert.match(tool("check-app.mjs", dir).out, /the lo-3d block is empty/);
+  assert.match(check(dir).out, /the lo-3d block is empty/);
   const r = tool("bundle-app.mjs", dir);
   assert.equal(r.code, 0, r.out);
   assert.match(r.out, /lo-3d \d+\.\d+\.\d+/);
@@ -36,7 +37,7 @@ test("an empty lo-3d block fails the checker; the tool fills it and the app then
   assert.ok(html.includes(`<script data-lo-3d="${LIB3D_VERSION}">\n${LIB3D_MIN}</script>`));
   assert.ok(!html.includes("data-lo-font"), "no lo-game, no font block");
   assert.equal(build(html, dir), html, "idempotent");
-  const c = tool("check-app.mjs", dir);
+  const c = check(dir);
   assert.equal(c.code, 0, c.out);
   assert.match(c.out, new RegExp(`lo-3d ${LIB3D_VERSION.replace(/\./g, "\\.")} verified`));
 });
@@ -45,7 +46,7 @@ test("an edited lo-3d copy is rejected", (t) => {
   const { dir, file } = app3d(t);
   tool("bundle-app.mjs", dir);
   writeFileSync(file, readFileSync(file, "utf8").replace(LIB3D_BLOCK, (m) => m.replace("</script>", "/* mine */\n</script>")));
-  assert.match(tool("check-app.mjs", dir).out, /the lo-3d copy differs from every released version/);
+  assert.match(check(dir).out, /the lo-3d copy differs from every released version/);
 });
 
 /* ---------- the renderer itself ---------- */

@@ -15,14 +15,32 @@ concurrency:
 
 jobs:
   test:
+    # The unit tests add up to about 40 minutes of work; node --test already runs three files at a
+    # time on a runner's four cores, and that still took over 15 minutes. Three runners each take every
+    # third file (--test-shard), as the CI time budget asks (CONTRIBUTING.md, "CI time").
+    name: test (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node tools/check-app.mjs registry/apps/*
-      - run: node --test
+      - if: matrix.shard == 1
+        run: node tools/check-app.mjs registry/apps/*
+      - run: node --test --test-shard=${{ matrix.shard }}/3
+  # main's ruleset may require a check named "test"; the shards report as "test (k/3)", so this one
+  # job passes only when all three passed.
+  test-all:
+    name: test
+    needs: [test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.test.result }}" = success
   e2e-shard:
     # The e2e tests run one after another in one file (about 10 minutes), so four
     # runners each take every fourth test (E2E_SHARD, see tests/e2e.test.mjs).
