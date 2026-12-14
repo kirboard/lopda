@@ -380,18 +380,18 @@
         ".00000000000000.",
         "................"
       ],
-      "version": "0.4.0",
+      "version": "0.5.0",
       "released": "2026-12-13",
       "updated": "2026-12-14",
-      "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台，还有小吃。一晚 20 个币，赢来的票换奖品、扭扭蛋。",
+      "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台，还有小吃和算命摊。一晚 20 个币，周末有烟花，赢来的票换奖品、扭扭蛋。",
       "i18n": {
         "zh": {
           "name": "地板夜市",
-          "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台，还有小吃。一晚 20 个币，赢来的票换奖品、扭扭蛋。"
+          "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台，还有小吃和算命摊。一晚 20 个币，周末有烟花，赢来的票换奖品、扭扭蛋。"
         },
         "en": {
           "name": "NightMkt",
-          "description": "Ring toss, balloons, goldfish, marbles, street food. Tickets buy prizes."
+          "description": "Ring toss, balloons, goldfish, marbles, food, fortunes, weekend fireworks."
         }
       },
       "author": "Haowei Wu",
@@ -495,11 +495,33 @@
               "value": "$arg"
             }
           ]
+        },
+        {
+          "id": "fireworks",
+          "zh": "今晚放烟花：剩 10 个币，回到街上就开始",
+          "en": "Fireworks tonight: 10 coins left, show on the street",
+          "ops": [
+            {
+              "op": "set",
+              "path": "save.fw",
+              "value": "weekend"
+            },
+            {
+              "op": "set",
+              "path": "save.fwShown",
+              "value": 0
+            },
+            {
+              "op": "set",
+              "path": "save.coins",
+              "value": 10
+            }
+          ]
         }
       ],
       "path": "apps/night-market/index.html",
-      "sha256": "0982de628fe7bb50aacaf5fdc610534edd94db4e2b2049d73effd393d1f1d829",
-      "bytes": 255517
+      "sha256": "cc15bc83d335ab30f0a6f96054a0ef88da1a0b9bc0f974dfb1c061957e980824",
+      "bytes": 265851
     },
     {
       "spec": "lopda/1",

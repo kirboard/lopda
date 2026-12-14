@@ -387,3 +387,71 @@ test("night-market: the title screen opens My look too, and B goes back to the t
   assert.equal(NM.current, "title", "back where it was opened");
   assert.equal(s.stats().bad, 0);
 });
+
+test("night-market: fireworks on weekends, 元旦, 除夕 and 初一; the show starts at half the coins, once a night", async () => {
+  const s = start({ w: 331, h: 359 });
+  await s.run(20);
+  const NM = s.get("NM"), g = s.get("game").g, D = (y, m, d) => new Date(y, m - 1, d);
+  assert.equal(NM.fwReason(D(2026, 12, 19)), "weekend", "a Saturday");
+  assert.equal(NM.fwReason(D(2026, 12, 20)), "weekend", "a Sunday");
+  assert.equal(NM.fwReason(D(2026, 12, 16)), null, "a Wednesday");
+  assert.equal(NM.fwReason(D(2027, 1, 1)), "newyear");
+  assert.equal(NM.fwReason(D(2027, 2, 5)), "eve", "除夕 2027");
+  assert.equal(NM.fwReason(D(2027, 2, 6)), "spring", "初一 2027");
+  assert.equal(NM.fwReason(D(2033, 1, 30)), "eve", "除夕 across a month: 初一 2033 is January 31");
+  assert.equal(NM.fwReason(D(2028, 1, 25)), "eve");
+  for (const [zh, en] of Object.values(NM.FW_TEXT)) { assert.ok(g.measure(zh) <= 132, zh); assert.ok(g.measure(en) <= 132, en); }
+  /* a Saturday night */
+  NM.today = () => D(2026, 12, 19);
+  await s.tap("a", 40); await s.run(250);
+  assert.equal(NM.S.fw, "weekend");
+  assert.equal(NM.fwText(), "今晚有烟花！");
+  assert.equal(NM.fwDue(), false, "not before half the coins are spent");
+  NM.S.coins = 10;
+  await s.run(4);
+  assert.ok(NM.fw.on, "half the coins: the show starts");
+  assert.equal(NM.S.fwShown, NM.S.night);
+  const { crowd } = NM.streetState();
+  const people = crowd.filter((w) => !w.pet);
+  const at = people.map((w) => [w.x, w.y]);
+  await s.run(120);
+  assert.ok(NM.fw.sparks.length > 0, "rockets burst");
+  people.forEach((w, i) => assert.deepEqual([w.x, w.y], at[i], "people stand still to watch"));
+  await s.run(60 * 18);
+  assert.equal(NM.fw.on, false, "the show ends");
+  assert.equal(NM.bands, null, "the sky goes back to the plain night");
+  await s.run(10);
+  assert.equal(NM.fw.on, false, "once a night");
+  assert.equal(s.stats().bad, 0, "four tones only");
+  /* a weekday: no show */
+  NM.today = () => D(2026, 12, 16);
+  NM.startNight();
+  assert.equal(NM.S.fw, null);
+  NM.S.coins = 1; await s.run(10);
+  assert.equal(NM.fw.on, false);
+});
+
+test("night-market: the fortune teller's stick costs a coin, says only good things, one a night", async () => {
+  const s = start({ w: 331, h: 359 });
+  await s.run(20); await s.tap("a", 40); await s.run(250);
+  const NM = s.get("NM"), g = s.get("game").g;
+  assert.equal(NM.FORTUNES.length, 16);
+  for (const [zh, en] of NM.FORTUNES) { assert.ok(g.wrap(zh, 102).length <= 2, zh); assert.ok(g.wrap(en, 102).length <= 2, en); }
+  const seen = new Set(); for (let n = 1; n <= 16; n++) seen.add(NM.fortuneOf(n));
+  assert.equal(seen.size, 16, "sixteen nights, sixteen sticks");
+  assert.notEqual(NM.fortuneOf(1), NM.fortuneOf(2));
+  const st = NM.stall("fortune"), coins = NM.S.coins;
+  assert.ok(NM.keeperOf(st), "the fortune teller has a face");
+  let done = NM.tellFortune(st);
+  await s.tap("a", 10);                          /* 抽一支（1 币） */
+  assert.equal(NM.S.coins, coins - 1);
+  assert.deepEqual(NM.S.fortune, { night: NM.S.night, i: NM.fortuneOf(NM.S.night) });
+  await s.run(90); await s.tap("a", 10);
+  await done;
+  assert.deepEqual(s.store.save.fortune, NM.S.fortune, "saved");
+  done = NM.tellFortune(st);                     /* again the same night: the same slip, free */
+  for (let i = 0; i < 6; i++) await s.tap("a", 20);
+  await done;
+  assert.equal(NM.S.coins, coins - 1, "no second coin");
+  assert.equal(s.stats().bad, 0, "four tones only");
+});

@@ -124,3 +124,18 @@ shut this slice (shutters down, A says it is closed tonight); food comes in a la
   and the collection, with no perks (decided 2026-12-14; the owner may ask for some later). The keeper asks one question
   (要辣吗？ 加蛋吗？ ...), the answer gets its own reply, the dish shows three times its size, and the save counts it in
   `ate` {dish id: times}; "吃过 k/8 种" says how many you have tasted.
+
+## Step 3, slice 3: fireworks and the fortune teller (owner, 2026-12-14)
+
+- Fireworks on real Saturdays and Sundays, on 元旦 (Jan 1), 除夕 and 初一. The night is fixed when it starts
+  (`save.fw`, the reason) and the opening banner says so ("今晚有烟花！"). 初一 dates come from a small table of
+  MMDD for 2026-2040 (`SPRING` in `src/27-fireworks.js`), checked against `runtime/lunar.js`; 除夕 is the day before.
+- The show starts on the street once half the night's coins are spent, once a night (`save.fwShown`). It lasts
+  15 s: rockets rise, burst into rings or showers, the street's lights go low (an ink dither) and come up for a
+  moment on a big burst. The crowd stops and turns its backs to us to look up. On a tall phone the night-sky band
+  above the world shows the same sparks, twice as big (`NM.bands`).
+- The fortune teller (算命 / Luck) sits in the lower lane, between the first food stall and the coin booth.
+  1 coin draws one stick from the cup; there are 16 lines, all good, and every third one is 上上签. The stick is
+  fixed per night (`(night*37+11) % 16`); a second visit the same night shows tonight's stick again for free.
+- Cheat for testing (never hinted in the app): `cheat night-market fireworks --yes` sets tonight to a
+  fireworks night with 10 coins left, so the show starts as soon as the street opens.

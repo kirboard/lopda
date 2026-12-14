@@ -1,6 +1,7 @@
 /* 地板夜市 / Night Market: the market. A map seen from 45 degrees above: two lanes of stalls, each lane facing the aisle
    below it, and a middle aisle down to the gate. The D-pad walks every way, A at a stall goes in. The prize counter
-   stands at the top of the middle aisle; the coin booth and tonight's three food stalls (19-keepers.js) are on the lower lane.
+   stands at the top of the middle aisle; the fortune teller (28-fortune.js), the coin booth and tonight's three food stalls
+   (19-keepers.js) are on the lower lane; some nights end in fireworks (27-fireworks.js).
    The people walking the aisles are tonight's cast (18-crowd.js): forum people talk when you meet them, the rest
    walk by, and a cat or a dog sometimes crosses. MIT License. */
 NM.MAP_W = 480;
@@ -16,10 +17,11 @@ NM.STALLS = [
     ask: { zh: "捞金鱼：1 币 2 张纸网", en: "Goldfish: 1 coin, 2 paper scoops" } },
   { id: "marble", row: 0, x: 388, w: 80, name: { zh: "弹珠台", en: "Marbles" }, scene: "marble",
     ask: { zh: "弹珠台：1 币 {n} 颗珠", en: "Marble board: 1 coin, {n} marbles" } },
-  { id: "food1", food: 0, row: 1, x: 24, w: 80, name: { zh: "小吃", en: "Snacks" } },
-  { id: "booth", row: 1, x: 136, w: 52, name: { zh: "换币", en: "Coins" } },
-  { id: "food2", food: 1, row: 1, x: 292, w: 80, name: { zh: "小吃", en: "Snacks" } },
-  { id: "food3", food: 2, row: 1, x: 384, w: 80, name: { zh: "小吃", en: "Snacks" } }
+  { id: "food1", food: 0, row: 1, x: 10, w: 80, name: { zh: "小吃", en: "Snacks" } },
+  { id: "fortune", row: 1, x: 96, w: 42, name: { zh: "算命", en: "Luck" } },
+  { id: "booth", row: 1, x: 144, w: 52, name: { zh: "换币", en: "Coins" } },
+  { id: "food2", food: 1, row: 1, x: 284, w: 80, name: { zh: "小吃", en: "Snacks" } },
+  { id: "food3", food: 2, row: 1, x: 380, w: 80, name: { zh: "小吃", en: "Snacks" } }
 ];
 /* where feet may go: the two aisles under the lanes and the middle aisle down to the gate */
 NM.WALK = [
@@ -252,6 +254,13 @@ NM.walkable = function (x, y) {
       g.rect(sx + 8, 62, s.w - 16, 22, DARK);
       g.frame(sx + 8, 62, s.w - 16, 22, MID);
       for (var cn = 0; cn < 4; cn++) NM.disc(g, sx + 18 + cn * 6, 78, 2, 1, PAPER);
+    } else if (s.id === "fortune") {
+      /* a cloth-covered table, the bamboo cup of sticks and a paper lantern */
+      g.rect(sx + 3, 82, s.w - 6, 10, DARK); g.rect(sx + 3, 82, s.w - 6, 1, PAPER);
+      for (var fk = 0; fk < 4; fk++) g.rect(sx + 5 + fk * 2, 70 - (fk % 2) * 2, 1, 8, PAPER);
+      g.rect(sx + 4, 76, 8, 8, MID); g.frame(sx + 4, 76, 8, 8, INK);
+      NM.disc(g, sx + 8, 62, 4, 5, Math.floor(t * 2) % 5 ? PAPER : MID);
+      g.rect(sx + 8, 55, 1, 2, INK);
     } else if (s.food != null) {
       /* tonight's dish on the counter's left, steam curling up off the stove behind it */
       var dish = NM.dishAt(s), spr = dish && A["food_" + dish.id];
@@ -304,7 +313,7 @@ NM.walkable = function (x, y) {
       }
     }
   }
-  function facing(w) { return w.vy > 0 ? 0 : w.vy < 0 ? 1 : 2; }
+  function facing(w) { return NM.fw.on ? 1 : w.vy > 0 ? 0 : w.vy < 0 ? 1 : 2; }
   /* a person of the cast by their feet; the walk is step, stand, other step, stand */
   function drawPerson(g, w) {
     var d = facing(w), fr = NM.walkFrames(w.who, d), k = w.stop ? 0 : [1, 0, 2, 0][Math.floor((game.time * w.sp) / 4 + w.ph * 4) % 4];
@@ -389,11 +398,12 @@ NM.walkable = function (x, y) {
   function drawBanner(g) {
     if (banner <= 0) return;
     /* the night's opening word: its number, its two events and the three dishes on the lower lane */
-    var S = NM.S, food = NM.bannerFood(g), h = 50 + food.length * 13, y = Math.round(HUD + 6 - Math.max(0, banner - 3.6) * 120);
+    var S = NM.S, food = NM.bannerFood(g), fwt = NM.fwText(), h = 50 + (food.length + (fwt ? 1 : 0)) * 13, y = Math.round(HUD + 6 - Math.max(0, banner - 3.6) * 120);
     g.window(8, y, 144, h);
     g.text(t("第 {n} 晚", "Night {n}", { n: S.night }), 80, y + 5, { align: "center" });
     for (var i = 0; i < S.events.length; i++) g.text(NM.eventText(S.events[i]), 80, y + 19 + i * 13, { align: "center", color: DARK });
     for (var j = 0; j < food.length; j++) g.text(food[j], 80, y + 19 + (S.events.length + j) * 13, { align: "center", color: DARK });
+    if (fwt) g.text(fwt, 80, y + 19 + (S.events.length + food.length) * 13, { align: "center" });
   }
 
   /* ---- meeting someone ---- */
@@ -414,6 +424,7 @@ NM.walkable = function (x, y) {
       NM.busy = false; return;
     }
     if (s.food != null) { await NM.eat(s); NM.busy = false; return; }
+    if (s.id === "fortune") { await NM.tellFortune(s); NM.busy = false; return; }
     if (s.id === "booth") {
       if (NM.S.coins > 0) {
         await game.say(t("还有 {n} 个币，先去玩吧。", "{n} coins left. Go and play.", { n: NM.S.coins }));
@@ -476,7 +487,7 @@ NM.walkable = function (x, y) {
   var STREET = {
     enter: function (args) {
       args = args || {};
-      NM.bands = null; NM.fxClear();
+      NM.bands = null; NM.fxClear(); NM.fwStop();
       NM.leave(function () { game.go("title"); });
       var at = args.at ? NM.stall(args.at) : null;
       if (at) { p.x = stallCenter(at); p.y = base(at) + 12; p.face = "down"; }
@@ -493,13 +504,13 @@ NM.walkable = function (x, y) {
       if (args.from && NM.S.coins <= 0 && NM.S.endShown !== NM.S.night) game.after(0.5, nightOver);
     },
     update: function (dt) {
-      NM.fxUpdate(dt);
+      NM.fxUpdate(dt); NM.fwUpdate(dt);
       if (banner > 0) { banner -= dt; if (banner > 0.4 && banner < 3.6 && (game.pressed("a") || game.pressed("b"))) banner = 0.4; }
       for (var i = crowd.length - 1; i >= 0; i--) {
         var w = crowd[i];
         if (w.say > 0) w.say -= dt;
         if (typeof w.stop === "number") { w.stop -= dt; if (w.stop <= 0) w.stop = false; }
-        if (!w.stop) {
+        if (!w.stop && !(NM.fw.on && !w.pet)) {   /* in a fireworks show people stand and look up */
           var ox = w.x, oy = w.y;
           w.x += w.vx * w.sp * dt; w.y += w.vy * w.sp * dt;
           steer(w, ox, oy, dt);
@@ -512,6 +523,7 @@ NM.walkable = function (x, y) {
         if (game.pressed("a") || game.pressed("b") || NM.worldTap()) endTalk();
         return;
       }
+      if (NM.fwDue() && !NM.busy) NM.fwStart();
       if (NM.busy) { p.moving = false; return; }
       if (game.pressed("start")) { pauseMenu(); return; }
       var dx = (game.btn("right") ? 1 : 0) - (game.btn("left") ? 1 : 0);
@@ -541,6 +553,7 @@ NM.walkable = function (x, y) {
       drawGround(g);
       drawStanding(g);
       screen(g);
+      NM.fwDraw(g);
       NM.fxDraw(g);
       drawSays(g);
       drawPrompt(g);

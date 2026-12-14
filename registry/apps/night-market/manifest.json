@@ -4,16 +4,16 @@
   "name": "地板夜市",
   "glyph": "市",
   "category": "game",
-  "version": "0.4.0",
-  "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台，还有小吃。一晚 20 个币，赢来的票换奖品、扭扭蛋。",
+  "version": "0.5.0",
+  "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台，还有小吃和算命摊。一晚 20 个币，周末有烟花，赢来的票换奖品、扭扭蛋。",
   "i18n": {
     "zh": {
       "name": "地板夜市",
-      "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台，还有小吃。一晚 20 个币，赢来的票换奖品、扭扭蛋。"
+      "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台，还有小吃和算命摊。一晚 20 个币，周末有烟花，赢来的票换奖品、扭扭蛋。"
     },
     "en": {
       "name": "NightMkt",
-      "description": "Ring toss, balloons, goldfish, marbles, street food. Tickets buy prizes."
+      "description": "Ring toss, balloons, goldfish, marbles, food, fortunes, weekend fireworks."
     }
   },
   "author": "Haowei Wu",
@@ -117,6 +117,28 @@
           "op": "set",
           "path": "save.coins",
           "value": "$arg"
+        }
+      ]
+    },
+    {
+      "id": "fireworks",
+      "zh": "今晚放烟花：剩 10 个币，回到街上就开始",
+      "en": "Fireworks tonight: 10 coins left, show on the street",
+      "ops": [
+        {
+          "op": "set",
+          "path": "save.fw",
+          "value": "weekend"
+        },
+        {
+          "op": "set",
+          "path": "save.fwShown",
+          "value": 0
+        },
+        {
+          "op": "set",
+          "path": "save.coins",
+          "value": 10
         }
       ]
     }

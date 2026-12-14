@@ -53,13 +53,14 @@ NM.nightBands = nightBands;
 
 /* ---------------- the save ----------------
    {v: 1, night, coins, tix, nightTix, best, events: [ids], owned: {id: 1}, caps: {id: n}, tips: {}, me: look code | null,
-    ate: {dish id: times eaten}}
+    ate: {dish id: times eaten}, fw: tonight's fireworks reason | null, fwShown: night of the last show,
+    fortune: {night, i} | null}
    me is how you look on the street (src/25-me.js); a code that does not read is dropped, the default look comes back.
    A save that cannot be read, or one from a newer version, is never written over (SPEC.md 8). */
 var SAVE_V = 1;
 NM.S = null; NM.saveOk = false; NM.saveMsg = null;
 function freshSave() {
-  return { v: SAVE_V, night: 0, coins: 0, tix: 0, nightTix: 0, best: 0, events: [], owned: {}, caps: {}, tips: {}, played: 0, prizes: 0, endShown: 0, me: null, ate: {} };
+  return { v: SAVE_V, night: 0, coins: 0, tix: 0, nightTix: 0, best: 0, events: [], owned: {}, caps: {}, tips: {}, played: 0, prizes: 0, endShown: 0, me: null, ate: {}, fw: null, fwShown: 0, fortune: null };
 }
 NM.load = function () {
   return game.load("save").then(function (v) {
@@ -67,10 +68,12 @@ NM.load = function () {
     if (typeof v !== "object" || typeof v.v !== "number") { NM.S = freshSave(); NM.saveMsg = t("存档格式不对，这次不保存", "Bad save: not saving"); return; }
     if (v.v > SAVE_V) { NM.S = freshSave(); NM.saveMsg = t("新版本的存档，这次不保存", "Newer save: not saving"); return; }
     var S = freshSave();
-    ["night", "coins", "tix", "nightTix", "best", "played", "prizes", "endShown"].forEach(function (k) { if (typeof v[k] === "number" && v[k] >= 0) S[k] = Math.floor(v[k]); });
+    ["night", "coins", "tix", "nightTix", "best", "played", "prizes", "endShown", "fwShown"].forEach(function (k) { if (typeof v[k] === "number" && v[k] >= 0) S[k] = Math.floor(v[k]); });
     if (Array.isArray(v.events)) S.events = v.events.filter(function (e) { return typeof e === "string"; }).slice(0, 3);
     ["owned", "caps", "tips", "ate"].forEach(function (k) { if (v[k] && typeof v[k] === "object") S[k] = v[k]; });
-    if (typeof v.me === "string" && NMPeople.decode(v.me).look) S.me = v.me;
+    if (typeof v.fw === "string" && NM.FW_TEXT[v.fw]) S.fw = v.fw;
+  if (v.fortune && typeof v.fortune.night === "number" && NM.FORTUNES[v.fortune.i]) S.fortune = { night: v.fortune.night, i: v.fortune.i };
+  if (typeof v.me === "string" && NMPeople.decode(v.me).look) S.me = v.me;
     NM.S = S; NM.saveOk = true;
   }, function () { NM.S = freshSave(); NM.saveMsg = t("存档读不出，这次不保存", "Save unreadable: not saving"); });
 };
@@ -104,6 +107,7 @@ NM.startNight = function () {
     ev.push(e);
   }
   S.events = ev;
+  S.fw = NM.fwReason(NM.today());   /* 27-fireworks.js: weekends, 元旦, 除夕 and 初一 by the phone's date */
   NM.save();
 };
 NM.payCoin = function () {
