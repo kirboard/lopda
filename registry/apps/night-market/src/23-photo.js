@@ -263,7 +263,9 @@
       ppl.forEach(function (o) {
         if (o.say > 0) o.say -= dt;
         if (o.cam) return;
-        var k = clamp((tm - o.delay) / 1.4, 0, 1);
+        /* walking in only while they gather: after the shutter tm counts again from nought, and a phone that runs
+           two ticks before a frame would otherwise send everyone back to the start before the photo is drawn */
+        var k = phase === "gather" || phase === "walk" ? clamp((tm - o.delay) / 1.4, 0, 1) : 1;
         o.x = Math.round(o.x0 + (o.sx - o.x0) * k); o.y = Math.round(o.y0 + (o.sy - o.y0) * k);
       });
       if (phase === "gather") { if (tm > 3.2) phase = "walk"; camTo(lay.cx, lay.fy, false); if (game.pressed("b")) game.go("street", {}); return; }

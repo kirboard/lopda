@@ -10,7 +10,7 @@ export function scripts(html) {
 }
 
 /* boot(file, {seed, pad, extra}): runs the app's scripts, then the files in `extra`, in one scope.
-   Returns {ctx, frame(), hashes}: frame() runs one screen refresh (1/60 s), hashes gets one sha256 per
+   Returns {ctx, frame(ms), hashes}: frame() runs one screen refresh (1/60 s, or ms when given: a slow phone's frame), hashes gets one sha256 per
    putImageData. Math.random is seeded, so a run is the same every time. */
 export function boot(file, opt = {}) {
   const raf = [], listeners = {}, hashes = [];
@@ -60,7 +60,7 @@ export function boot(file, opt = {}) {
     removeEventListener: (type, f) => { const a = listeners[type] || []; const i = a.indexOf(f); if (i >= 0) a.splice(i, 1); },
     dispatchEvent: (e) => { (listeners[e.type] || []).forEach((f) => f(e)); },
     __yield: () => new Promise((r) => setImmediate(r)),
-    __frame: () => { const q = raf.splice(0); ts += 1000 / 60 + 1e-4; q.forEach((f) => f(ts)); },
+    __frame: (ms) => { const q = raf.splice(0); ts += (ms || 1000 / 60) + 1e-4; q.forEach((f) => f(ts)); },
     Math: Object.create(Math, { random: { value: mulberry32(opt.seed || 1) } })
   };
   if (opt.pad) g.PAD = opt.pad;

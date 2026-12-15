@@ -1181,12 +1181,20 @@ test("night-market: the tripod in the yard calls everyone for a group photo; row
   await s.run(3);
   await s.tap("a", 10); await s.tap("a", 10);                 /* 拍吧 */
   assert.equal(NM.photoState().phase, "count");
+  /* where everyone stands when the photo is drawn */
+  const tones = NM.photoTones;
+  let atShot = null;
+  NM.photoTones = (gg) => { atShot = NM.photoState().ppl.map((q) => ({ id: q.me ? "me" : q.who.id, x: q.x, y: q.y, sx: q.sx, sy: q.sy })); return tones(gg); };
   await s.run(130);
   ps = NM.photoState();
   assert.equal(ps.phase, "count");
   assert.ok(camo.y < camo.y0, "on the self-timer he runs to his spot");
-  await s.run(110);
+  /* a slow phone: three ticks before each frame, the shutter's tick and the next both before the photo is drawn */
+  for (let i = 0; i < 40; i++) { s.app.frame(50); await new Promise((r) => setImmediate(r)); }
+  NM.photoTones = tones;
   doc.createElement = mk;
+  assert.ok(atShot && atShot.length === NM.photoState().ppl.length, "the photo was taken");
+  for (const q of atShot) assert.ok(q.x === q.sx && q.y === q.sy, q.id + " stands on their spot in the photo, not at " + q.x + "," + q.y);
   ps = NM.photoState();
   assert.ok(camo.x === camo.sx && camo.y === camo.sy, "there before the shutter");
   const me = ps.ppl.find((q) => q.me);

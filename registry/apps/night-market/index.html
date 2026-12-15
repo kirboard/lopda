@@ -1084,7 +1084,7 @@ async function shoot(){NM.busy=true;var i=await game.choose([t("拍吧","Take it
 var me=ppl.filter(function(o){return o.me;})[0];p.x=me.sx;p.y=me.sy;p.face="down";p.moving=false;near=null;said=null;phase="count";tm=3;sfx("ok");}
 game.scene("photo",{enter:function(){NM.leave(function(){if(!NM.busy)game.go("street",{});});gather(null);phase="gather";tm=0;flash=0;grab=null;said=null;p.x=lay.cx-20;p.y=lay.fy+44;p.face="up";p.moving=false;camTo(lay.cx,lay.fy,true);game.music(NM.song("street"));},update:function(dt){if(phase==="count"){var c0=Math.ceil(tm);tm-=dt;if(Math.ceil(tm)!==c0)sfx(tm>0?"tick":"pop");ppl.forEach(function(o){if(!o.cam)return;var k=clamp((2.6-tm)/2,0,1);o.x=Math.round(o.x0+(o.sx-o.x0)*k);o.y=Math.round(o.y0+(o.sy-o.y0)*k);});if(tm<=0){phase="flash";flash=0.6;grab=true;}
 camTo(lay.cx,lay.fy-20,false);return;}
-tm+=dt;ppl.forEach(function(o){if(o.say>0)o.say-=dt;if(o.cam)return;var k=clamp((tm-o.delay)/1.4,0,1);o.x=Math.round(o.x0+(o.sx-o.x0)*k);o.y=Math.round(o.y0+(o.sy-o.y0)*k);});if(phase==="gather"){if(tm>3.2)phase="walk";camTo(lay.cx,lay.fy,false);if(game.pressed("b"))game.go("street",{});return;}
+tm+=dt;ppl.forEach(function(o){if(o.say>0)o.say-=dt;if(o.cam)return;var k=phase==="gather"||phase==="walk"?clamp((tm-o.delay)/1.4,0,1):1;o.x=Math.round(o.x0+(o.sx-o.x0)*k);o.y=Math.round(o.y0+(o.sy-o.y0)*k);});if(phase==="gather"){if(tm>3.2)phase="walk";camTo(lay.cx,lay.fy,false);if(game.pressed("b"))game.go("street",{});return;}
 if(phase==="flash"){flash-=dt;if(flash<=0&&phase==="flash"&&grab&&grab.w){phase="done";deliver(grab);}
 return;}
 if(phase!=="walk"||NM.busy)return;if(game.pressed("b")){sfx("tap");game.go("street",{});return;}
