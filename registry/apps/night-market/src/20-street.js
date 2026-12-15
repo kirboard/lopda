@@ -957,7 +957,7 @@ NM.walkable = function (x, y) {
       near = nearTalker();
       yardNear = nearYard();
       var tapped = NM.worldTap() ? touchAt() : null;
-      if (yardNear && game.pressed("a")) { word(yardNear); return; }
+      if (yardNear && game.pressed("a")) { if (yardNear.photo) NM.photoAsk(yardNear); else word(yardNear); return; }
       if (near && !here && (game.pressed("a") || (tapped && Math.abs(tapped.x - near.x) <= 14 && Math.abs(tapped.y - near.y + 20) <= 24))) { meet(near); return; }
       if (here && (game.pressed("a") || (tapped && Math.abs(tapped.x - p.x) <= 12 && Math.abs(tapped.y - p.y + 20) <= 22) ||
         (tapped && tapped.y < base(here) && Math.abs(tapped.x - stallCenter(here)) < here.w / 2))) interact();

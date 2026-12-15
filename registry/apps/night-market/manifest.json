@@ -4,21 +4,23 @@
   "name": "地板夜市",
   "glyph": "市",
   "category": "game",
-  "version": "0.15.2",
-  "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、抓娃娃、转糖画、遥控车船，小吃、宠物、算命，绕圈小火车、戏台、后院。一晚 20 币，周末放烟花，票换奖品。",
+  "version": "0.16.0",
+  "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、抓娃娃、转糖画、遥控车船，小吃、宠物、算命，绕圈小火车、戏台、后院合影。一晚 20 币，周末放烟花，票换奖品。",
   "i18n": {
     "zh": {
       "name": "地板夜市",
-      "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、抓娃娃、转糖画、遥控车船，小吃、宠物、算命，绕圈小火车、戏台、后院。一晚 20 币，周末放烟花，票换奖品。"
+      "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、抓娃娃、转糖画、遥控车船，小吃、宠物、算命，绕圈小火车、戏台、后院合影。一晚 20 币，周末放烟花，票换奖品。"
     },
     "en": {
       "name": "NightMkt",
-      "description": "Ring toss, goldfish, claw machine, sugar art, RC cars, skates, pets, a train."
+      "description": "Ring toss, goldfish, claw machine, sugar art, RC cars, a train, a group photo."
     }
   },
   "author": "Haowei Wu",
   "license": "MIT",
-  "permissions": [],
+  "permissions": [
+    "files"
+  ],
   "buttons": true,
   "cheats": [
     {

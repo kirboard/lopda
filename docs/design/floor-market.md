@@ -338,3 +338,14 @@ Later (owner, 2026-12-14): the RC cars and the RC boats feel a little alike; eac
 - People stroll in the backyard (owner, 2026-12-15): about a third of those walking up the middle aisle, and some who
   turn off the top lane, go on up the path; in the yard they walk to free spots (across, then up or down), stop and
   look round, and after a while walk back down the path. A few start the night there already.
+- The group photo (owner, 2026-12-15; src/23-photo.js): a camera on its tripod stands in the backyard every night.
+  A at it and the author (the opening post's forum ID, `"staff": "photo"` in NM.FORUM, who otherwise walks the
+  street like everyone and says his own three lines) runs over and says the photographer's line, then asks; the
+  photo ends the night. Everyone from the forum gathers in rows under a banner 《地板夜市合影留念 yyyy.mm.dd》 on two
+  bamboo poles: rows = round(sqrt(n / 4)), so a few people stand in one or two rows and 200 in about seven, odd rows
+  offset half a place, the front rows full first, each row filled from the middle out (you front and centre, the
+  author's spot beside you). You walk among them first: the nearest person's ID shows over their head, A gets their
+  line. Back at the tripod he sets the self-timer, three, two, one, and runs to his spot before the shutter. The photo
+  is saved as a PNG through PAD.exportFile (`"files"`), twice the pixels, with the names under the picture row by row,
+  front row first, left to right, a line breaking only between two names, and a last line 摄影：{ID}（定时自拍）.
+  Then the coins go to nought and the night is over.

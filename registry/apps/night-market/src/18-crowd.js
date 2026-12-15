@@ -6,7 +6,7 @@
    same): the first reply to ask for one keeps it, one stall each; that person stands behind its counter in their own
    look, and the stall's prompt carries their name. People with a stall of their own don't walk the street. */
 NM.FORUM = [
-  /* 1, the opening post */ { "v": 1, "id": "屋大维", "look": "N1-2N4852B5PG2180", "lines": ["想去喝杯咖啡！", "完蛋了！", "不知道。。。"], "k": "b11e" },
+  /* 1, the opening post */ { "v": 1, "id": "屋大维", "look": "N1-2N4852B5PG2180", "lines": ["想去喝杯咖啡！", "完蛋了！", "不知道。。。"], "k": "b11e", "staff": "photo" },
   /* 2, floor 8 */ { "v": 1, "id": "yxqs", "look": "N1-21CJ8T40AG489A", "lines": ["醉后不知天在水", "满船清梦压星河"], "npc": true, "k": "4379", "stall": "chestnut" },
   /* 3, floor 12 */ { "v": 1, "id": "B1gCAt", "look": "N1-BQ8GRJA18G3B9J", "lines": ["唔……", "虎躯一震，", "哗……"], "k": "f831", "stall": "jiaozi" },
   /* 4, floor 14 */ { "v": 1, "id": "foolray", "look": "N1-364T4T2DDHJMB9", "lines": [], "npc": true, "k": "5923" },
@@ -42,7 +42,7 @@ NM.CAST = 24;      /* how many of them walk tonight */
     var out = [];
     for (var i = 0; i < NM.FORUM.length; i++) {
       var r = P.checkEntry(NM.FORUM[i]);
-      if (!r.err) out.push({ id: r.entry.id, look: r.look, lines: r.entry.lines, forum: true, said: 0, stall: NM.FORUM[i].stall });
+      if (!r.err) out.push({ id: r.entry.id, look: r.look, lines: r.entry.lines, forum: true, said: 0, stall: NM.FORUM[i].stall, staff: NM.FORUM[i].staff });
     }
     return out;
   };
@@ -71,6 +71,13 @@ NM.CAST = 24;      /* how many of them walk tonight */
     for (var i = 0; i < NM.STALLS.length; i++) if (NM.keeperOf(NM.STALLS[i])) out[NM.claimKey(NM.STALLS[i])] = 1;
     for (var k0 in c) if (NM.KEEPER_SEED[k0] || out[k0]) held[c[k0].id] = 1;
     return held;
+  };
+  /* the market's own staff, outside the stall claims: the author walks the street like everyone and runs over to
+     the tripod in the backyard to take the group photo (owner, 2026-12-15), 23-photo.js; null when nobody holds the job */
+  NM.staff = function (job) {
+    var all = NM.forumPeople();
+    for (var i = 0; i < all.length; i++) if (all[i].staff === job) return all[i];
+    return null;
   };
   /* tonight's cast: forum people first, in a new order each time; seeded passers-by only for the places left */
   NM.pickCast = function () {

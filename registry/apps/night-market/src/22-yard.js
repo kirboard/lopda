@@ -173,6 +173,8 @@ NM.YARD_MOON = { x: 856, y: -100 };
       out.push({ id: "watch", x: 540, y: -6, still: true, draw: function (g) { watchers(g, { x: 540, y: -32 }); } });
       if (!home.watchkid) out.push({ id: "watchkid", x: 540, y: -2, name: ["看杂技", "Watching"], line: ["好厉害啊！", "Wow!"], kid: { seed: 5312, does: "cry" }, draw: function (g, o) { kid(g, 5312, 1, o.x, o.y); } });
     }
+    /* the camera on its tripod, every night: A and the photographer runs over (23-photo.js) */
+    out.push({ id: "photo", photo: true, x: 462, y: -30, name: ["三脚架", "Tripod"], line: ["我来给大家拍！", "I'll take it!"], draw: NM.tripodYard });
     if (y.lion) out.push({ id: "lion", x: 700, y: -8, name: ["舞狮", "Lion dance"], line: ["咚咚锵！咚咚锵！", "Dong dong qiang!"], draw: lion });
     if (y.moon) out.push({ id: "moon", x: 856, y: -16, name: ["赏月", "Moon"], line: ["今晚的月亮真圆。", "What a round moon."], draw: function (g) { moon(g, { x: 856, y: -16 }); } });
     return out;
