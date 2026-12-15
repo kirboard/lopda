@@ -32,25 +32,54 @@ NM.capPrice = function () { return NM.ev("capsale") ? 15 : 20; };
   var A = NM.ART;
   var CW = 37, CH = 26, GX = 6, GY = 17;
   function cell(i) { return { x: GX + (i % 4) * CW, y: GY + Math.floor(i / 4) * CH }; }
-  /* the bottom row: eight capsules on the shelf at home, the capsule machine at the counter */
+  /* the bottom row: eight capsules on the shelf at home, the capsule machine at the counter. At home, down from the
+     capsules turns to a second page: the claw machine's six soft toys, three by two (selections 20 to 25). */
+  var PW = 50, PH = 46, PX = 5, PY = 18;
   function rowOf(sel, view) {
+    if (sel >= 20) return { r: 4 + Math.floor((sel - 20) / 3), c: (sel - 20) % 3, n: 3 };
     if (sel < 12) return { r: Math.floor(sel / 4), c: sel % 4, n: 4 };
     return view ? { r: 3, c: sel - 12, n: 8 } : { r: 3, c: 0, n: 1 };
   }
-  function idxOf(r, c, view) { return r < 3 ? r * 4 + c : 12 + (view ? c : 0); }
+  function idxOf(r, c, view) { return r >= 4 ? 20 + (r - 4) * 3 + c : r < 3 ? r * 4 + c : 12 + (view ? c : 0); }
   NM.shelfNav = function (sel, dx, dy, view) {
     var p = rowOf(sel, view);
     if (dx) return idxOf(p.r, clamp(p.c + dx, 0, p.n - 1), view);
-    var r = clamp(p.r + dy, 0, 3), n = r < 3 ? 4 : view ? 8 : 1;
+    var r = clamp(p.r + dy, 0, view ? 5 : 3), n = r < 3 ? 4 : r === 3 ? (view ? 8 : 1) : 3;
     return idxOf(r, Math.min(n - 1, Math.floor((p.c + 0.5) / p.n * n)), view);
   };
-  NM.shelfHit = function (x, y, view) {
+  NM.shelfHit = function (x, y, view, sel) {
+    if (view && sel >= 20) {
+      if (y < PY) return 12;   /* back up to the capsules */
+      if (y >= PY && y < PY + PH * 2 && x >= PX && x < PX + PW * 3) return 20 + Math.floor((y - PY) / PH) * 3 + Math.floor((x - PX) / PW);
+      return -1;
+    }
+    if (view && y >= 114 && y < 117) return 20;
     if (y >= GY && y < GY + CH * 3 && x >= GX && x < GX + CW * 4) return Math.floor((y - GY) / CH) * 4 + Math.floor((x - GX) / CW);
     if (y >= 96 && y < 114) return view ? 12 + clamp(Math.floor((x - 6) / 19), 0, 7) : 12;
     return -1;
   };
+  /* the second page at home: the soft toys from the claw machine */
+  function plushPage(g, sel) {
+    var S = NM.S;
+    g.rect(0, HUD, 160, 144 - HUD, INK);
+    g.rect(76, HUD + 3, 9, 1, MID); g.rect(77, HUD + 2, 7, 1, MID); g.rect(79, HUD + 1, 3, 1, MID);   /* up: back to the first page */
+    for (var r = 0; r < 2; r++) { g.rect(2, PY + r * PH + PH - 5, 156, 2, DARK); g.rect(2, PY + r * PH + PH - 3, 156, 1, INK); }
+    for (var i = 0; i < NM.PLUSH.length; i++) {
+      var P = NM.PLUSH[i], cx = PX + (i % 3) * PW + PW / 2, by = PY + Math.floor(i / 3) * PH + PH - 5, n = S.plush[P.id] || 0;
+      if (n) NM.spriteScaled(g, A[P.id], cx, by, 3); else NM.spriteScaled(g, A[P.id], cx, by, 3, { color: DARK });
+      if (n > 1) g.text("x" + n, cx + 22, by - 10, { align: "right", color: MID });
+    }
+    if (Math.floor(game.time * 3) % 3) g.frame(PX + ((sel - 20) % 3) * PW, PY + Math.floor((sel - 20) / 3) * PH, PW - 1, PH - 4, PAPER);
+    g.rect(0, 116, 160, 28, DARK); g.rect(0, 116, 160, 1, MID);
+    var C = NM.PLUSH[sel - 20], have = S.plush[C.id] || 0, got = 0;
+    for (var q = 0; q < NM.PLUSH.length; q++) if (S.plush[NM.PLUSH[q].id]) got++;
+    g.text(have ? T(C) : "?", 4, 117, { color: PAPER });
+    g.text(have ? t("抓到过 {n} 次", "Won {n} times", { n: have }) : t("抓娃娃机里有", "In the claw machine"), 4, 130, { color: MID });
+    g.text(t("娃娃 {n}/6", "Toys {n}/6", { n: got }), 156, 130, { align: "right", color: MID });
+  }
   NM.drawShelf = function (g, sel, view) {
     var S = NM.S;
+    if (view && sel >= 20) { plushPage(g, sel); return; }
     g.rect(0, HUD, 160, 144 - HUD, INK);
     for (var r = 0; r < 3; r++) { g.rect(2, GY + r * CH + CH - 4, 156, 2, DARK); g.rect(2, GY + r * CH + CH - 2, 156, 1, INK); }
     for (var i = 0; i < 12; i++) {
@@ -99,6 +128,7 @@ NM.capPrice = function () { return NM.ev("capsale") ? 15 : 20; };
     } else { name = t("扭蛋机", "Capsule machine"); line = t("一次 {p} 票，重复的退一半", "{p} each, doubles: half back", { p: NM.capPrice() }); }
     g.text(name, 4, 117, { color: PAPER });
     g.text(line, 4, 130, { color: MID });
+    if (view) g.text(t("▼ 娃娃", "▼ Toys"), 156, 130, { align: "right", color: MID });   /* down past the capsules: the soft toys' page */
   };
 
   /* ---------------- the counter ---------------- */

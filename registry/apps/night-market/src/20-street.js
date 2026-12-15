@@ -5,7 +5,7 @@
    stands on the upper lane; across from it the skate rental (21-wheels.js): on skates or a board you roll about twice
    as fast, and rolling fast into someone knocks you both down. Past them a fourth and fifth food stall on the lower
    lane and one or two carts on the upper lane (19-keepers.js).
-   Further on: the RC cars and RC boats (35-rc.js), the small pets (36-pets.js) and a second stall for rent; at the very
+   Further on: the RC cars and RC boats (35-rc.js), the small pets (36-pets.js) and the claw machine (39-claw.js); at the very
    end the stage (38-stage.js) on the upper lane and the train's station on the lower one. The little train (37-train.js)
    runs on a track along the bottom of the market, inside the fence, and you can ride it.
    The people walking the aisles are tonight's cast (18-crowd.js): forum people talk when you meet them, the rest
@@ -37,7 +37,8 @@ NM.STALLS = [
   { id: "cart2", cart: 1, row: 0, x: 660, w: 72, name: { zh: "推车", en: "Cart" } },
   { id: "rc", row: 0, x: 744, w: 80, name: { zh: "遥控车", en: "RC cars" }, scene: "rc",
     ask: { zh: "遥控车：1 币开 {n} 秒", en: "RC cars: 1 coin, {n} seconds" } },
-  { id: "rent2", row: 0, x: 832, w: 80, closed: true, name: { zh: "招租", en: "For rent" } },
+  { id: "claw", row: 0, x: 832, w: 80, name: { zh: "抓娃娃", en: "Claw" }, scene: "claw",
+    ask: { zh: "抓娃娃：1 币抓 {n} 次", en: "Claw machine: 1 coin, {n} goes" } },
   { id: "boat", row: 1, x: 732, w: 88, name: { zh: "遥控船", en: "RC boats" }, scene: "boat",
     ask: { zh: "遥控船：1 币开 {n} 秒", en: "RC boats: 1 coin, {n} seconds" } },
   { id: "pets", row: 1, x: 828, w: 80, name: { zh: "小宠物", en: "Pets" } },
@@ -59,7 +60,8 @@ NM.rounds = {   /* what one coin buys at each stall, tonight's events and the pr
   marble: function () { return 5 + (NM.has("bell") ? 1 : 0); },
   pusher: function () { return 10; },
   rc: function () { return NM.rc.DRIVE; },
-  boat: function () { return NM.rc.DRIVE; }
+  boat: function () { return NM.rc.DRIVE; },
+  claw: function () { return 2; }
 };
 NM.walkable = function (x, y) {
   for (var i = 0; i < NM.WALK.length; i++) {
@@ -257,6 +259,13 @@ NM.walkable = function (x, y) {
   function display(g, s, sx) {
     var cx = sx + s.w / 2, t = game.time;
     if (s.id === "skate") NM.drawRental(g, sx, s.w, t);
+    else if (s.id === "claw") {   /* a glass box on legs, toys heaped inside, the claw hanging over them */
+      g.rect(cx - 22, 54, 44, 38, DARK); g.frame(cx - 23, 53, 46, 40, MID);
+      for (var pk = 0; pk < 4; pk++) g.sprite(NM.ART[NM.PLUSH[(pk + Math.floor(cx)) % 6].id], cx - 20 + pk * 10, 78 + (pk % 2) * 2);
+      var clx = cx + Math.round(Math.sin(t * 0.7) * 12);
+      g.rect(clx, 55, 1, 8, MID); g.rect(clx - 2, 63, 5, 2, PAPER); g.pixel(clx - 2, 65, MID); g.pixel(clx + 2, 65, MID);
+      g.rect(cx - 22, 92, 44, 1, PAPER);
+    }
     else if (s.id === "hoop") {
       for (var r = 0; r < 3; r++) for (var c = 0; c < 5; c++) {
         var ix = sx + 12 + c * 12 + (r % 2) * 6, iy = 72 + r * 6;
@@ -462,7 +471,7 @@ NM.walkable = function (x, y) {
     for (var i = 0; i < crowd.length; i++) {
       var w = crowd[i];
       if (w.pet && w.say > 0) bubble(g, Math.round(w.x - cam.x), Math.round(w.y - cam.y + HUD) - 10, T(NM.ANIMALS[w.pet].says));
-      if (w.ouch > 0) bubble(g, Math.round(w.x - cam.x), Math.round(w.y - cam.y + HUD) - 8, t("哎哟！", "Ow!"));
+      if (w.ouch > 0) bubble(g, Math.round(w.x - cam.x), Math.round(w.y - cam.y + HUD) - 22, t("哎哟！", "Ow!"));
     }
     if (p.ouch > 0 && !ride) bubble(g, Math.round(p.x - cam.x), Math.round(p.y - cam.y + HUD) - 8, t("哎呀……", "Oops..."));
   }

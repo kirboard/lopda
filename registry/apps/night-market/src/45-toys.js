@@ -830,10 +830,35 @@
     };
   }
 
+  /* a soft toy from the claw machine: squeeze it and it squeaks, left and right turn it round */
+  function plushToy(C) {
+    var sq, flip;
+    return {
+      hint: ["A 捏一捏 · ←→ 转过来", "A squeezes · left/right turns"],
+      init: function () { sq = 0; flip = false; },
+      update: function (dt, I) {
+        sq = Math.max(0, sq - dt * 3);
+        if (I.aPress) { sq = 1; game.sfx({ wave: "square", duty: 1, from: 1500, to: 1900, ms: 90, vol: 0.2 }); }
+        if (I.lPress || I.rPress || Math.abs(I.drag) > 6) flip = !flip;
+      },
+      draw: function (g) {
+        g.clear(INK);
+        table(g, 108);
+        NM.disc(g, 80, 117, 30, 4, INK);
+        var spr = A[C.id], sc = 7, w = Math.round(spr.w * sc * (1 + sq * 0.18)), h = Math.round(spr.h * sc * (1 - sq * 0.22));
+        for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+          var sx = Math.floor(x * spr.w / w), sy = Math.floor(y * spr.h / h), v = spr.px[sy * spr.w + (flip ? spr.w - 1 - sx : sx)];
+          if (v !== 255) g.pixel(80 - (w >> 1) + x, 116 - h + y, v);
+        }
+      }
+    };
+  }
+
   /* ---------------- the scene ---------------- */
   var cur = null, which = 0, back = null, ptr = null, hintT = 0;
   function leaveToy() { game.go("shelf", { sel: which, from: back ? "street" : null, x: back ? back.x : 0 }); }
   NM.toyFor = function (i) {
+    if (i >= 20) return plushToy(NM.PLUSH[i - 20]);
     if (i < 12) return TOYS[NM.PRIZES[i].id] || null;
     return capToy(NM.CAPS[i - 12]);
   };
@@ -865,7 +890,7 @@
     },
     draw: function (g) {
       cur.draw(g);
-      var name = which < 12 ? T(NM.PRIZES[which]) : T(NM.CAPS[which - 12]);
+      var name = which >= 20 ? T(NM.PLUSH[which - 20]) : which < 12 ? T(NM.PRIZES[which]) : T(NM.CAPS[which - 12]);
       g.rect(0, 0, 160, HUD, INK); g.rect(0, HUD - 1, 160, 1, DARK);
       g.text(name, 3, 1, { color: PAPER });
       g.text(t("B 放回", "B: back"), 157, 1, { color: MID, align: "right" });

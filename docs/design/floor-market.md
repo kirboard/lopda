@@ -271,3 +271,20 @@ Later (owner, 2026-12-14): the RC cars and the RC boats feel a little alike; eac
   past. Cats and dogs dodge. After getting up you can't knock anyone over for 0.8 s.
 - A forum person may claim the rental like any game stall (`skate`).
 - Cheat for testing: `cheat night-market wheels <skates|board> --yes`.
+
+## Step 4, slice 12: the claw machine (owner, 2026-12-15)
+
+- The upper lane's last 招租 spot is now 抓娃娃 / Claw (`src/39-claw.js`), so no stall on the street is shut any more.
+  One coin buys two goes. Left and right move the claw along its rail, A drops it (a finger drags it, letting go
+  drops); after 15 s it drops by itself. The claw goes down until it meets a toy or the floor, closes, rises and
+  carries what it holds to the chute on the left.
+- Like a real one the claw is weak. A toy gripped dx px off the claw's middle stays in all the way with a chance of
+  0.15 + 0.6 * (1 - |dx| / 8) (75% dead centre, under 30% at 7 px); otherwise it slips somewhere on the way up or
+  on the way over and lands where it falls, on the floor or on the toys below. One that falls over the chute counts.
+  A new heap each coin: eight toys on the floor and three on top.
+- Six soft toys (小黄鸭, 兔子, 熊猫, 小鸡, 小猪, 鲸鱼; original 12 x 12 sprites). What you win is counted in
+  `save.plush` and goes on the prize shelf at home, on a second page: down from the capsule row (the info strip says
+  ▼ 娃娃), three by two, with how many times you won each. A on one you have opens it as a toy: A squeezes it and it
+  squeaks, left and right turn it round.
+- The keeper's word after a round: none won is "none", one is "ok", two is "great" (`NM.GREAT.claw`). A forum person
+  may claim the claw machine (`claw`).

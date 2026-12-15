@@ -886,3 +886,61 @@ test("night-market: skates and a board for a coin, twice as fast, and a fast bum
   const s3 = start({ w: 331, h: 359 }, "en", { save: { v: 1, night: 3, wheels: "jetpack", wheelsOn: true } });
   await s3.run(20); assert.equal(s3.get("NM").onWheels(), null);
 });
+
+test("night-market: the claw machine: two goes a coin, a weak claw, the toys go on a page of the shelf", { timeout: 60000 }, async () => {
+  const s = start({ w: 331, h: 359 }, "zh");
+  await s.run(20); await s.tap("a", 40); await s.run(250);
+  const NM = s.get("NM"), game = s.get("game"), g = game.g;
+  const st0 = NM.stall("claw");
+  assert.equal(st0.scene, "claw"); assert.equal(NM.stallName(st0), "抓娃娃");
+  assert.ok(NM.claimable().includes("claw"));
+  assert.ok(NM.STALLS.every((x) => !x.closed), "no stall on the street is for rent any more");
+  assert.ok(NM.clawHold(0) >= 0.7 && NM.clawHold(7) < 0.3, "grip the middle or it slips");
+  for (let k = 0; k < 20; k++) {
+    const heap = NM.clawHeap({ next: Math.random });
+    assert.equal(heap.length, 11);
+    for (const o of heap) assert.ok(o.y <= NM.CLAW.FLOOR && o.x > NM.CLAW.CHUTE + 6 && o.x < 150 && NM.plushOf(o.k), JSON.stringify(o));
+  }
+  for (const P of NM.PLUSH) for (const lang of [0, 1]) assert.ok(g.measure([P.zh, P.en][lang]) <= 60, P.id);
+  /* a go that holds: the toy rides to the chute and is yours */
+  for (let i = 0; i < 8 && game.top(); i++) await s.tap("b", 10);   /* the night's opening word */
+  NM.S.coins = 5; NM.S.plush = {};
+  const rnd = NM.rnd;
+  game.go("claw", {}); await s.run(40);
+  assert.equal(NM.current, "claw");
+  await s.tap("a", 4);   /* the tip */
+  let c = NM.clawState();
+  const target = c.toys.slice().sort((a, b) => a.y - b.y)[0];
+  c.set(target.x);
+  NM.rnd = { next: () => 0 };
+  await s.tap("a", 2);
+  for (let i = 0; i < 600 && NM.clawState().mode !== "move"; i++) await s.run(1);
+  c = NM.clawState();
+  assert.equal(c.tries, 1); assert.deepEqual(c.won, [target.k], "won the toy");
+  assert.equal(NM.S.plush[target.k], 1);
+  /* a go that slips: the toy falls back, nothing won */
+  const t2 = c.toys.filter((o) => !o.gone).sort((a, b) => a.y - b.y)[0];
+  c.set(t2.x + 6);
+  NM.rnd = { next: () => 0.99 };
+  await s.tap("a", 2);
+  for (let i = 0; i < 600 && !NM.busy; i++) await s.run(1);
+  NM.rnd = rnd;
+  assert.ok(NM.busy, "two goes, then the round is over");
+  assert.ok(!t2.held && !t2.fall);
+  assert.equal(s.stats().bad, 0, "four tones only");
+  await s.tap("b", 40); await s.run(40);
+  /* the shelf at home: down from the capsules, the soft toys */
+  assert.equal(NM.shelfNav(12, 0, 1, true), 20);
+  assert.equal(NM.shelfNav(17, 0, 1, true), 22);
+  assert.ok(NM.shelfNav(20, 0, -1, true) >= 12 && NM.shelfNav(20, 0, -1, true) < 20);
+  assert.equal(NM.shelfNav(20, 0, 1, true), 23); assert.equal(NM.shelfNav(25, 1, 0, true), 25);
+  assert.equal(NM.shelfNav(12, 0, 1, false), 12, "the counter has no second page");
+  const i = NM.PLUSH.findIndex((P) => P.id === target.k);
+  game.go("shelf", { sel: 20 + i }); await s.run(20);
+  await s.tap("a", 20);
+  const toy = NM.toyFor(20 + i); toy.init(); toy.update(0.016, { aPress: true, drag: 0 }); toy.draw(g);
+  assert.equal(s.stats().bad, 0, "four tones only");
+  /* the save keeps what you won */
+  const s2 = start({ w: 331, h: 359 }, "en", { save: { v: 1, night: 3, plush: { p_duck: 2 } } });
+  await s2.run(20); assert.equal(s2.get("NM").S.plush.p_duck, 2);
+});

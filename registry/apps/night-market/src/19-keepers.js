@@ -12,7 +12,7 @@
    are for fun and are not counted. */
 (function () {
   var P = NMPeople;
-  NM.KEEPER_SEED = { hoop: 5101, balloon: 5102, counter: 5103, fish: 5104, marble: 5105, fortune: 5106, pusher: 5107, rc: 5108, boat: 5109, pets: 5110, train: 5111, skate: 5112 };
+  NM.KEEPER_SEED = { hoop: 5101, balloon: 5102, counter: 5103, fish: 5104, marble: 5105, fortune: 5106, pusher: 5107, rc: 5108, boat: 5109, pets: 5110, train: 5111, skate: 5112, claw: 5113 };
   NM.sour = {};                    /* stall id -> 1 once a round there took a lot of tickets; a new night clears it */
 
   /* ---- tonight's food ---- */

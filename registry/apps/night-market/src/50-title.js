@@ -164,7 +164,7 @@
   /* back where the shelf was opened from: the title, or the same spot on the street */
   function shelfBack() { if (back) game.go("street", { x: back.x }); else game.go("title"); }
   /* A takes the prize down to play with; one not won yet only says so */
-  function owns(i) { return i < 12 ? NM.has(NM.PRIZES[i].id) : !!NM.S.caps[NM.CAPS[i - 12].id]; }
+  function owns(i) { return i >= 20 ? !!NM.S.plush[NM.PLUSH[i - 20].id] : i < 12 ? NM.has(NM.PRIZES[i].id) : !!NM.S.caps[NM.CAPS[i - 12].id]; }
   function play() {
     if (!owns(sel)) { sfx("nope"); note = 1.5; return; }
     sfx("tap");
@@ -183,7 +183,7 @@
       if (game.pressed("b")) { sfx("tap"); shelfBack(); return; }
       if (game.pressed("a")) { play(); return; }
       if (NM.worldTap()) {
-        var hit = NM.shelfHit(game.pointer.x, game.pointer.y, true);
+        var hit = NM.shelfHit(game.pointer.x, game.pointer.y, true, sel);
         if (hit >= 0) { if (hit === sel) play(); else { sel = hit; sfx("move"); } }
       }
     },

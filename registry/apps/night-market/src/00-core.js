@@ -59,13 +59,14 @@ NM.nightBands = nightBands;
     fortune: {night, i} | null, goose: a goose at the ring toss tonight, carts: tonight's carts [ids], 19-keepers.js,
     show: tonight's show on the stage, "" | "puppet" | "acro", 38-stage.js,
     fest: the festival the night started on, "" or a key of NM.FESTS, 29-festivals.js,
-    wheels: what you rented tonight, "" | "skates" | "board", wheelsOn: whether you have them on, 21-wheels.js}
+    wheels: what you rented tonight, "" | "skates" | "board", wheelsOn: whether you have them on, 21-wheels.js,
+    plush: {toy id: times won} from the claw machine, 39-claw.js}
    me is how you look on the street (src/25-me.js); a code that does not read is dropped, the default look comes back.
    A save that cannot be read, or one from a newer version, is never written over (SPEC.md 8). */
 var SAVE_V = 1;
 NM.S = null; NM.saveOk = false; NM.saveMsg = null;
 function freshSave() {
-  return { v: SAVE_V, night: 0, coins: 0, tix: 0, nightTix: 0, best: 0, events: [], owned: {}, caps: {}, tips: {}, played: 0, prizes: 0, endShown: 0, me: null, ate: {}, fw: null, fwShown: 0, fortune: null, goose: false, carts: [], show: "", fest: "", wheels: "", wheelsOn: false };
+  return { v: SAVE_V, night: 0, coins: 0, tix: 0, nightTix: 0, best: 0, events: [], owned: {}, caps: {}, tips: {}, played: 0, prizes: 0, endShown: 0, me: null, ate: {}, fw: null, fwShown: 0, fortune: null, goose: false, carts: [], show: "", fest: "", wheels: "", wheelsOn: false, plush: {} };
 }
 NM.load = function () {
   return game.load("save").then(function (v) {
@@ -75,7 +76,7 @@ NM.load = function () {
     var S = freshSave();
     ["night", "coins", "tix", "nightTix", "best", "played", "prizes", "endShown", "fwShown"].forEach(function (k) { if (typeof v[k] === "number" && v[k] >= 0) S[k] = Math.floor(v[k]); });
     if (Array.isArray(v.events)) S.events = v.events.filter(function (e) { return typeof e === "string"; }).slice(0, 3);
-    ["owned", "caps", "tips", "ate"].forEach(function (k) { if (v[k] && typeof v[k] === "object") S[k] = v[k]; });
+    ["owned", "caps", "tips", "ate", "plush"].forEach(function (k) { if (v[k] && typeof v[k] === "object") S[k] = v[k]; });
     if (typeof v.fw === "string" && NM.FW_TEXT[v.fw]) S.fw = v.fw;
     if (typeof v.goose === "boolean") S.goose = v.goose;
     /* a night started by an older version had no carts or show yet: roll them now, as if the night had just begun */
@@ -291,7 +292,7 @@ NM.OWNER = {
   ok: [["不错嘛！", "Not bad at all!"], ["有两下子！", "You've got a knack!"], ["手气正旺啊！", "You're on a roll!"]],
   great: [["打得真好啊……", "Nicely played..."], ["我的票啊……", "My poor tickets..."], ["来砸场子的吧……", "Here to ruin me?"]]
 };
-NM.GREAT = { hoop: 20, balloon: 14, fish: 15, marble: 20, pusher: 14, rc: 10, boat: 9 };
+NM.GREAT = { hoop: 20, balloon: 14, fish: 15, marble: 20, pusher: 14, rc: 10, boat: 9, claw: 2 };
 NM.GOOSE_LINE = ["我的鹅啊……", "My goose..."];   /* what the ring toss's keeper says when the goose runs off with a ring */
 NM.ownerMood = function (stall, earned) {
   return !(earned > 0) ? "none" : earned >= (NM.GREAT[stall] || 99) ? "great" : "ok";

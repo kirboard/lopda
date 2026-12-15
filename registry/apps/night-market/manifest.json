@@ -4,16 +4,16 @@
   "name": "地板夜市",
   "glyph": "市",
   "category": "game",
-  "version": "0.13.0",
-  "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、遥控车船，小吃、小宠物、算命摊，坐小火车、看戏台、滑滑板。一晚 20 个币，周末有烟花，赢来的票换奖品、扭扭蛋。",
+  "version": "0.14.0",
+  "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、抓娃娃、遥控车船，小吃、小宠物、算命摊，坐小火车、看戏台、滑滑板。一晚 20 个币，周末有烟花，票换奖品、扭扭蛋。",
   "i18n": {
     "zh": {
       "name": "地板夜市",
-      "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、遥控车船，小吃、小宠物、算命摊，坐小火车、看戏台、滑滑板。一晚 20 个币，周末有烟花，赢来的票换奖品、扭扭蛋。"
+      "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、抓娃娃、遥控车船，小吃、小宠物、算命摊，坐小火车、看戏台、滑滑板。一晚 20 个币，周末有烟花，票换奖品、扭扭蛋。"
     },
     "en": {
       "name": "NightMkt",
-      "description": "Ring toss, balloons, goldfish, marbles, RC cars, pets, food, a train, a stage."
+      "description": "Ring toss, balloons, goldfish, claw machine, RC cars, skates, pets, a train."
     }
   },
   "author": "Haowei Wu",
