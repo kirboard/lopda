@@ -896,6 +896,13 @@ test("night-market: the claw machine: two goes a coin, a weak claw, the toys go 
   assert.ok(NM.claimable().includes("claw"));
   assert.ok(NM.STALLS.every((x) => !x.closed), "no stall on the street is for rent any more");
   assert.ok(NM.clawHold(0) >= 0.7 && NM.clawHold(7) < 0.3, "grip the middle or it slips");
+  /* most goes close weakly; a hard go holds a toy in the middle; after PITY misses a centred grip always holds */
+  assert.equal(NM.clawGrip(0, 0, 0.9), NM.CLAW.WEAK);
+  assert.equal(NM.clawGrip(0, 0, 0.1), NM.clawHold(0));
+  assert.equal(NM.clawGrip(2, NM.CLAW.PITY, 0.9), 1);
+  assert.ok(NM.clawGrip(6, NM.CLAW.PITY, 0.9) < 0.5, "even then, off centre it may slip");
+  { let sum = 0; for (let k = 0; k < 1000; k++) sum += NM.clawGrip(0, 0, k / 1000); sum /= 1000;
+    assert.ok(sum > 0.18 && sum < 0.35, "a well aimed go wins about one time in four: " + sum); }
   for (let k = 0; k < 20; k++) {
     const heap = NM.clawHeap({ next: Math.random });
     assert.equal(heap.length, 11);
@@ -918,6 +925,7 @@ test("night-market: the claw machine: two goes a coin, a weak claw, the toys go 
   c = NM.clawState();
   assert.equal(c.tries, 1); assert.deepEqual(c.won, [target.k], "won the toy");
   assert.equal(NM.S.plush[target.k], 1);
+  assert.equal(NM.S.clawMiss, 0, "a win starts the count again");
   /* a go that slips: the toy falls back, nothing won */
   const t2 = c.toys.filter((o) => !o.gone).sort((a, b) => a.y - b.y)[0];
   c.set(t2.x + 6);
@@ -927,6 +935,7 @@ test("night-market: the claw machine: two goes a coin, a weak claw, the toys go 
   NM.rnd = rnd;
   assert.ok(NM.busy, "two goes, then the round is over");
   assert.ok(!t2.held && !t2.fall);
+  assert.equal(NM.S.clawMiss, 1, "the machine counts the go that won nothing");
   assert.equal(s.stats().bad, 0, "four tones only");
   await s.tap("b", 40); await s.run(40);
   /* the shelf at home: down from the capsules, the soft toys */

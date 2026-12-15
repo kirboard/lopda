@@ -288,3 +288,9 @@ Later (owner, 2026-12-14): the RC cars and the RC boats feel a little alike; eac
   squeaks, left and right turn it round.
 - The keeper's word after a round: none won is "none", one is "ok", two is "great" (`NM.GREAT.claw`). A forum person
   may claim the claw machine (`claw`).
+- 0.14.1 (owner, 2026-12-15: too easy; a real machine pays out by chance, but not so hard that it stops being fun): the
+  claw swings on its cable when it starts and stops, and gets a small random kick when it drops, so it comes down a
+  little off where you aimed; wait for it to settle. Each go closes hard one time in four (`NM.CLAW.HARD`), otherwise
+  weakly (`WEAK`, the toy nearly always slips, mostly on the way up). After `PITY` (6) goes in a row with nothing won,
+  three coins, the next go closes hard and a toy gripped within 3 px of the middle always holds; the count is
+  `save.clawMiss` and lasts across nights. A well aimed go wins about one time in four.

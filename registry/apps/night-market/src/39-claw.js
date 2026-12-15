@@ -1,8 +1,11 @@
 /* 地板夜市 / Night Market: 抓娃娃, the claw machine (owner, 2026-12-15), in the upper lane's last empty spot. One coin,
    two goes. Left and right move the claw along its rail, A drops it (or drag a finger, let go to drop); after 15 s it
    drops by itself. The claw goes down until it meets a toy or the floor, closes, rises and carries what it holds to
-   the chute on the left. Like a real one it is weak: a toy gripped off centre often slips, on the way up or on the
-   way over, and lands where it falls (over the chute, that counts). Six soft toys; what you win goes on the prize
+   the chute on the left. Like a real one it is set to pay out now and then (owner, 2026-12-15): the claw swings on its
+   cable when it moves and stops, so it comes down a little off where you aimed; most goes it closes weakly and the toy
+   slips, on the way up or on the way over, and lands where it falls (over the chute, that counts); some goes it closes
+   hard, and then a toy gripped in the middle holds. After PITY goes in a row with nothing won, the next go is a hard
+   one, and a toy gripped right in the middle always holds: the machine remembers, across nights (save.clawMiss). Six soft toys; what you win goes on the prize
    shelf at home, on a page of its own, and can be squeezed there (45-toys.js). MIT License. */
 NM.PLUSH = [
   { id: "p_duck", zh: "小黄鸭", en: "Duck" },
@@ -30,9 +33,16 @@ NM.PLUSH = [
   for (var k in art) NM.ART[k] = art[k];
 })();
 NM.plushOf = function (id) { for (var i = 0; i < NM.PLUSH.length; i++) if (NM.PLUSH[i].id === id) return NM.PLUSH[i]; return null; };
-NM.CLAW = { FLOOR: 96, CHUTE: 31, HOME: 19, RAIL: 22, TIME: 15, W: 12 };
-/* the chance a toy gripped dx pixels off the claw's middle stays in it all the way to the chute */
+NM.CLAW = { FLOOR: 96, CHUTE: 31, HOME: 19, RAIL: 22, TIME: 15, W: 12, HARD: 0.25, WEAK: 0.08, PITY: 6 };
+/* the chance a toy gripped dx pixels off the claw's middle stays in it all the way to the chute, when it closes hard */
 NM.clawHold = function (dx) { var s = Math.max(0, 1 - Math.abs(dx) / 8); return 0.15 + 0.6 * s; };
+/* one go's grip: hard or weak (r is a number in [0, 1)), after miss goes in a row with nothing won;
+   returns the chance the toy stays in */
+NM.clawGrip = function (dx, miss, r) {
+  var C = NM.CLAW, pity = miss >= C.PITY;
+  if (!pity && r >= C.HARD) return C.WEAK;
+  return pity && Math.abs(dx) <= 3 ? 1 : NM.clawHold(dx);
+};
 /* where a toy dropped at x comes to rest: on the floor, or on top of the toys under it */
 NM.clawLand = function (toys, x, skip) {
   var y = NM.CLAW.FLOOR;
@@ -67,16 +77,24 @@ NM.clawUnder = function (toys, x) {
 
 (function () {
   var A = NM.ART, C = NM.CLAW;
-  var toys, cx, L, open, mode, held, tries, won, timer, tipT, touch, plan, carry0, earned;
+  var toys, cx, L, open, mode, held, tries, won, timer, tipT, touch, plan, carry0, earned, sw, sv, lastV, goWon;
 
   function setup() {
     toys = NM.clawHeap(NM.rnd);
     tries = NM.rounds.claw(); won = []; earned = 0;
     reset();
   }
-  function reset() { cx = C.HOME; L = 0; open = 1; mode = "move"; held = null; timer = C.TIME; touch = false; plan = null; }
+  function reset() { cx = C.HOME; L = 0; open = 1; mode = "move"; held = null; timer = C.TIME; touch = false; plan = null; sw = 0; sv = 0; lastV = 0; goWon = false; }
+  /* how far the swinging head is off the carriage: more on a long cable */
+  function off() { return sw * (0.4 + 0.6 * Math.min(1, L / 60)); }
+  function headX() { return cx + off(); }
+  function swing(dt) {
+    var v = dt > 0 ? (cx - (swing.x == null ? cx : swing.x)) / dt : 0; swing.x = cx;
+    sv -= 0.2 * (v - lastV); lastV = v;              /* starting or stopping kicks it */
+    sv += (-9 * sw - 0.8 * sv) * dt; sw = clamp(sw + sv * dt, -6, 6);
+  }
   function bottom() { return C.RAIL + 6 + L + 8; }   /* the tips of the claw */
-  function drop() { if (mode !== "move") return; mode = "down"; tries--; sfx("whoosh"); }
+  function drop() { if (mode !== "move") return; mode = "down"; tries--; sv += (NM.rnd.next() - 0.5) * 6; sfx("whoosh"); }
   function land(o) {
     o.held = false;
     if (o.x <= C.CHUTE) { o.fall = { vy: 0, to: 130 }; return; }
@@ -89,6 +107,7 @@ NM.clawUnder = function (toys, x) {
     if (await NM.roundOver("claw", msg, won.length)) setup();
   }
   function next() {
+    var S = NM.S; S.clawMiss = goWon ? 0 : (S.clawMiss || 0) + 1; NM.save();
     if (tries > 0) { reset(); return; }
     mode = "over"; game.after(0.8, finish);
   }
@@ -115,16 +134,18 @@ NM.clawUnder = function (toys, x) {
       if (game.pressed("a") || timer <= 0) drop();
     } else if (mode === "down") {
       L += 55 * dt;
-      var under = NM.clawUnder(toys, cx), stop = under ? under.y - C.W + 4 : C.FLOOR;
+      var under = NM.clawUnder(toys, headX()), stop = under ? under.y - C.W + 4 : C.FLOOR;
       if (bottom() >= stop) { mode = "grab"; plan = { t: 0, toy: under }; sfx("crank"); }
     } else if (mode === "grab") {
       plan.t += dt; open = Math.max(0, 1 - plan.t / 0.4);
       if (plan.t >= 0.5) {
         var o2 = plan.toy;
-        if (o2 && Math.abs(o2.x - cx) <= 7) {
-          held = o2; o2.held = true; o2.dx = o2.x - cx;
-          /* decided now: it holds, or it slips somewhere between here and the chute */
-          plan.slip = NM.rnd.next() < NM.clawHold(o2.dx) ? -1 : 0.1 + NM.rnd.next() * 1.3;
+        var hx = headX();
+        if (o2 && Math.abs(o2.x - hx) <= 7) {
+          held = o2; o2.held = true; o2.dx = o2.x - hx;
+          /* decided now: it holds, or it slips somewhere between here and the chute (a weak grip lets go sooner) */
+          var r = NM.rnd.next(), hold = NM.clawGrip(o2.dx, NM.S.clawMiss || 0, r);
+          plan.slip = NM.rnd.next() < hold ? -1 : r >= C.HARD ? 0.05 + NM.rnd.next() * 0.8 : 0.1 + NM.rnd.next() * 1.3;
         } else plan.slip = -1;
         plan.L0 = L; mode = "up";
       }
@@ -142,12 +163,13 @@ NM.clawUnder = function (toys, x) {
       if (held && plan.t > 0.15) { sfx("drop"); land(held); held = null; }
       if (plan.t >= 0.9 && !toys.some(function (o) { return o.fall; })) next();
     }
-    if (held) { held.x = cx + held.dx * 0.5; held.y = bottom() + C.W - 4; }
+    if (mode === "move" || mode === "carry" || mode === "down" || mode === "up") swing(dt);
+    if (held) { held.x = headX() + held.dx * 0.5; held.y = bottom() + C.W - 4; }
   }
   function caught(o) {
     var S = NM.S, first = !S.plush[o.k];
     S.plush[o.k] = (S.plush[o.k] || 0) + 1; NM.save();
-    won.push(o.k); earned++;
+    won.push(o.k); earned++; goWon = true;
     sfx("ringed"); game.flash(0.06);
     NM.burst(19, 104, 12, PAPER, 60);
     NM.pops.push({ text: first ? t("新的！", "New!") : T(NM.plushOf(o.k)), x: 40, y: 104, t: 0 });
@@ -159,9 +181,9 @@ NM.clawUnder = function (toys, x) {
     g.sprite(A[o.k], x - 6, y - C.W, { flip: (o.x * 7) % 2 > 1 });
   }
   function drawClaw(g) {
-    var x = Math.round(cx), top = C.RAIL + 6 + Math.round(L);
-    g.rect(x - 5, C.RAIL - 4, 11, 4, MID); g.rect(x - 5, C.RAIL - 4, 11, 1, PAPER);   /* the carriage on the rail */
-    g.rect(x, C.RAIL, 1, top - C.RAIL, DARK);                                       /* the cable */
+    var c = Math.round(cx), x = Math.round(headX()), top = C.RAIL + 6 + Math.round(L);
+    g.rect(c - 5, C.RAIL - 4, 11, 4, MID); g.rect(c - 5, C.RAIL - 4, 11, 1, PAPER);   /* the carriage on the rail */
+    g.line(c, C.RAIL, x, top, DARK);                                                 /* the cable, swinging */
     g.rect(x - 3, top, 7, 3, PAPER); g.rect(x - 3, top + 2, 7, 1, MID);
     for (var s = -1; s <= 1; s += 2) for (var k = 0; k < 6; k++) {
       var px = x + s * (2 + Math.round(open * k * 0.6)) - (k === 5 ? s : 0);
@@ -216,9 +238,9 @@ NM.clawUnder = function (toys, x) {
       drawPanel(g);
       NM.fxDraw(g);
       NM.hud(g, t("抓娃娃", "Claw"));
-      if (tipT > 0) NM.tip(g, [t("←→ 移爪子，A 放下", "Left/right, A drops"), t("送到左边出口才算", "Into the chute to win"), t("抓偏了容易滑", "Off centre, it slips")]);
+      if (tipT > 0) NM.tip(g, [t("←→ 移爪子，A 放下", "Left/right, A drops"), t("送到左边出口才算", "Into the chute to win"), t("爪子会晃，稳了再放", "It swings: wait, then drop")]);
     }
   });
   /* for the tests */
-  NM.clawState = function () { return { toys: toys, cx: cx, mode: mode, held: held, tries: tries, won: won, set: function (x) { cx = x; } }; };
+  NM.clawState = function () { return { toys: toys, cx: cx, sw: sw, mode: mode, held: held, tries: tries, won: won, set: function (x) { cx = x; swing.x = x; sw = 0; sv = 0; lastV = 0; } }; };
 })();
