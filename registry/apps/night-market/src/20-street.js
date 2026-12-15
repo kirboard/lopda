@@ -1,25 +1,30 @@
 /* 地板夜市 / Night Market: the market. A map seen from 45 degrees above: two lanes of stalls, each lane facing the aisle
-   below it, and a middle aisle down to the gate. The D-pad walks every way, A at a stall goes in. The prize counter
-   stands at the top of the middle aisle; the fortune teller (28-fortune.js), the coin booth and the first three food stalls
-   (19-keepers.js) are on the lower lane; some nights end in fireworks (27-fireworks.js). The coin pusher (34-pusher.js)
-   stands on the upper lane; across from it the skate rental (21-wheels.js): on skates or a board you roll about twice
-   as fast, and rolling fast into someone knocks you both down. Past them a fourth and fifth food stall on the lower
-   lane and one or two carts on the upper lane (19-keepers.js).
+   below it, and a middle aisle from the gate up between them. The D-pad walks every way, A at a stall goes in. The
+   middle aisle goes on up between the balloons and the prize counter into the backyard (22-yard.js), where kids play
+   and there are shows of its own. The fortune teller (28-fortune.js), the coin booth and the first three food stalls
+   (19-keepers.js) are on the lower lane; some nights end in fireworks (27-fireworks.js). The coin pusher
+   (34-pusher.js) stands on the upper lane; across from it the skate rental (21-wheels.js): on skates or a board you
+   roll about twice as fast, and rolling fast into someone knocks you both down. Past them a fourth and fifth food
+   stall on the lower lane and one or two carts on the upper lane (19-keepers.js).
    Further on: the RC cars and RC boats (35-rc.js), the small pets (36-pets.js) and the claw machine (39-claw.js); at the very
-   end the stage (38-stage.js) on the upper lane and the train's station on the lower one. The little train (37-train.js)
-   runs on a track along the bottom of the market, inside the fence, and you can ride it.
+   end the stage (38-stage.js) on the upper lane and 糖画, the sugar painter's wheel (41-candy.js), on the lower one.
+   The goldfish are out in the open, tubs on the ground right of the gate. The little train (37-train.js) goes round
+   the whole market; its station and keeper are at the gate's left post, and you can ride it.
    The people walking the aisles are tonight's cast (18-crowd.js): forum people talk when you meet them, the rest
    walk by, and a cat or a dog sometimes crosses. MIT License. */
-NM.MAP_W = 1016;
-NM.MAP_H = 372;
+NM.MAP_W = 1016;                   /* the stalls and aisles; the train's loop runs just outside them */
+NM.MAP_X0 = -24; NM.MAP_X1 = 1040; /* what the view may show, the train's loop and the yard included */
+NM.MAP_Y0 = -110;
+NM.MAP_H = 424;
 NM.ROWS = [124, 280];              /* where each lane's counters meet the aisle below them */
 NM.STALLS = [
   { id: "hoop", row: 0, x: 12, w: 80, name: { zh: "套圈", en: "Rings" }, scene: "hoop",
     ask: { zh: "套圈：1 币 {n} 个圈", en: "Ring toss: 1 coin, {n} rings" } },
   { id: "balloon", row: 0, x: 100, w: 80, name: { zh: "打气球", en: "Balloons" }, scene: "balloon",
     ask: { zh: "打气球：1 币 {n} 发", en: "Balloons: 1 coin, {n} shots" } },
-  { id: "counter", row: 0, x: 188, w: 104, name: { zh: "兑奖", en: "Prizes" }, scene: "counter" },
-  { id: "fish", row: 0, x: 300, w: 80, name: { zh: "捞金鱼", en: "Goldfish" }, scene: "fish",
+  { id: "counter", row: 0, x: 276, w: 104, name: { zh: "兑奖", en: "Prizes" }, scene: "counter" },
+  /* out in the open right of the gate: tubs on the ground, nothing over them */
+  { id: "fish", open: true, base: 396, x: 284, w: 80, name: { zh: "捞金鱼", en: "Goldfish" }, scene: "fish",
     ask: { zh: "捞金鱼：1 币 2 张纸网", en: "Goldfish: 1 coin, 2 paper scoops" } },
   { id: "marble", row: 0, x: 388, w: 80, name: { zh: "弹珠台", en: "Marbles" }, scene: "marble",
     ask: { zh: "弹珠台：1 币 {n} 颗珠", en: "Marble board: 1 coin, {n} marbles" } },
@@ -43,15 +48,23 @@ NM.STALLS = [
     ask: { zh: "遥控船：1 币开 {n} 秒", en: "RC boats: 1 coin, {n} seconds" } },
   { id: "pets", row: 1, x: 828, w: 80, name: { zh: "小宠物", en: "Pets" } },
   { id: "stage", row: 0, x: 920, w: 88, name: { zh: "戏台", en: "Stage" } },
-  { id: "train", row: 1, x: 916, w: 92, name: { zh: "小火车", en: "Train" } }
+  { id: "candy", row: 1, x: 916, w: 92, name: { zh: "糖画", en: "Sugar art" }, scene: "candy",
+    ask: { zh: "糖画：1 币转一次", en: "Sugar art: 1 coin, one spin" } },
+  /* the train's station: its keeper at the gate's left post, the train waiting in front of them */
+  { id: "train", station: true, base: 330, x: 150, w: 66, name: { zh: "小火车", en: "Train" } }
 ];
-/* where feet may go: the two aisles under the lanes and the middle aisle down to the gate */
+/* where feet may go: the two aisles under the lanes, the middle aisle from the gate up to the top lane, its way on
+   up into the backyard, the yard itself, and the strip in front of the goldfish tubs outside the gate */
+NM.YARD = { x: 20, y: -54, w: 976, h: 78 };   /* the backyard (22-yard.js), behind the upper lane's stalls */
 NM.WALK = [
   { x: 6, y: 134, w: 1004, h: 42 },
   { x: 6, y: 290, w: 1004, h: 42 },
-  { x: 216, y: 134, w: 48, h: 226 }
+  { x: 216, y: 134, w: 48, h: 286 },
+  { x: 216, y: 18, w: 48, h: 120 },
+  NM.YARD,
+  { x: 216, y: 396, w: 152, h: 24 }
 ];
-NM.GATE = { x: 240, y: 354 };
+NM.GATE = { x: 240, y: 404 };
 NM.FENCE = 352;   /* the market's lower edge, open where the middle aisle goes out; the train's track runs inside it */
 NM.stall = function (id) { for (var i = 0; i < NM.STALLS.length; i++) if (NM.STALLS[i].id === id) return NM.STALLS[i]; return null; };
 NM.rounds = {   /* what one coin buys at each stall, tonight's events and the prizes counted in */
@@ -61,7 +74,8 @@ NM.rounds = {   /* what one coin buys at each stall, tonight's events and the pr
   pusher: function () { return 10; },
   rc: function () { return NM.rc.DRIVE; },
   boat: function () { return NM.rc.DRIVE; },
-  claw: function () { return 2; }
+  claw: function () { return 2; },
+  candy: function () { return 1; }
 };
 NM.walkable = function (x, y) {
   for (var i = 0; i < NM.WALK.length; i++) {
@@ -74,24 +88,30 @@ NM.walkable = function (x, y) {
 (function () {
   var A = NM.ART;
   var VIEW_H = 144 - HUD, OLD_GROUND = 114;   /* a stall is drawn as it stood on the old street, moved to its lane */
-  var MW = NM.MAP_W, MH = NM.MAP_H, MIDX = 240, LANE = [NM.WALK[0], NM.WALK[1]], MIDA = NM.WALK[2];
+  var MW = NM.MAP_W, MH = NM.MAP_H, X0 = NM.MAP_X0, X1 = NM.MAP_X1, Y0 = NM.MAP_Y0;
+  var MIDX = 240, LANE = [NM.WALK[0], NM.WALK[1]], MIDA = NM.WALK[2];
   var p = { x: NM.GATE.x, y: NM.GATE.y, face: "up", step: 0, moving: false, v: { x: 0, y: 0 }, fall: 0, safe: 0, ouch: 0 };
   var cam = { x: 0, y: 0 }, crowd = [], spawnT = 0, banner = 0, here = null;
   var cast = null, near = null, talk = null, petCool = 0;
-  var train = null, ride = false, RAIL = 340, TLEN = 68;   /* the train lives as long as the app is open */
+  var train = null, ride = false;   /* the train lives as long as the app is open */
+  /* passers-by riding the train (who), up to three a lap (owner, 2026-12-15: riding alone is no fun); boarded: the
+     lap they got on for; lastTrips: laps seen, to let them off when it comes back */
+  var riders = [], boarded = -1, lastTrips = 0;
+  var yard = [], yardNear = null, KEEP = { x: 196, y: 330 };   /* KEEP: where the train's keeper stands */
 
-  function base(s) { return NM.ROWS[s.row]; }
+  function base(s) { return s.base != null ? s.base : NM.ROWS[s.row]; }
   function stallCenter(s) { return s.x + s.w / 2; }
   /* the stall whose counter you stand at: in its aisle, close to the counter, in front of its middle */
   function nearStall() {
     for (var i = 0; i < NM.STALLS.length; i++) {
       var s = NM.STALLS[i], b = base(s);
+      if (s.station) { if (Math.abs(p.x - KEEP.x) < 18 && p.y > KEEP.y - 18 && p.y < KEEP.y + 22) return s; continue; }
       if (p.y >= b && p.y < b + 26 && Math.abs(p.x - stallCenter(s)) < s.w / 2 - 6) return s;
     }
     return null;
   }
   function camTo(x, y, snap) {
-    var tx = clamp(x - 80, 0, MW - 160), ty = clamp(y - 112, 0, MH - VIEW_H);   /* you low on the screen: the stalls are above */
+    var tx = clamp(x - 80, X0, X1 - 160), ty = clamp(y - 112, Y0, MH - VIEW_H);   /* you low on the screen: the stalls are above */
     cam.x = snap ? Math.round(tx) : Math.round(LoGame.lerp(cam.x, tx, 0.14));
     cam.y = snap ? Math.round(ty) : Math.round(LoGame.lerp(cam.y, ty, 0.14));
   }
@@ -101,6 +121,7 @@ NM.walkable = function (x, y) {
   function freeWalker() {
     var on = [], i;
     for (i = 0; i < crowd.length; i++) if (crowd[i].who) on.push(crowd[i].who);
+    on = on.concat(riders);
     var free = cast.filter(function (w) { return on.indexOf(w) < 0; });
     return free.length ? free[Math.floor(NM.rnd.next() * free.length)] : null;
   }
@@ -109,10 +130,13 @@ NM.walkable = function (x, y) {
   function spawn(first) {
     var w = { ph: rand(0, 1), turned: 0 };
     var r = NM.rnd.next(), dir = NM.rnd.next() < 0.5 ? -1 : 1;
-    if (r < 0.8) {
+    if (first && r >= 0.8 && r < 0.9) {   /* someone already strolling in the backyard */
+      w.x = Math.round(rand(NM.YARD.x + 20, NM.YARD.x + NM.YARD.w - 20)); w.y = Math.round(rand(NM.YARD.y + 10, NM.YARD.y + NM.YARD.h - 4));
+      w.vx = dir; w.vy = 0; w.yard = rand(8, 30);
+    } else if (r < 0.8) {
       var l = LANE[NM.rnd.next() < 0.5 ? 0 : 1];
       w.y = laneY(l); w.vy = 0; w.vx = dir;
-      w.x = first ? rand(20, MW - 20) : (dir > 0 ? -16 : MW + 16);
+      w.x = first ? rand(20, MW - 20) : (dir > 0 ? X0 - 14 : X1 + 14);
     } else {
       w.x = Math.round(rand(MIDA.x + 6, MIDA.x + MIDA.w - 6)); w.vx = 0; w.mx = w.x;
       w.vy = first ? (dir) : -1;
@@ -134,21 +158,50 @@ NM.walkable = function (x, y) {
      the walker already is, never by moving them, and not again for a while after it, so nobody jumps at a corner. */
   function steer(w, ox, oy, dt) {
     if (w.pet) return;
+    /* up the path from the top lane: into the backyard for a stroll (owner, 2026-12-15) */
+    if (w.up && w.y <= NM.YARD.y + NM.YARD.h - 4) { w.up = false; w.yard = rand(10, 25); w.tx = null; }
+    if (w.yard != null) { yardWalk(w, dt); return; }
     if (w.cool > 0) { w.cool -= dt; return; }
     if (w.mx == null) w.mx = MIDX + Math.round((w.ph - 0.5) * 32);   /* where in the middle aisle this one walks */
     if (w.vx && (ox - w.mx) * (w.x - w.mx) <= 0 && w.y > MIDA.y) {
       w.cool = 2;
-      if (NM.rnd.next() < 0.3) { w.vx = 0; w.vy = w.y < MIDA.y + 60 ? 1 : (NM.rnd.next() < 0.5 ? -1 : 1); }
+      if (NM.rnd.next() < 0.3) {
+        w.vx = 0; w.vy = w.y < MIDA.y + 60 ? (NM.rnd.next() < 0.4 ? -1 : 1) : (NM.rnd.next() < 0.5 ? -1 : 1);
+        if (w.vy < 0 && w.y < MIDA.y + 60) w.up = true;
+      }
       return;
     }
     if (w.vy) {
       for (var i = 0; i < 2; i++) {
         var l = LANE[i], ly = l.y + 6 + w.ph * (l.h - 8);
-        if ((oy - ly) * (w.y - ly) <= 0 && (i === 0 && w.vy < 0 || NM.rnd.next() < 0.4)) {
+        if ((oy - ly) * (w.y - ly) > 0 || w.up) continue;
+        if (i === 0 && w.vy < 0 && NM.rnd.next() < 0.35) { w.up = true; return; }   /* on up the path to the yard */
+        if (i === 0 && w.vy < 0 || NM.rnd.next() < 0.4) {
           w.vy = 0; w.vx = NM.rnd.next() < 0.5 ? -1 : 1; w.cool = 2; return;
         }
       }
     }
+  }
+  /* a stroll in the backyard: to a free spot, across then up or down, a pause there, again until the time is up,
+     then back to the top of the path and down it */
+  function yardSpot(w) {
+    var Yd = NM.YARD;
+    for (var k = 0; k < 8; k++) {
+      var x = clamp(Math.round(w.x + rand(-80, 80)), Yd.x + 14, Yd.x + Yd.w - 14), y = Math.round(rand(Yd.y + 10, Yd.y + Yd.h - 4)), ok = true;
+      for (var i = 0; i < yard.length; i++) if (Math.abs(yard[i].x - x) < 24 && Math.abs(yard[i].y - y) < 16) ok = false;
+      if (ok || k === 7) { w.tx = x; w.ty = y; return; }
+    }
+  }
+  function yardWalk(w, dt) {
+    if (w.yard > 0) w.yard -= dt;
+    if (w.tx == null) yardSpot(w);
+    var dx = w.tx - w.x, dy = w.ty - w.y;
+    if (Math.abs(dx) > 1) { w.vx = dx > 0 ? 1 : -1; w.vy = 0; return; }
+    if (Math.abs(dy) > 1) { w.vx = 0; w.vy = dy > 0 ? 1 : -1; return; }
+    w.x = w.tx; w.y = w.ty; w.tx = null;
+    if (w.home) { w.yard = null; w.home = false; w.vx = 0; w.vy = 1; w.mx = w.x; w.cool = 3; return; }   /* down the path */
+    if (w.yard <= 0) { w.home = true; w.tx = MIDX + Math.round((w.ph - 0.5) * 24); w.ty = NM.YARD.y + NM.YARD.h - 2; return; }
+    w.vx = 0; w.vy = 0.01; w.stop = rand(1, 4);   /* a look round, facing the market */
   }
   /* someone or an animal close enough to talk to, when no stall is in front of you */
   function nearTalker() {
@@ -163,37 +216,67 @@ NM.walkable = function (x, y) {
     return best;
   }
 
+  /* something in the backyard close enough for a word, when nothing else is */
+  function nearYard() {
+    if (here || near) return null;
+    for (var i = 0; i < yard.length; i++) {
+      var o = yard[i];
+      if (o.name && !o.leaving && Math.abs(o.x - p.x) < 26 && Math.abs(o.y - p.y) < 20) return o;
+    }
+    return null;
+  }
+
   /* ---- drawing, in map coordinates (g.origin puts the camera on the screen) ---- */
   function world(g) { g.origin(-cam.x, HUD - cam.y); g.clip(cam.x, cam.y, 160, VIEW_H); }
   function screen(g) { g.origin(0, 0); g.clip(); }
+  /* slabs of paving: one grid of 16 x 12 over the whole map, so the aisles meet in line */
+  function pave(g, rx, ry, rw, rh) {
+    g.rect(rx, ry, rw, rh, DARK);
+    g.dither(rx, ry, rw, rh, INK, 1);
+    for (var sx = rx + ((16 - ((rx % 16) + 16) % 16) % 16); sx < rx + rw; sx += 16) g.rect(sx, ry, 1, rh, INK);
+    for (var sy = ry + ((12 - ((ry % 12) + 12) % 12) % 12); sy < ry + rh; sy += 12) g.rect(rx, sy, rw, 1, INK);
+  }
   function drawGround(g) {
-    var x0 = cam.x, y0 = cam.y;
+    var x0 = cam.x, y0 = cam.y, Yd = NM.YARD;
     g.rect(x0, y0, 160, VIEW_H, INK);
-    /* behind the top lane: the next lanes' roofs, dark and far */
-    for (var bx = 0; bx < MW; bx += 40) {
-      var k = bx / 40, hh = 12 + ((k * 37) & 7) * 2;
-      g.rect(bx + 2, 40 - hh, 36, hh, DARK);
-      for (var wy = 40 - hh + 3; wy < 38; wy += 5) for (var wx = bx + 6; wx < bx + 34; wx += 7)
+    /* the sky over the back: on 中秋 the full moon, then the roofs of the next streets, dark and far */
+    NM.yardMoon(g);
+    for (var bx = X0 - 8; bx < X1; bx += 40) {
+      var k = Math.floor((bx + 400) / 40), hh = 12 + ((k * 37) & 7) * 2, by = Y0 + 32;
+      g.rect(bx + 2, by - hh, 36, hh, DARK);
+      for (var wy = by - hh + 3; wy < by - 2; wy += 5) for (var wx = bx + 6; wx < bx + 34; wx += 7)
         if (((wx + wy + k * 3) & 5) === 1) g.rect(wx, wy, 2, 2, MID);
     }
-    /* the paving of every aisle, one grid of 16 x 12 slabs over the whole map so the aisles meet in line;
-       the middle aisle runs on to the gate */
-    for (var i = 0; i < NM.WALK.length; i++) {
-      var r = NM.WALK[i], ry = i < 2 ? r.y - 10 : r.y, rh = i < 2 ? r.h + 12 : MH - r.y;
-      var rx = i < 2 ? 0 : r.x - 8, rw = i < 2 ? MW : r.w + 16;   /* 208 to 272: whole slabs either side of 240 */
-      g.rect(rx, ry, rw, rh, DARK);
-      g.dither(rx, ry, rw, rh, INK, 1);
-      for (var sx = rx + ((16 - rx % 16) % 16); sx < rx + rw; sx += 16) g.rect(sx, ry, 1, rh, INK);
-      for (var sy = ry + ((12 - ry % 12) % 12); sy < ry + rh; sy += 12) g.rect(rx, sy, rw, 1, INK);
+    /* the backyard's trodden earth, on behind the top lane's stalls */
+    g.rect(X0, Yd.y - 12, X1 - X0, 120, DARK);
+    for (var ey = Yd.y - 10; ey < Yd.y + 104; ey += 5) for (var ex = X0 + ((ey * 7) & 15); ex < X1; ex += 19) g.pixel(ex, ey, (ex + ey) % 3 ? INK : MID);
+    /* sand everywhere nobody walks: around the stalls, past the fence, round the goldfish tubs (owner, 2026-12-15: no
+       bare black ground); light, with pebbles and tufts of grass, so it reads as off the path */
+    var sy0 = Math.max(y0, Yd.y + Yd.h + 2), sy1 = y0 + VIEW_H;
+    if (sy1 > sy0) {
+      g.rect(x0, sy0, 160, sy1 - sy0, MID);
+      for (var gy = sy0 - (((sy0 % 4) + 4) % 4); gy < sy1; gy += 4)
+        for (var gx = x0 - (((x0 % 4) + 4) % 4); gx < x0 + 160; gx += 4) {
+          var hsh = ((gx * 73856093) ^ (gy * 19349663)) >>> 0, v = hsh % 23;
+          if (v === 0) g.pixel(gx + (hsh >> 5) % 3, gy + (hsh >> 7) % 3, PAPER);
+          else if (v === 1) g.pixel(gx + (hsh >> 5) % 3, gy + (hsh >> 7) % 3, DARK);
+          else if (v === 2 && hsh % 5 === 0) { g.pixel(gx, gy, DARK); g.pixel(gx + 2, gy, DARK); g.pixel(gx + 1, gy - 1, DARK); }
+        }
     }
+    /* the aisles, the middle one on up into the yard and down past the gate, and the strip by the goldfish */
+    pave(g, -6, NM.WALK[0].y - 10, MW + 12, NM.WALK[0].h + 12);
+    pave(g, -6, NM.WALK[1].y - 10, MW + 12, NM.WALK[1].h + 12);
+    pave(g, MIDA.x - 8, NM.WALK[3].y, MIDA.w + 16, MH - NM.WALK[3].y);
+    var St = NM.WALK[5];
+    pave(g, St.x, St.y - 6, St.w + 8, MH - St.y + 6);
     /* the edge of the market past the lower aisle, either side of the way out */
     var F = NM.FENCE;
-    for (var fx = 0; fx < MW; fx += 6) {
+    for (var fx = X0; fx < X1; fx += 6) {
       if (fx > MIDA.x - 8 && fx < MIDA.x + MIDA.w + 4) continue;
       g.rect(fx, F - 10, 2, 10, MID); g.pixel(fx, F - 11, PAPER);
     }
-    g.rect(0, F - 8, MIDA.x - 8, 1, MID); g.rect(MIDA.x + MIDA.w + 6, F - 8, MW, 1, MID);
-    NM.drawTrack(g, Math.max(0, x0 - 8), Math.min(MW, x0 + 168));
+    g.rect(X0, F - 8, MIDA.x - 8 - X0, 1, MID); g.rect(MIDA.x + MIDA.w + 6, F - 8, X1, 1, MID);
+    NM.drawTrack(g, x0 - 8, y0 - 8, x0 + 168, y0 + VIEW_H + 8);
   }
   /* the two lantern posts at the way out */
   function drawGate(g) {
@@ -346,15 +429,18 @@ NM.walkable = function (x, y) {
       for (var pc = 0; pc < 3; pc++) { g.frame(sx + 6 + pc * 22, 66, 20, 24, MID); g.rect(sx + 7 + pc * 22, 84, 18, 5, DARK); }
       NM.ellipse(g, sx + 16, 76, 6, 6, PAPER); g.sprite(A.pet_chick, sx + 34, 80 - (Math.floor(t * 2) % 2));
       g.sprite(A.pet_bunny, sx + 56, 79);
-    } else if (s.id === "train") {
-      /* the station's window: a clock over it, a picture of the engine, the times chalked on a board */
-      NM.disc(g, sx + 16, 64, 6, 6, PAPER); NM.ellipse(g, sx + 16, 64, 6, 6, MID);
-      var ha = t * 0.2, ma = t * 2.4;
-      g.line(sx + 16, 64, Math.round(sx + 16 + Math.sin(ha) * 3), Math.round(64 - Math.cos(ha) * 3), INK);
-      g.line(sx + 16, 64, Math.round(sx + 16 + Math.sin(ma) * 5), Math.round(64 - Math.cos(ma) * 5), INK);
-      g.rect(sx + 6, 74, 22, 16, DARK); for (var tl = 0; tl < 3; tl++) g.rect(sx + 9, 77 + tl * 4, 10 + (tl % 2) * 6, 1, MID);
-      g.rect(sx + 34, 76, 14, 7, MID); g.rect(sx + 44, 72, 5, 11, MID); g.rect(sx + 36, 73, 2, 3, MID);
-      NM.disc(g, sx + 37, 84, 2, 2, PAPER); NM.disc(g, sx + 45, 84, 2, 2, PAPER);
+    } else if (s.id === "candy") {
+      /* the painter's wheel flat on the counter, its pointer turning slowly; finished pictures stuck in a straw post */
+      NM.ellipse(g, cx - 6, 80, 22, 9, MID); NM.disc(g, cx - 6, 80, 20, 8, DARK);
+      for (var sp = 0; sp < 8; sp++) { var sa = sp * Math.PI / 4; g.line(cx - 6, 80, Math.round(cx - 6 + Math.cos(sa) * 19), Math.round(80 + Math.sin(sa) * 7.5), INK); }
+      var pa = t * 0.8;
+      g.line(cx - 6, 80, Math.round(cx - 6 + Math.cos(pa) * 16), Math.round(80 + Math.sin(pa) * 6), PAPER);
+      g.rect(sx + s.w - 14, 58, 5, 26, MID);
+      for (var st2 = 0; st2 < 3; st2++) {
+        var px = sx + s.w - 18 + st2 * 5, py = 54 - (st2 % 2) * 4;
+        g.line(px + 2, py + 8, sx + s.w - 12, 66, DARK);
+        NM.ellipse(g, px + 2, py + 3, 3, 3, PAPER);
+      }
     } else if (NM.isShop(s)) {
       /* tonight's dish on the counter's left, steam curling up off the stove behind it; a goods cart has no stove */
       var dish = NM.dishAt(s), spr = dish && (A[(dish.goods ? "goods_" : "food_") + dish.id] || A.goods_check);
@@ -370,6 +456,8 @@ NM.walkable = function (x, y) {
   function drawStall(g, s) {
     var dy = base(s) - OLD_GROUND, sx = s.x;
     if (sx > cam.x + 160 || sx + s.w < cam.x || base(s) - 104 > cam.y + VIEW_H || base(s) < cam.y) return;
+    if (s.station) { drawStation(g, s); return; }
+    if (s.open) { drawTubs(g, s); return; }
     g.origin(-cam.x, HUD - cam.y + dy);
     if (NM.benches(s)) { benches(g, sx, s.w); world(g); return; }
     if (s.id === "stage") { NM.drawStage(g, sx, s.w, NM.S.show); sign(g, sx + s.w / 2, 29, NM.stallName(s)); world(g); return; }
@@ -400,6 +488,43 @@ NM.walkable = function (x, y) {
       }
     }
     world(g);
+  }
+  /* a stall's keeper standing, the whole figure, feet at (x, y) */
+  var figs = {};
+  function keeperFigure(g, s, x, y) {
+    var k = NM.keeperOf(s); if (!k) return;
+    var key = k.seed + (NM.sour[s.id] ? "s" : "");
+    if (!figs[key]) figs[key] = NMPeople.render(k.look, { size: "street", dir: 0, frame: 0, mood: NM.sour[s.id] ? "sour" : "" });
+    var f = figs[key];
+    g.sprite(f, Math.round(x - f.ax), Math.round(y) - f.h);
+  }
+  /* the train's station: a sign on a low post by the gate's left post, the keeper beside it; the sign stays below the
+     lower lane's counters (owner, 2026-12-15) */
+  function drawStation(g, s) {
+    var x = KEEP.x, y = KEEP.y;
+    g.rect(x - 33, y - 24, 2, 24, MID); g.rect(x - 34, y - 1, 4, 1, PAPER);
+    sign(g, x - 32, y - 38, NM.stallName(s));
+    keeperFigure(g, s, x, y);
+  }
+  /* the goldfish out in the open: three big tubs on the ground, the keeper behind them, a lamp on a pole */
+  function drawTubs(g, s) {
+    var by = base(s), cx = s.x + s.w / 2, tt = game.time;
+    /* the pole stands clear of the gate's right lantern post (owner, 2026-12-15) */
+    g.rect(s.x + 20, by - 54, 2, 38, MID);
+    glow(g, s.x + 21, by - 56);
+    sign(g, s.x + 21, by - 72, NM.stallName(s));
+    keeperFigure(g, s, cx + 20, by - 26);
+    for (var i = 0; i < 3; i++) {
+      var tx = s.x + 18 + i * 24, ty = by - 12 + (i % 2) * 2;
+      NM.disc(g, tx, ty, 11, 5, MID); NM.disc(g, tx, ty, 9, 4, DARK); NM.ellipse(g, tx, ty, 11, 5, PAPER, "back");
+      for (var f = 0; f < 3; f++) {
+        var fx = tx + Math.round(Math.sin(tt * 0.9 + f * 2.1 + i) * 6), fy = ty - 1 + f;
+        g.rect(fx, fy, 2, 1, (f + i) % 3 ? PAPER : MID);
+      }
+    }
+    /* the bucket of paper scoops by the first tub */
+    g.rect(s.x + 4, by - 10, 6, 7, DARK); g.frame(s.x + 4, by - 10, 6, 7, MID);
+    for (var k = 0; k < 3; k++) g.pixel(s.x + 5 + k * 2, by - 12 - (k % 2), PAPER);
   }
   /* a string of bulbs along each lane, sagging between the stalls' front poles */
   function drawLights(g, row) {
@@ -445,14 +570,23 @@ NM.walkable = function (x, y) {
     g.rect(mx - 3, my - 1, 7, 1, INK); g.rect(mx - 2, my, 5, 1, PAPER); g.rect(mx - 1, my + 1, 3, 1, PAPER); g.pixel(mx, my + 2, PAPER);
     g.pixel(mx - 3, my, INK); g.pixel(mx + 3, my, INK); g.pixel(mx - 2, my + 1, INK); g.pixel(mx + 2, my + 1, INK); g.pixel(mx - 1, my + 2, INK); g.pixel(mx + 1, my + 2, INK); g.pixel(mx, my + 3, INK);
   }
+  /* who sits in a car: the middle car takes the first two passers-by, the last car you or the third */
+  function seated(pc) {
+    if (!pc.last) return riders.slice(0, 2);
+    return ride ? [NM.me()] : riders.slice(2, 3);
+  }
+  var gNow = null;
+  function seatClip(y) { if (y == null) world(gNow); else gNow.clip(cam.x, cam.y, 160, Math.max(0, y - cam.y)); }
   /* everything that stands on the map, back to front by where its feet are */
   function drawStanding(g) {
     var list = [];
+    gNow = g;
     for (var i = 0; i < NM.STALLS.length; i++) list.push({ y: base(NM.STALLS[i]), s: NM.STALLS[i] });
     for (var j = 0; j < crowd.length; j++) list.push({ y: crowd[j].y, w: crowd[j] });
     list.push({ y: p.y + 0.5, kid: true });
     list.push({ y: NM.FENCE, gate: true });
-    if (train) list.push({ y: RAIL, train: true });
+    if (train) NM.trainPieces(train).forEach(function (pc) { list.push({ y: pc.at.dy ? pc.at.y + pc.half : pc.at.y, pc: pc }); });
+    for (var yi = 0; yi < yard.length; yi++) if (yard[yi].x > cam.x - 80 && yard[yi].x < cam.x + 240) list.push({ y: yard[yi].y, yd: yard[yi] });
     list.sort(function (a, b) { return a.y - b.y; });
     var lit = [false, false];
     for (var k = 0; k < list.length; k++) {
@@ -461,7 +595,8 @@ NM.walkable = function (x, y) {
       if (o.s) drawStall(g, o.s);
       else if (o.w) { if (o.w.pet) drawPet(g, o.w); else drawPerson(g, o.w); }
       else if (o.kid) drawKid(g);
-      else if (o.train) NM.drawTrain(g, train, ride ? function (y) { if (y == null) world(g); else g.clip(cam.x, cam.y, 160, Math.max(0, y - cam.y)); } : null);
+      else if (o.pc) NM.drawTrainPiece(g, train, o.pc, seatClip, o.pc.car ? seated(o.pc) : null);
+      else if (o.yd) o.yd.draw(g, o.yd, game.time);
       else drawGate(g);
     }
     for (var r2 = 0; r2 < 2; r2++) if (!lit[r2]) drawLights(g, r2);
@@ -473,6 +608,7 @@ NM.walkable = function (x, y) {
       if (w.pet && w.say > 0) bubble(g, Math.round(w.x - cam.x), Math.round(w.y - cam.y + HUD) - 10, T(NM.ANIMALS[w.pet].says));
       if (w.ouch > 0) bubble(g, Math.round(w.x - cam.x), Math.round(w.y - cam.y + HUD) - 22, t("哎哟！", "Ow!"));
     }
+    for (var j = 0; j < yard.length; j++) if (yard[j].say > 0) bubble(g, Math.round(yard[j].x - cam.x), Math.round(yard[j].y - cam.y + HUD) - 34, t((yard[j].sayLine || yard[j].line)[0], (yard[j].sayLine || yard[j].line)[1]));
     if (p.ouch > 0 && !ride) bubble(g, Math.round(p.x - cam.x), Math.round(p.y - cam.y + HUD) - 8, t("哎呀……", "Oops..."));
   }
   function bubble(g, cx, by, text) {
@@ -498,15 +634,19 @@ NM.walkable = function (x, y) {
   /* the name of what A would open, over your head */
   function drawPrompt(g) {
     if (ride) {
-      var hint = train.mode === "go" && train.dir > 0 && train.x > NM.TRAIN.STATION - 60 ? t("快到站了", "Nearly back") : t("B 下车", "B: get off");
+      var hint = train.mode === "go" && train.s > NM.TRAIN.LAP - 160 ? t("快到站了", "Nearly back") : offAt() ? t("B 下车", "B: get off") : t("坐稳了", "Hold on");
       var hw = g.measure(hint) + 12;
-      g.window(80 - hw / 2, HUD + 3, hw, 16, { thin: true }); g.text(hint, 80, HUD + 4, { align: "center" });
+      /* the hint goes where it does not cover you: at the bottom when your car is in the top half of the view (owner,
+         2026-12-15) */
+      var sy = NM.trainSeat(train).y - cam.y + HUD, hy = sy < 80 ? 144 - 20 : HUD + 3;
+      g.window(80 - hw / 2, hy, hw, 16, { thin: true }); g.text(hint, 80, hy + 1, { align: "center" });
       return;
     }
     if (NM.busy || talk) return;
     var text;
     if (here) text = NM.promptName(g, here);
     else if (near && !(near.say > 0)) text = near.pet ? T(NM.ANIMALS[near.pet].name) : NM.whoName(near.who);
+    else if (yardNear && !(yardNear.say > 0)) text = t(yardNear.name[0], yardNear.name[1]);
     if (!text) return;
     var w = g.measure(text) + 16, x = clamp(Math.round(p.x - cam.x - w / 2), 2, 158 - w);
     var y = clamp(Math.round(p.y - cam.y + HUD) - 60, HUD + 1, 126);
@@ -520,6 +660,8 @@ NM.walkable = function (x, y) {
     var S = NM.S, rows = S.events.map(function (e) { return NM.eventText(e); }).concat(NM.bannerFood(g), NM.bannerFood(g, true)), fwt = NM.fwText();
     if (S.goose) rows.push(t("套圈摊来了一只鹅", "Goose at the ring toss"));
     if (S.show) rows.push(t(NM.SHOWS[S.show].banner[0], NM.SHOWS[S.show].banner[1]));
+    var yb = NM.yardBanner();
+    if (yb) rows.push(yb);
     if (fwt) rows.push(fwt);
     return rows;
   };
@@ -535,6 +677,7 @@ NM.walkable = function (x, y) {
   }
 
   /* ---- meeting someone ---- */
+  function word(o) { o.say = 2.2; sfx("tap"); }
   function meet(w) {
     if (w.pet) { w.say = 1.6; w.stop = 1.6; sfx("tap"); return; }
     w.stop = true;
@@ -559,10 +702,13 @@ NM.walkable = function (x, y) {
       NM.busy = false; sfx("tap"); game.go("show", {}); return;
     }
     if (s.id === "train") {
-      if (train.mode !== "wait") { await game.say(t("小火车还在跑，等它回站。", "The train is out. Wait for it to come back.")); NM.busy = false; return; }
-      var r = await game.choose([t("坐一趟", "Ride"), t("算了", "Not now")], { title: t("小火车：跑一趟，免费", "Train: one ride, free") });
+      if (train.mode !== "wait") { await game.say(t("小火车绕夜市跑一圈，等它回站。", "The train is going round the market. Wait for it to come back.")); NM.busy = false; return; }
+      var r = await game.choose([t("坐一圈", "Ride"), t("算了", "Not now")], { title: t("小火车：绕一圈，免费", "Train: once round, free") });
       NM.busy = false;
-      if (r === 0 && train.mode === "wait") { ride = true; ride0 = train.trips; train.t = 1.2; here = null; sfx("ok"); }
+      if (r === 0 && train.mode === "wait") {
+        ride = true; ride0 = train.trips; train.t = 1.2; here = null; sfx("ok");
+        if (riders.length > 2) letOff(riders.splice(2));   /* the last car's seat is yours */
+      }
       return;
     }
     if (s.id === "fortune") { await NM.tellFortune(s); NM.busy = false; return; }
@@ -589,6 +735,7 @@ NM.walkable = function (x, y) {
   }
   function newNight() {
     NM.startNight();
+    yard = NM.yardThings();
     banner = 4.2;
     game.music(NM.MUSIC.night, { loop: false });
     game.after(2.6, function () { if (game.top() === STREET) game.music(NM.song("street")); });
@@ -601,7 +748,7 @@ NM.walkable = function (x, y) {
     await game.say([
       t("第 {n} 晚的币花完了。今晚赢了 {t} 票。", "Night {n} is spent. You won {t} tickets.", { n: S.night, t: S.nightTix }),
       S.nightTix >= S.best && S.nightTix > 0 ? t("这是你最好的一晚！", "Your best night yet!") : t("最好的一晚：{b} 票。", "Best night: {b} tickets.", { b: S.best }),
-      t("票可以去中间过道顶上兑奖。想再来，去下面的换币摊开下一晚。", "Swap tickets at the prize counter up the middle aisle. The coin booth below starts a new night.")
+      t("票可以去中间过道顶上右手边兑奖。想再来，去下面的换币摊开下一晚。", "Swap tickets at the prize counter, top of the middle aisle on the right. The coin booth below starts a new night.")
     ]);
     NM.busy = false;
   }
@@ -618,7 +765,7 @@ NM.walkable = function (x, y) {
 
   /* one step, each axis on its own so you slide along an edge */
   /* on the track where the train stands */
-  function underTrain(x, y) { return train && y > RAIL - 6 && y < RAIL + 8 && x > train.x - 3 && x < train.x + TLEN + 3; }
+  function underTrain(x, y) { return train && NM.trainCovers(train, x, y); }
   function free(x, y) { return NM.walkable(x, y) && !underTrain(x, y); }
   function walk(dx, dy, dt) {
     var len = Math.sqrt(dx * dx + dy * dy) || 1, sp = 52 * dt / len;
@@ -637,6 +784,8 @@ NM.walkable = function (x, y) {
     p.moving = NM.speed(p.v) > 2;
     /* too fast into someone: you both go down */
     if (p.safe > 0) { p.safe -= dt; return; }
+    var kd = NM.bumpKid(p, yard);
+    if (kd) { kidBump(kd); return; }
     var w = NM.bump(p, crowd);
     if (!w) return;
     var right = p.v.x > 0 || (p.v.x === 0 && p.face !== "left");
@@ -644,11 +793,24 @@ NM.walkable = function (x, y) {
     p.fall = NM.FALL_TIME; p.ouch = 1.4; p.fellRight = right; p.v = { x: 0, y: 0 }; p.moving = false;
     sfx("thud"); game.shake(2, 0.2);
   }
-  /* someone (you, unless you ride, or a walker) on the track between x0 and x1 */
-  function blocked(x0, x1) {
-    function on(x, y) { return y > RAIL - 6 && y < RAIL + 8 && x >= x0 - 4 && x <= x1 + 4; }
-    if (!ride && on(p.x, p.y)) return true;
-    for (var i = 0; i < crowd.length; i++) if (on(crowd[i].x, crowd[i].y)) return true;
+  /* a kid in the yard you ran into: kids never fall. The yo-yo kid takes your wheels ("拿来吧你！"), so the rental
+     counts you as not having rented tonight; the others cry and go home to mum, not back tonight (owner, 2026-12-15) */
+  function kidBump(o) {
+    p.v = { x: 0, y: 0 }; p.moving = false; p.safe = 1.2;
+    if (o.kid.does === "grab") {
+      NM.S.wheels = ""; NM.S.wheelsOn = false; NM.save();
+      o.say = 2.6; o.sayLine = ["拿来吧你！", "Mine now!"]; o.line = ["这是我的了！", "They're mine now!"];
+      sfx("nope");
+    } else {
+      o.leaving = 4; o.say = 2.6; o.sayLine = ["呜……我要找妈妈！", "Waaah! I want my mum!"]; o.draw = NM.yardHome;
+      NM.S.home[o.id] = 1; NM.save();
+      sfx("thud");
+    }
+  }
+  /* someone (you, unless you ride, or a walker) on the track just ahead of the engine */
+  function blocked(tr) {
+    if (!ride && NM.trainAhead(tr, p.x, p.y)) return true;
+    for (var i = 0; i < crowd.length; i++) if (NM.trainAhead(tr, crowd[i].x, crowd[i].y)) return true;
     return false;
   }
   /* on a show night about half the people walking past the stage stop a while and watch */
@@ -659,21 +821,52 @@ NM.walkable = function (x, y) {
     w.watched = true;
     if (NM.rnd.next() < 0.5) { w.stop = rand(4, 8); w.look = true; }
   }
-  /* on the train: the view follows your car; B gets off where you are, the station ends the ride */
+  /* where B would set you down from the train: the lower aisle along the bottom, the backyard along the top */
+  function offAt() {
+    var a = NM.trainSeat(train), Tr = NM.TRAIN;
+    if (a.dy) return null;
+    if (a.y === Tr.RB && a.x > 10 && a.x < MW - 10) return { x: a.x, y: LANE[1].y + LANE[1].h - 4 };
+    if (a.y === Tr.RT && a.x > NM.YARD.x + 4 && a.x < NM.YARD.x + NM.YARD.w - 4) return { x: a.x, y: NM.YARD.y + 2 };
+    return null;
+  }
+  /* on the train: the view follows your car; B gets off where it can, the station ends the ride */
   function riding(dt) {
     var seat = NM.trainSeat(train);
-    p.x = seat; p.y = LANE[1].y + LANE[1].h - 4; p.moving = false;
-    camTo(seat, RAIL - 12, false);
+    p.x = seat.x; p.y = seat.y - 4; p.moving = false;
+    camTo(seat.x, seat.y - 12, false);
     if (train.mode === "wait") {
       if (train.trips > ride0) {   /* back at the station */
         ride = false; p.face = "down";
-        var st = NM.stall("train"); p.x = stallCenter(st); p.y = base(st) + 12; sfx("ok");
+        p.x = KEEP.x - 20; p.y = KEEP.y - 4; sfx("ok");
       }
       return;
     }
-    if (game.pressed("b")) { ride = false; p.face = "down"; sfx("tap"); }
+    var off = game.pressed("b") && offAt();
+    if (off) { ride = false; p.x = off.x; p.y = off.y; p.face = "down"; sfx("tap"); }
   }
   var ride0 = 0;
+  /* a passer-by gets off at the station and walks on along the lower aisle */
+  function letOff(list) {
+    list.forEach(function (who, i) {
+      crowd.push({ ph: rand(0, 1), turned: 0, who: who, sp: rand(12, 22), x: KEEP.x - 12 - i * 10, y: KEEP.y - 6 - i * 3,
+        vx: NM.rnd.next() < 0.5 ? -1 : 1, vy: 0, stop: 0.5 + i * 0.5 });
+    });
+  }
+  /* before the train leaves, people from near the station get on, and others who were waiting in line; when it is back
+     they get off */
+  function trainPeople() {
+    if (train.trips !== lastTrips) { lastTrips = train.trips; letOff(riders); riders = []; }
+    if (train.mode !== "wait" || train.t > 2.5 || boarded === train.trips) return;
+    boarded = train.trips;
+    var seats = (ride ? 2 : 3) - riders.length, want = Math.min(seats, 1 + Math.floor(NM.rnd.next() * 3));
+    for (var i = crowd.length - 1; i >= 0 && want > 0; i--) {
+      var w = crowd[i];
+      if (!w.who || w.pet || w.stop || w.down > 0 || (talk && talk.w === w)) continue;
+      if (Math.abs(w.x - KEEP.x) > 80 || Math.abs(w.y - KEEP.y) > 40) continue;
+      crowd.splice(i, 1); riders.push(w.who); want--;
+    }
+    while (want-- > 0) { var who = freeWalker(); if (!who) break; riders.push(who); }
+  }
   /* the map spot under a touch */
   function touchAt() { return { x: game.pointer.x + cam.x, y: game.pointer.y - HUD + cam.y }; }
 
@@ -689,7 +882,9 @@ NM.walkable = function (x, y) {
       camTo(p.x, p.y, true);
       if (!cast) cast = NM.pickCast();   /* once each time the app opens */
       if (!train) train = NM.newTrain();
-      if (ride) { ride = false; train.x = NM.TRAIN.STATION; train.mode = "wait"; train.t = 4; }
+      if (ride) { ride = false; train.s = 0; train.mode = "wait"; train.t = 4; riders = []; boarded = -1; }
+      lastTrips = train.trips;
+      yard = NM.yardThings();
       talk = null; near = null; p.v = { x: 0, y: 0 }; p.fall = 0; p.ouch = 0;
       crowd = []; for (var i = 0; i < 10; i++) spawn(true);
       here = nearStall(); banner = 0;
@@ -713,9 +908,15 @@ NM.walkable = function (x, y) {
           steer(w, ox, oy, dt);
           watch(w);
         }
-        if (w.x < -30 || w.x > MW + 30 || w.y > MH + 30) crowd.splice(i, 1);
+        if (w.x < X0 - 30 || w.x > X1 + 30 || w.y > MH + 30 || w.y < NM.YARD.y - 30) crowd.splice(i, 1);
       }
       NM.trainStep(train, dt, { hold: !ride && here && here.id === "train", block: blocked });
+      trainPeople();
+      for (var yi = yard.length - 1; yi >= 0; yi--) {
+        var yo = yard[yi];
+        if (yo.say > 0) { yo.say -= dt; if (yo.say <= 0) yo.sayLine = null; }
+        if (yo.leaving > 0) { yo.x -= 26 * dt; yo.leaving -= dt; if (yo.leaving <= 0) yard.splice(yi, 1); }   /* off home to mum */
+      }
       if (ride) { riding(dt); return; }
       petCool -= dt;
       spawnT -= dt; if (spawnT <= 0) { spawnT = rand(1.2, 3); if (crowd.length < 12) spawn(false); }
@@ -754,7 +955,9 @@ NM.walkable = function (x, y) {
       var was = here; here = nearStall();
       if (here && here !== was) sfx("tick");
       near = nearTalker();
+      yardNear = nearYard();
       var tapped = NM.worldTap() ? touchAt() : null;
+      if (yardNear && game.pressed("a")) { word(yardNear); return; }
       if (near && !here && (game.pressed("a") || (tapped && Math.abs(tapped.x - near.x) <= 14 && Math.abs(tapped.y - near.y + 20) <= 24))) { meet(near); return; }
       if (here && (game.pressed("a") || (tapped && Math.abs(tapped.x - p.x) <= 12 && Math.abs(tapped.y - p.y + 20) <= 22) ||
         (tapped && tapped.y < base(here) && Math.abs(tapped.x - stallCenter(here)) < here.w / 2))) interact();
@@ -774,6 +977,6 @@ NM.walkable = function (x, y) {
     }
   };
   /* for the tests: who is walking, where you stand, whom you are talking to */
-  NM.streetState = function () { return { crowd: crowd, p: p, talk: talk, cast: cast, cam: cam, train: train, ride: ride }; };
+  NM.streetState = function () { return { crowd: crowd, p: p, talk: talk, cast: cast, cam: cam, train: train, ride: ride, riders: riders, yard: yard }; };
   game.scene("street", STREET);
 })();

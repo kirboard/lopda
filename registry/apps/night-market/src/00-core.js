@@ -60,13 +60,14 @@ NM.nightBands = nightBands;
     show: tonight's show on the stage, "" | "puppet" | "acro", 38-stage.js,
     fest: the festival the night started on, "" or a key of NM.FESTS, 29-festivals.js,
     wheels: what you rented tonight, "" | "skates" | "board", wheelsOn: whether you have them on, 21-wheels.js,
-    plush: {toy id: times won} from the claw machine, clawMiss: its goes in a row with nothing won, 39-claw.js}
+    plush: {toy id: times won} from the claw machine, clawMiss: its goes in a row with nothing won, 39-claw.js,
+    home: {yard kid id: 1} gone home crying tonight, 22-yard.js}
    me is how you look on the street (src/25-me.js); a code that does not read is dropped, the default look comes back.
    A save that cannot be read, or one from a newer version, is never written over (SPEC.md 8). */
 var SAVE_V = 1;
 NM.S = null; NM.saveOk = false; NM.saveMsg = null;
 function freshSave() {
-  return { v: SAVE_V, night: 0, coins: 0, tix: 0, nightTix: 0, best: 0, events: [], owned: {}, caps: {}, tips: {}, played: 0, prizes: 0, endShown: 0, me: null, ate: {}, fw: null, fwShown: 0, fortune: null, goose: false, carts: [], show: "", fest: "", wheels: "", wheelsOn: false, plush: {}, clawMiss: 0 };
+  return { v: SAVE_V, night: 0, coins: 0, tix: 0, nightTix: 0, best: 0, events: [], owned: {}, caps: {}, tips: {}, played: 0, prizes: 0, endShown: 0, me: null, ate: {}, fw: null, fwShown: 0, fortune: null, goose: false, carts: [], show: "", fest: "", wheels: "", wheelsOn: false, plush: {}, clawMiss: 0, home: {} };
 }
 NM.load = function () {
   return game.load("save").then(function (v) {
@@ -86,6 +87,7 @@ NM.load = function () {
     if (S.night > 0 && !(S.carts && S.carts.length)) S.carts = NM.rollCarts(S.night);   /* never a night with no cart */
     if (typeof v.fest === "string" && NM.FESTS[v.fest]) S.fest = v.fest;
     if (typeof v.wheels === "string" && NM.WHEELS[v.wheels]) { S.wheels = v.wheels; S.wheelsOn = v.wheelsOn === true; }
+    if (v.home && typeof v.home === "object") ["spark", "sparkler", "kite", "watchkid"].forEach(function (k) { if (v.home[k] === 1) S.home[k] = 1; });
     if (v.fortune && typeof v.fortune.night === "number" && NM.FORTUNES[v.fortune.i]) S.fortune = { night: v.fortune.night, i: v.fortune.i };
     if (typeof v.me === "string" && NMPeople.decode(v.me).look) S.me = v.me;
     NM.S = S; NM.saveOk = true;
@@ -127,6 +129,7 @@ NM.startNight = function () {
   S.fest = NM.festOf(NM.today());   /* 29-festivals.js: 过年, 元宵, 端午, 七夕 or 中秋 by the phone's date */
   S.show = NM.rollShow(S.night);   /* 38-stage.js: about one night in three, shadow puppets or acrobats */
   S.wheels = ""; S.wheelsOn = false;   /* 21-wheels.js: the rental is for one night */
+  S.home = {};   /* 22-yard.js: the kids who went home crying are back */
   NM.save();
 };
 NM.payCoin = function () {
@@ -292,7 +295,7 @@ NM.OWNER = {
   ok: [["不错嘛！", "Not bad at all!"], ["有两下子！", "You've got a knack!"], ["手气正旺啊！", "You're on a roll!"]],
   great: [["打得真好啊……", "Nicely played..."], ["我的票啊……", "My poor tickets..."], ["来砸场子的吧……", "Here to ruin me?"]]
 };
-NM.GREAT = { hoop: 20, balloon: 14, fish: 15, marble: 20, pusher: 14, rc: 10, boat: 9, claw: 2 };
+NM.GREAT = { hoop: 20, balloon: 14, fish: 15, marble: 20, pusher: 14, rc: 10, boat: 9, claw: 2, candy: 15 };
 NM.GOOSE_LINE = ["我的鹅啊……", "My goose..."];   /* what the ring toss's keeper says when the goose runs off with a ring */
 NM.ownerMood = function (stall, earned) {
   return !(earned > 0) ? "none" : earned >= (NM.GREAT[stall] || 99) ? "great" : "ok";

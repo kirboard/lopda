@@ -380,18 +380,18 @@
         ".00000000000000.",
         "................"
       ],
-      "version": "0.14.1",
+      "version": "0.15.0",
       "released": "2026-12-13",
       "updated": "2026-12-15",
-      "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、抓娃娃、遥控车船，小吃、小宠物、算命摊，坐小火车、看戏台、滑滑板。一晚 20 个币，周末有烟花，票换奖品、扭扭蛋。",
+      "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、抓娃娃、转糖画、遥控车船，小吃、宠物、算命，绕圈小火车、戏台、后院。一晚 20 币，周末放烟花，票换奖品。",
       "i18n": {
         "zh": {
           "name": "地板夜市",
-          "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、抓娃娃、遥控车船，小吃、小宠物、算命摊，坐小火车、看戏台、滑滑板。一晚 20 个币，周末有烟花，票换奖品、扭扭蛋。"
+          "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、抓娃娃、转糖画、遥控车船，小吃、宠物、算命，绕圈小火车、戏台、后院。一晚 20 币，周末放烟花，票换奖品。"
         },
         "en": {
           "name": "NightMkt",
-          "description": "Ring toss, balloons, goldfish, claw machine, RC cars, skates, pets, a train."
+          "description": "Ring toss, goldfish, claw machine, sugar art, RC cars, skates, pets, a train."
         }
       },
       "author": "Haowei Wu",
@@ -620,8 +620,8 @@
         }
       ],
       "path": "apps/night-market/index.html",
-      "sha256": "81ccc77a20c1da4aab3f8d106a81c234dcfefd0de526f17df435ebd3320c5c05",
-      "bytes": 343406
+      "sha256": "794138b9de1c9bec1305802ff26c5e7a8f23871b359df92580e124629db59029",
+      "bytes": 368539
     },
     {
       "spec": "lopda/1",

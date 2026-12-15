@@ -294,3 +294,44 @@ Later (owner, 2026-12-14): the RC cars and the RC boats feel a little alike; eac
   weakly (`WEAK`, the toy nearly always slips, mostly on the way up). After `PITY` (6) goes in a row with nothing won,
   three coins, the next go closes hard and a toy gripped within 3 px of the middle always holds; the count is
   `save.clawMiss` and lasts across nights. A well aimed go wins about one time in four.
+
+## Step 4, slice 13: the train round the market, the backyard, 糖画 (owner, 2026-12-15, 0.15.0)
+
+- The streets and the stage stay where they were. The middle aisle now goes on up past the upper lane, on a path
+  where the prize counter was, into a backyard behind the upper lane (`NM.YARD`, y below 0; `src/22-yard.js`). The
+  counter moved one slot right (x 276). 捞金鱼 is out in the open now: tubs on the ground right of the gate
+  (`open: true`, base 396), and the gate came down to y 404 to make room.
+- The train (`src/37-train.js`) runs one loop round the whole market: from its station at the gate's left post along
+  the bottom inside the fence, up the left side, along the top behind the backyard, down the right side and back.
+  Its keeper stands at the left post (`station: true`). A lap is about a minute; it waits 12 s at the station, longer
+  while you stand with the keeper; it stops for anyone on the track ahead. Riding is free, you sit in the last car
+  and the view follows; B gets off along the bottom (onto the lower aisle) or along the top (into the backyard).
+  Seen from the side along the top and bottom, from above up and down the sides.
+- The backyard, by night (seeded): a kid with a yo-yo every night; a kite (about 60%); a ground spinner (half the
+  nights, always on firework and festival nights); a juggler with three clubs and people watching (about 70%); a
+  lion dance with a drum from 除夕 to 元宵 (`NM.newYearWeeks`); a table, mooncakes and the moon at 中秋. A on one
+  gets a word from them. A lion dance or moon viewing goes on the opening banner. The kids are seeded passers-by
+  drawn at seven tenths.
+- The lower lane's last stall, where the station was, is 糖画 / Sugar art (`src/41-candy.js`). One coin, one spin:
+  hold A to wind the pointer, let go; it spins over eight pictures and the painter pours the one it stops on in
+  sugar, line by line, and puts a stick in. Slices and tickets: 龙 10° 15, 凤凰 50° 6, 鱼 50° 4, 蝴蝶, 公鸡,
+  兔子 50° 3 each, 花篮, 宝剑 50° 2 each; about three tickets a coin on average. `NM.GREAT.candy` is 15, so only
+  the dragon sours the painter ("龙都被你转走了……"). A forum person may claim it (`candy`).
+- Fixes the owner asked for after the preview (2026-12-15): the station's sign stands on a low post, below the lower
+  lane's counters (it hid the coin booth); the goldfish pole stands clear of the gate's lantern post; while you ride,
+  the hint (B 下车 and the rest) goes to the bottom of the screen when your car is in the top half, so it never covers
+  you. Passers-by ride too: a few seconds before the train leaves, one to three people get on, first those standing
+  near the station, then others from tonight's cast; they sit two in the middle car and one in the last (your seat
+  when you ride) and get off at the station and walk on.
+- No bare black ground (owner, 2026-12-15): everywhere nobody walks, from the backyard's edge down (round the stalls,
+  past the fence, round the goldfish tubs), is light sand with pebbles and tufts of grass; the aisles stay tiled and
+  the yard stays trodden earth.
+- Kids never fall over (owner, 2026-12-15): rolling fast into a kid in the backyard knocks nobody down. The yo-yo kid
+  takes your skates or board ("拿来吧你！"), and the rental counts you as not having rented tonight, so another coin
+  rents again; the kite kid and the ground-spinner kid cry, say they want their mum and walk off home, gone until the
+  next night (save.home), and so do the kid with the sparkler and the kid watching the juggler, each a thing of
+  their own now. A kid is hit by a gentler roll than a grown-up (over 40, not 66) and in a wider box, after the
+  first preview: rolling into one showed nothing. Grown-ups still fall as before.
+- People stroll in the backyard (owner, 2026-12-15): about a third of those walking up the middle aisle, and some who
+  turn off the top lane, go on up the path; in the yard they walk to free spots (across, then up or down), stop and
+  look round, and after a while walk back down the path. A few start the night there already.

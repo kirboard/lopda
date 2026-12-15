@@ -70,7 +70,7 @@ test("night-market: each stall takes a coin and pays into the save", { timeout: 
   await s.run(20); await s.tap("a", 40); await s.run(250);
   const NM = s.get("NM"), game = s.get("game");
   /* walk up the middle aisle to the top lane, then left to the balloons and the ring toss */
-  await s.hold("up", 260);
+  await s.hold("up", 300);
   assert.ok(NM.streetState().p.y < 150, "the middle aisle leads up to the top lane");
   await s.hold("left", 200);
   await s.run(10);
@@ -653,46 +653,88 @@ test("night-market: the pets stall is free; a pat gets an answer and B goes back
   assert.equal(s.stats().bad, 0, "four tones only");
 });
 
-test("night-market: the little train runs the length of the market and back, waits at its station, stops for people", () => {
+test("night-market: the little train goes round the whole market, waits at its station by the gate, stops for people", () => {
   const s = start({ w: 331, h: 359 });
   const NM = s.get("NM"), T = NM.TRAIN;
   const tr = NM.newTrain();
-  let reachedEnd = false, steps = 0;
-  while (tr.trips === 0 && steps++ < 20000) { NM.trainStep(tr, 1 / 60, {}); if (tr.x <= T.END + 0.01) reachedEnd = true; }
-  assert.ok(reachedEnd && tr.trips === 1 && tr.mode === "wait" && tr.x === T.STATION, "one trip to the far end and back");
-  assert.ok(steps / 60 > 40 && steps / 60 < 70, "a trip takes " + (steps / 60).toFixed(1) + " s");
+  const seen = { top: false, left: false, right: false };
+  let steps = 0;
+  while (tr.trips === 0 && steps++ < 30000) {
+    NM.trainStep(tr, 1 / 60, {});
+    const a = NM.trainAt(tr.s);
+    if (a.y === T.RT) seen.top = true;
+    if (a.x === T.XL && a.dy) seen.left = true;
+    if (a.x === T.XR && a.dy) seen.right = true;
+  }
+  assert.ok(seen.top && seen.left && seen.right && tr.trips === 1 && tr.mode === "wait" && tr.s === 0, "one lap round the market, back where it started");
+  assert.ok(steps / 60 > 40 && steps / 60 < 90, "a lap takes " + (steps / 60).toFixed(1) + " s");
+  assert.ok(T.RT < NM.YARD.y && T.RB > NM.ROWS[1] && T.RB < NM.FENCE, "the loop runs behind the backyard and inside the fence");
+  assert.ok(T.XL < 0 && T.XR > NM.MAP_W && T.XL >= NM.MAP_X0 && T.XR <= NM.MAP_X1, "and outside the stalls, inside the view");
   for (let i = 0; i < 60 * 30; i++) NM.trainStep(tr, 1 / 60, { hold: true });
-  assert.equal(tr.mode, "wait", "someone at the station's window keeps it waiting");
+  assert.equal(tr.mode, "wait", "someone with the keeper keeps it waiting");
   for (let i = 0; i < 60; i++) NM.trainStep(tr, 1 / 60, {});
   assert.equal(tr.mode, "go", "then it leaves");
-  const x = tr.x;
-  for (let i = 0; i < 120; i++) NM.trainStep(tr, 1 / 60, { block: (a, b) => b > x - 30 });
-  assert.ok(Math.abs(tr.x - x) < 30 && tr.blocked > 1, "it waits for someone on the track ahead");
-  assert.ok(NM.stall("train") && NM.stall("stage"), "the station and the stage close the two lanes");
-  assert.ok(T.STATION >= NM.stall("train").x && T.STATION + T.LEN <= NM.stall("train").x + NM.stall("train").w, "it stops in front of its station");
+  const at = tr.s;
+  for (let i = 0; i < 120; i++) NM.trainStep(tr, 1 / 60, { block: () => true });
+  assert.ok(tr.s === at && tr.blocked > 1, "it waits for someone on the track ahead");
+  const f = NM.trainAt(tr.s);
+  assert.ok(NM.trainAhead(tr, f.x + f.dx * 6, f.y) && !NM.trainAhead(tr, f.x - f.dx * 40, f.y), "ahead means in front of the engine");
+  const seat = NM.trainSeat(tr);
+  assert.ok(NM.trainCovers(tr, seat.x, seat.y) && !NM.trainCovers(tr, seat.x, seat.y - 40), "the cars cover the track they stand on");
+  const st = NM.stall("train");
+  assert.ok(st && st.station && NM.stall("stage") && NM.stall("candy"), "the station by the gate; the stage, and the sugar painter where the station was");
+  assert.ok(T.STOP - 70 < st.x + st.w && T.STOP >= st.x - 10, "the train stops in front of its station");
 });
 
-test("night-market: a free ride on the train; the view follows it, B gets off, the station ends it", { timeout: 60000 }, async () => {
+test("night-market: passers-by ride the train too, up to three a lap, and get off at the station", { timeout: 60000 }, async () => {
   const s = start({ w: 331, h: 359 }, "en");
   await s.run(20); await s.tap("a", 40); await s.run(250);
-  const NM = s.get("NM"), coins = NM.S.coins, st = NM.streetState(), ts = NM.stall("train");
-  st.p.x = ts.x + ts.w / 2; st.p.y = 292; await s.run(10);
-  for (let i = 0; i < 6000 && st.train.mode !== "wait"; i++) await s.run(1);
-  await s.tap("a", 10); await s.tap("a", 10);        /* the window, then Ride */
+  const NM = s.get("NM"), st = NM.streetState();
+  let laps = 0, rode = 0, most = 0, n = 0;
+  while (laps < 3 && n++ < 60 * 300) {
+    await s.run(1);
+    const m = NM.streetState();
+    if (m.train.mode === "go") { most = Math.max(most, m.riders.length); if (m.riders.length) rode++; }
+    if (m.train.trips > laps) {
+      laps = m.train.trips;
+      assert.equal(m.riders.length, 0, "everyone gets off when it is back");
+    }
+  }
+  assert.ok(laps === 3 && rode > 0 && most >= 1 && most <= 3, "people rode: at most " + most);
+  assert.ok(st.crowd.every((w) => !w.who || !NM.streetState().riders.includes(w.who)), "a rider is not also walking");
+  assert.equal(s.stats().bad, 0, "four tones only");
+});
+
+test("night-market: a free ride round the market; the view follows it, B gets off, the station ends it", { timeout: 60000 }, async () => {
+  const s = start({ w: 331, h: 359 }, "en");
+  await s.run(20); await s.tap("a", 40); await s.run(250);
+  const NM = s.get("NM"), T = NM.TRAIN, coins = NM.S.coins, st = NM.streetState();
+  st.p.x = 196; st.p.y = 326; await s.run(10);
+  for (let i = 0; i < 9000 && st.train.mode !== "wait"; i++) await s.run(1);
+  await s.tap("a", 10); await s.tap("a", 10);        /* the keeper, then Ride */
   assert.ok(NM.streetState().ride, "on the train");
-  await s.run(600);
-  const mid = NM.streetState();
-  assert.ok(mid.train.x < NM.TRAIN.STATION - 100 && Math.abs(mid.cam.x + 80 - NM.trainSeat(mid.train)) < 60, "the view follows the train");
-  let n = 0;
-  while (NM.streetState().ride && n++ < 6000) await s.run(1);
+  let top = false, n = 0;
+  while (NM.streetState().ride && n++ < 9000) {
+    await s.run(1);
+    const m = NM.streetState(), seat = NM.trainSeat(m.train);
+    if (seat.y === T.RT && seat.x > 400 && !top) {
+      top = true;
+      assert.ok(Math.abs(m.cam.x + 80 - seat.x) < 60 && Math.abs(m.cam.y + 60 - seat.y) < 70, "the view follows the train behind the backyard");
+    }
+  }
+  assert.ok(top, "the ride goes round the top");
   const end = NM.streetState();
-  assert.ok(!end.ride && Math.abs(end.p.x - (ts.x + ts.w / 2)) < 2 && end.p.y < 300, "back at the station's window");
-  for (let i = 0; i < 6000 && end.train.mode !== "wait"; i++) await s.run(1);
+  assert.ok(!end.ride && NM.walkable(end.p.x, end.p.y) && Math.abs(end.p.x - 176) < 2, "back at the station: " + end.p.x + "," + end.p.y);
+  end.p.x = 196; end.p.y = 326; await s.run(4);
+  for (let i = 0; i < 9000 && end.train.mode !== "wait"; i++) await s.run(1);
   await s.tap("a", 10); await s.tap("a", 10);
-  await s.run(400);
+  assert.ok(NM.streetState().ride, "on again");
+  n = 0;
+  while (NM.trainSeat(NM.streetState().train).y !== T.RT && n++ < 9000) await s.run(1);
+  await s.run(200);
   await s.tap("b", 10);
   const off = NM.streetState();
-  assert.ok(!off.ride && NM.walkable(off.p.x, off.p.y) && off.p.x < NM.TRAIN.STATION - 100, "B gets off on the spot: " + off.p.x);
+  assert.ok(!off.ride && NM.walkable(off.p.x, off.p.y) && off.p.y < 0, "B along the top gets off into the backyard: " + off.p.x + "," + off.p.y);
   assert.equal(NM.S.coins, coins, "riding is free");
   assert.equal(s.stats().bad, 0, "four tones only");
 });
@@ -952,4 +994,118 @@ test("night-market: the claw machine: two goes a coin, a weak claw, the toys go 
   /* the save keeps what you won */
   const s2 = start({ w: 331, h: 359 }, "en", { save: { v: 1, night: 3, plush: { p_duck: 2 } } });
   await s2.run(20); assert.equal(s2.get("NM").S.plush.p_duck, 2);
+});
+
+test("night-market: a backyard behind the upper lane, up a path by the prize counter; kids, a juggler, a lion dance at New Year, the moon at 中秋", { timeout: 60000 }, async () => {
+  const s = start({ w: 331, h: 359 }, "zh");
+  await s.run(20); await s.tap("a", 40); await s.run(250);
+  const NM = s.get("NM"), D = (y, m, d) => new Date(y, m - 1, d, 20);
+  const counter = NM.stall("counter"), fish = NM.stall("fish");
+  assert.ok(fish.open && fish.base > NM.FENCE, "the goldfish tubs stand out in the open by the gate");
+  assert.ok(counter.x > NM.WALK[3].x + NM.WALK[3].w - 1, "the prize counter moved right of the path up");
+  await s.hold("up", 600);
+  const p = NM.streetState().p;
+  assert.ok(p.y < 0 && NM.walkable(p.x, p.y), "the middle aisle and the path lead up into the backyard: " + p.y);
+  /* people stroll up the path into the yard, wander there a while and walk back down */
+  let inYard = 0, walkedUp = 0, cameDown = 0; const seen = new Set();
+  for (let f = 0; f < 60 * 150; f++) {
+    await s.run(1);
+    for (const w of NM.streetState().crowd) {
+      if (!w.who) continue;
+      if (w.up) walkedUp++;
+      if (w.yard != null) { inYard++; seen.add(w); assert.ok(NM.walkable(w.x, w.y), "strolling on the yard's earth: " + w.x + "," + w.y); }
+      else if (seen.has(w) && w.y > NM.WALK[0].y) { cameDown++; seen.delete(w); }
+    }
+  }
+  assert.ok(inYard > 0 && walkedUp > 0 && cameDown > 0, "into the yard and out again: " + inYard + " " + walkedUp + " " + cameDown);
+  const things = NM.yardThings();
+  assert.ok(things.some((o) => o.id === "yoyo"), "a kid with a yo-yo every night");
+  for (const o of things) assert.ok(o.y > NM.TRAIN.RT && o.y < NM.ROWS[0] - 40 && o.x > 0 && o.x < NM.MAP_W, o.id + " stands in the yard");
+  let kites = 0, acro = 0;
+  for (let n = 1; n <= 60; n++) { NM.S.night = n; const y = NM.yardTonight(); kites += y.kite ? 1 : 0; acro += y.acro ? 1 : 0; }
+  assert.ok(kites > 20 && kites < 55 && acro > 25 && acro < 58, "kites and the juggler on most nights: " + kites + " " + acro);
+  NM.today = () => D(2027, 2, 8); NM.startNight();
+  assert.ok(NM.yardThings().some((o) => o.id === "lion") && NM.yardBanner() === "后院有舞狮", "a lion dance at New Year");
+  NM.today = () => D(2026, 9, 25); NM.startNight();
+  assert.ok(NM.yardThings().some((o) => o.id === "moon") && NM.yardBanner() === "后院赏月", "moon viewing at 中秋");
+  await s.run(120);
+  assert.equal(s.stats().bad, 0, "four tones only");
+});
+
+test("night-market: kids never fall over: the yo-yo kid takes your wheels, the others cry and go home to mum", { timeout: 60000 }, async () => {
+  const s = start({ w: 331, h: 359 }, "zh");
+  await s.run(20); await s.tap("a", 40); await s.run(250);
+  const NM = s.get("NM"), game = s.get("game"), g = game.g;
+  let n = 1; while (!(NM.S.night = n, NM.yardTonight()).kite) n++;
+  NM.S.home = {};
+  game.go("street", {}); await s.run(40);
+  const st = NM.streetState(), p = st.p;
+  st.crowd.length = 0;
+  const yoyo = st.yard.find((o) => o.id === "yoyo"), kite = st.yard.find((o) => o.id === "kite");
+  assert.ok(yoyo && kite, "a yo-yo and a kite tonight");
+  const kidAt = (x, y) => ({ kid: { does: "cry" }, x, y });
+  assert.ok(NM.bumpKid({ x: 0, y: 0, v: { x: 50, y: 0 } }, [kidAt(9, 6)]), "a kid is hit by a gentler roll and in a wider box than a grown-up");
+  assert.equal(NM.bumpKid({ x: 0, y: 0, v: { x: 30, y: 0 } }, [kidAt(9, 0)]), null, "but not at a crawl");
+  let m = 1; while (!(NM.S.night = m, NM.yardTonight()).spark || !NM.yardTonight().acro) m++;
+  const ids = NM.yardThings().filter((o) => o.kid).map((o) => o.id).sort().join(",");
+  assert.equal(ids, "kite,spark,sparkler,watchkid,yoyo".split(",").filter((k) => k !== "kite" || NM.yardTonight().kite).sort().join(","), "every kid in the yard can be run into");
+  NM.S.night = n;
+  /* fast into the yo-yo kid on a board: nobody falls, the board is gone, the rental counts you as not rented */
+  NM.S.wheels = "board"; NM.S.wheelsOn = true;
+  p.x = yoyo.x - 12; p.y = yoyo.y; p.v = { x: 110, y: 0 }; p.fall = 0; p.safe = 0;
+  await s.hold("right", 4);
+  assert.ok(!(p.fall > 0), "you stay up");
+  assert.equal(NM.S.wheels, ""); assert.equal(NM.onWheels(), null);
+  assert.ok(yoyo.say > 0 && yoyo.sayLine[0] === "拿来吧你！", "拿来吧你！");
+  assert.ok(st.yard.includes(yoyo), "the yo-yo kid stays");
+  NM.S.coins = 3; let done = NM.rentWheels();
+  await s.tap("a", 10); await s.tap("a", 10); await s.tap("a", 10);
+  await done;
+  assert.equal(NM.S.coins, 2, "and you can rent again for a coin");
+  /* fast into the kite kid: tears, off home, not back tonight */
+  NM.S.wheels = "skates"; NM.S.wheelsOn = true;
+  await s.run(80);
+  p.x = kite.x - 12; p.y = kite.y; p.v = { x: 110, y: 0 }; p.fall = 0; p.safe = 0;
+  await s.hold("right", 4);
+  assert.ok(!(p.fall > 0) && NM.onWheels() === "skates", "you stay up, wheels on");
+  assert.ok(kite.leaving > 0 && kite.sayLine[0] === "呜……我要找妈妈！");
+  assert.equal(NM.S.home.kite, 1);
+  for (const l of ["拿来吧你！", "Mine now!", "呜……我要找妈妈！", "Waaah! I want my mum!"]) assert.ok(g.measure(l) < 150, l);
+  await s.run(300);
+  assert.ok(!st.yard.includes(kite) && !NM.yardThings().some((o) => o.id === "kite"), "gone home for the night");
+  assert.equal(s.stats().bad, 0, "four tones only");
+  const s2 = start({ w: 331, h: 359 }, "en", { save: { v: 1, night: n, home: { kite: 1, watchkid: 1, yoyo: 1, x: 2 } } });
+  await s2.run(20); assert.deepEqual(s2.get("NM").S.home, { kite: 1, watchkid: 1 }, "the save keeps who went home");
+  NM.startNight();
+  assert.deepEqual(NM.S.home, {}, "a new night, everyone back");
+});
+
+test("night-market: the sugar painter's wheel: a coin a spin, the dragon's slice is thin and pays the most", { timeout: 60000 }, async () => {
+  const s = start({ w: 331, h: 359 }, "zh");
+  await s.run(20); await s.tap("a", 40); await s.run(250);
+  const NM = s.get("NM"), game = s.get("game"), C = NM.candy;
+  assert.equal(C.FIGS.reduce((a, f) => a + f.w, 0), 360, "the slices make a whole wheel");
+  const dragon = C.FIGS.find((f) => f.id === "dragon");
+  assert.ok(C.FIGS.every((f) => f === dragon || (f.tix < dragon.tix && f.w > dragon.w)), "the dragon: thinnest, best paid");
+  for (const f of C.FIGS) for (const l of f.lines) for (const v of l) assert.ok(v >= 0 && v <= 40, f.id + " fits its box");
+  for (let d = 0; d < 360; d += 5) assert.equal(C.FIGS[C.sliceAt(d)].from <= d && d < C.FIGS[C.sliceAt(d)].to, true);
+  const pay = C.FIGS.reduce((a, f) => a + f.tix * f.w / 360, 0);
+  assert.ok(pay > 2.5 && pay < 5, "about three tickets a coin on average: " + pay.toFixed(2));
+  const sp = { a: 0, v: 16 }; let n = 0;
+  while (C.spinStep(sp, 1 / 60) && n++ < 6000) {}
+  assert.ok(n < 60 * 10 && sp.a > 360, "a hard spin goes round and stops by itself in " + (n / 60).toFixed(1) + " s");
+  NM.S.coins = 5; const tix = NM.S.tix;
+  game.go("candy", {}); await s.run(40);
+  assert.equal(NM.current, "candy");
+  await s.tap("a", 4);                        /* the first-time tip */
+  await s.hold("a", 30);                      /* wind and let go */
+  let k = 0;
+  while (!NM.busy && k++ < 2000) await s.run(1);
+  const st = NM.candyState();
+  assert.ok(NM.busy && st.mode === "paint" && st.fig, "it stopped on a picture and the painter drew it");
+  assert.equal(NM.S.tix, tix + st.fig.tix, "the picture's tickets");
+  assert.equal(NM.ownerSaid.stall, "candy", "the painter says a word");
+  await s.tap("b", 40);
+  assert.ok(!NM.busy, "B walks back out");
+  assert.equal(s.stats().bad, 0, "four tones only");
 });
