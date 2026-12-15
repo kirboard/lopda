@@ -478,7 +478,7 @@ test("night-market: the stalls sit inside the map, one lane each, none overlappi
       assert.ok(lane[i].x + lane[i].w / 2 >= walk.x && lane[i].x + lane[i].w / 2 <= walk.x + walk.w, lane[i].id + " can be walked up to");
     }
   }
-  assert.ok(NM.stall("pusher") && NM.stall("rent").closed, "the coin pusher, and an empty stall across from it");
+  assert.ok(NM.stall("pusher") && NM.stall("skate") && !NM.stall("skate").closed, "the coin pusher, and the skate rental across from it");
 });
 
 test("night-market: about one night in three a goose walks the ring toss; ringing it pays big and it runs off", { timeout: 30000 }, async () => {
@@ -833,4 +833,56 @@ test("night-market: New Year music from 除夕 to 元宵, every tune parses", as
     const r = global.window.LopdaChip.parse(song);
     assert.ok(r && !r.error, k + ": " + (r && r.error));
   }
+});
+
+test("night-market: skates and a board for a coin, twice as fast, and a fast bump knocks you both down", { timeout: 60000 }, async () => {
+  const s = start({ w: 331, h: 359 }, "zh");
+  await s.run(20); await s.tap("a", 40); await s.run(250);
+  const NM = s.get("NM"), g = s.get("game").g;
+  assert.equal(NM.stallName(NM.stall("skate")), "轮滑滑板");
+  assert.ok(NM.claimable().includes("skate"), "a forum person may keep the rental");
+  /* the rules: speed up to about twice walking, coast to a stop when you let go */
+  for (const k of ["skates", "board"]) {
+    let v = { x: 0, y: 0 };
+    for (let i = 0; i < 120; i++) v = NM.glide(v, 1, 0, 1 / 60, k);
+    assert.ok(NM.speed(v) >= 1.9 * NM.WALK_SPEED && NM.speed(v) <= 2.2 * NM.WALK_SPEED, k + " " + NM.speed(v));
+    let n = 0; while (NM.speed(v) > 0 && n < 600) { v = NM.glide(v, 0, 0, 1 / 60, k); n++; }
+    assert.ok(n > 30 && n < 180, k + " coasts " + n + " frames");
+  }
+  const walker = (x, y) => ({ who: { look: NM.me().look }, x, y, vx: 0, vy: 0, sp: 0, ph: 0 });
+  assert.equal(NM.bump({ x: 0, y: 0, v: { x: 50, y: 0 } }, [walker(5, 0)]), null, "slow: you roll past");
+  assert.ok(NM.bump({ x: 0, y: 0, v: { x: 90, y: 0 } }, [walker(5, 0)]), "fast: a bump");
+  assert.equal(NM.bump({ x: 0, y: 0, v: { x: 90, y: 0 } }, [walker(-5, 0)]), null, "never someone behind you");
+  assert.equal(NM.bump({ x: 0, y: 0, v: { x: 90, y: 0 } }, [Object.assign(walker(5, 0), { who: null, pet: "cat" })]), null, "cats and dogs dodge");
+  const side = NM.walkFrames(NM.me(), 2)[0], lying = NM.lying(side);
+  assert.equal(lying.w, side.h); assert.ok(lying.h <= side.w);
+  /* renting: one coin, skates on */
+  NM.S.coins = 5; NM.S.wheels = ""; NM.S.wheelsOn = false;
+  let done = NM.rentWheels();
+  await s.tap("a", 10); await s.tap("a", 10); await s.tap("a", 10);
+  await done;
+  assert.equal(NM.S.coins, 4); assert.equal(NM.S.wheels, "skates"); assert.equal(NM.onWheels(), "skates");
+  /* on the street: roll right along the lower lane, faster than walking */
+  NM.S.wheels = "board"; NM.S.wheelsOn = true;
+  const st = NM.streetState(), p = st.p;
+  st.crowd.length = 0; p.x = 300; p.y = 310; p.v = { x: 0, y: 0 }; p.fall = 0; p.safe = 0;
+  await s.hold("right", 90);
+  assert.ok(NM.speed(p.v) > 1.5 * NM.WALK_SPEED || p.x > 400, "rolling fast: " + p.x);
+  /* someone ahead: you both go down */
+  const w = walker(0, 0); w.who = st.cast[0];
+  p.x = 300; p.y = 310; p.v = { x: 110, y: 0 }; p.safe = 0;
+  w.x = 312; w.y = 310; st.crowd.push(w);
+  await s.hold("right", 4);
+  assert.ok(w.down > 0, "they fall"); assert.ok(p.fall > 0, "you fall");
+  for (const lang of ["zh", "en"]) for (const l of [["哎哟！", "Ow!"], ["哎呀……", "Oops..."]]) assert.ok(g.measure(l[lang === "zh" ? 0 : 1]) < 60);
+  await s.run(200);
+  assert.ok(!(p.fall > 0) && !(w.down > 0), "and get up again");
+  assert.equal(s.stats().bad, 0, "four tones only");
+  /* the rental is for one night; the save keeps it until then */
+  NM.startNight();
+  assert.equal(NM.S.wheels, ""); assert.equal(NM.onWheels(), null);
+  const s2 = start({ w: 331, h: 359 }, "en", { save: { v: 1, night: 3, wheels: "board", wheelsOn: true } });
+  await s2.run(20); assert.equal(s2.get("NM").onWheels(), "board");
+  const s3 = start({ w: 331, h: 359 }, "en", { save: { v: 1, night: 3, wheels: "jetpack", wheelsOn: true } });
+  await s3.run(20); assert.equal(s3.get("NM").onWheels(), null);
 });

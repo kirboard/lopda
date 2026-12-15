@@ -4,12 +4,12 @@
   "name": "地板夜市",
   "glyph": "市",
   "category": "game",
-  "version": "0.12.0",
-  "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、遥控车船，小吃、小宠物、算命摊，还能坐小火车、看戏台。一晚 20 个币，周末有烟花，赢来的票换奖品、扭扭蛋。",
+  "version": "0.13.0",
+  "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、遥控车船，小吃、小宠物、算命摊，坐小火车、看戏台、滑滑板。一晚 20 个币，周末有烟花，赢来的票换奖品、扭扭蛋。",
   "i18n": {
     "zh": {
       "name": "地板夜市",
-      "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、遥控车船，小吃、小宠物、算命摊，还能坐小火车、看戏台。一晚 20 个币，周末有烟花，赢来的票换奖品、扭扭蛋。"
+      "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、遥控车船，小吃、小宠物、算命摊，坐小火车、看戏台、滑滑板。一晚 20 个币，周末有烟花，赢来的票换奖品、扭扭蛋。"
     },
     "en": {
       "name": "NightMkt",
@@ -215,6 +215,30 @@
           "op": "set",
           "path": "save.fest",
           "value": "$arg"
+        }
+      ]
+    },
+    {
+      "id": "wheels",
+      "zh": "今晚穿上轮滑鞋或滑板：skates 或 board",
+      "en": "Wheels on tonight: skates or board",
+      "arg": {
+        "type": "choice",
+        "choices": [
+          "skates",
+          "board"
+        ]
+      },
+      "ops": [
+        {
+          "op": "set",
+          "path": "save.wheels",
+          "value": "$arg"
+        },
+        {
+          "op": "set",
+          "path": "save.wheelsOn",
+          "value": true
         }
       ]
     }

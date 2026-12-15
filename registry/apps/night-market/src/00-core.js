@@ -58,13 +58,14 @@ NM.nightBands = nightBands;
     ate: {dish id: times eaten}, fw: tonight's fireworks reason | null, fwShown: night of the last show,
     fortune: {night, i} | null, goose: a goose at the ring toss tonight, carts: tonight's carts [ids], 19-keepers.js,
     show: tonight's show on the stage, "" | "puppet" | "acro", 38-stage.js,
-    fest: the festival the night started on, "" or a key of NM.FESTS, 29-festivals.js}
+    fest: the festival the night started on, "" or a key of NM.FESTS, 29-festivals.js,
+    wheels: what you rented tonight, "" | "skates" | "board", wheelsOn: whether you have them on, 21-wheels.js}
    me is how you look on the street (src/25-me.js); a code that does not read is dropped, the default look comes back.
    A save that cannot be read, or one from a newer version, is never written over (SPEC.md 8). */
 var SAVE_V = 1;
 NM.S = null; NM.saveOk = false; NM.saveMsg = null;
 function freshSave() {
-  return { v: SAVE_V, night: 0, coins: 0, tix: 0, nightTix: 0, best: 0, events: [], owned: {}, caps: {}, tips: {}, played: 0, prizes: 0, endShown: 0, me: null, ate: {}, fw: null, fwShown: 0, fortune: null, goose: false, carts: [], show: "", fest: "" };
+  return { v: SAVE_V, night: 0, coins: 0, tix: 0, nightTix: 0, best: 0, events: [], owned: {}, caps: {}, tips: {}, played: 0, prizes: 0, endShown: 0, me: null, ate: {}, fw: null, fwShown: 0, fortune: null, goose: false, carts: [], show: "", fest: "", wheels: "", wheelsOn: false };
 }
 NM.load = function () {
   return game.load("save").then(function (v) {
@@ -83,6 +84,7 @@ NM.load = function () {
     if (Array.isArray(v.carts)) S.carts = v.carts.filter(function (c, i, a) { return NM.CARTS.indexOf(c) >= 0 && a.indexOf(c) === i; }).slice(0, 2);
     if (S.night > 0 && !(S.carts && S.carts.length)) S.carts = NM.rollCarts(S.night);   /* never a night with no cart */
     if (typeof v.fest === "string" && NM.FESTS[v.fest]) S.fest = v.fest;
+    if (typeof v.wheels === "string" && NM.WHEELS[v.wheels]) { S.wheels = v.wheels; S.wheelsOn = v.wheelsOn === true; }
     if (v.fortune && typeof v.fortune.night === "number" && NM.FORTUNES[v.fortune.i]) S.fortune = { night: v.fortune.night, i: v.fortune.i };
     if (typeof v.me === "string" && NMPeople.decode(v.me).look) S.me = v.me;
     NM.S = S; NM.saveOk = true;
@@ -123,6 +125,7 @@ NM.startNight = function () {
   S.carts = NM.rollCarts(S.night);   /* 19-keepers.js: one or two carts at the far end of the upper lane */
   S.fest = NM.festOf(NM.today());   /* 29-festivals.js: 过年, 元宵, 端午, 七夕 or 中秋 by the phone's date */
   S.show = NM.rollShow(S.night);   /* 38-stage.js: about one night in three, shadow puppets or acrobats */
+  S.wheels = ""; S.wheelsOn = false;   /* 21-wheels.js: the rental is for one night */
   NM.save();
 };
 NM.payCoin = function () {
@@ -235,6 +238,7 @@ NM.SFX = {
   ticket: { wave: "triangle", from: 1500, to: 1500, ms: 30, vol: 0.25 },
   coin: { wave: "triangle", from: 900, to: 1800, ms: 90, vol: 0.4 },
   step: { wave: "noise", from: 300, to: 200, ms: 25, vol: 0.12 },
+  roll: { wave: "noise", from: 160, to: 130, ms: 60, vol: 0.07 },
   whoosh: { wave: "noise", from: 900, to: 300, ms: 260, attack: 60, vol: 0.3 },
   charge: { wave: "triangle", from: 300, to: 300, ms: 40, vol: 0.15 },
   clink: { wave: "square", duty: 1, from: 1900, to: 1600, ms: 80, vol: 0.22 },
