@@ -246,3 +246,15 @@ Later (owner, 2026-12-14): the RC cars and the RC boats feel a little alike; eac
   sold. Someone who keeps a game stall (always open) no longer walks the street; a dish's keeper still does.
 - The owner collects the replies into `NM.FORUM` by hand, in the order they were posted, and runs the bundler, which
   adds the new characters to the font block.
+
+## Step 4, slice 10: fewer shut stalls, and New Year music (owner, 2026-12-15)
+
+- The owner found too many shutters down. All five food stalls now open every night (`NM.dishCount` is 5; the five
+  dishes still rotate from night to night). Every night has one or two carts (half the nights each), never none. An
+  empty cart slot is no longer a parked cart under a tarp: it is two benches and a small table under a string of
+  bulbs, sign 长椅 / Benches, with one line when you walk up ("Two benches and a table. Sit a while."). This replaces
+  the shutters and tarps of slice 5.
+- What stays shut is the two 招租 / For rent spots; slices 11 and 12 fill them (a skate rental, a claw machine).
+- From 除夕 to 元宵 by the phone's date (`NM.newYearWeeks`, the lunar dates of `NM.SPRING` and the 元宵 table), the
+  title and the street play an original New Year tune instead (`NM.song`): C major pentatonic at 132 bpm over
+  off-beat chords, with gong-and-drum noise, quoting no existing New Year song. The night's opening jingle stays.

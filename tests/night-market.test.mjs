@@ -336,23 +336,22 @@ test("night-market: every stall but the booth and the stage has its keeper; a bi
   assert.equal(s.stats().bad, 0, "four tones only");
 });
 
-test("night-market: three to five dishes a night, a coin each, the save counts what you have tasted", async () => {
+test("night-market: five dishes every night, a coin each, the save counts what you have tasted", async () => {
   const s = start({ w: 331, h: 359 });
   await s.run(20); await s.tap("a", 40); await s.run(250);
   const NM = s.get("NM"), g = s.get("game").g;
   const tonight = NM.foodTonight().map((d) => d.id);
-  assert.equal(new Set(tonight).size, NM.dishCount(NM.S.night), "different dishes, as many as tonight's count");
+  assert.equal(new Set(tonight).size, 5, "five different dishes");
   assert.deepEqual(NM.foodTonight().map((d) => d.id), tonight, "the same ones all night");
-  const seen = new Set(), counts = { 3: 0, 4: 0, 5: 0 };
+  const seen = new Set();
   for (let n = 1; n <= 400; n++) {
-    NM.S.night = n; counts[NM.dishCount(n)]++;
+    NM.S.night = n;
     const f = NM.foodTonight();
-    assert.ok(f.length >= 3 && f.length <= 5 && new Set(f.map((d) => d.id)).size === f.length);
+    assert.ok(f.length === 5 && new Set(f.map((d) => d.id)).size === 5, "five dishes on night " + n);
     f.forEach((d) => { assert.ok(!d.cart, "a cart's snack never takes a food stall"); seen.add(d.id); });
-    for (const k of [3, 4]) assert.equal(NM.dishAt(NM.stall("food" + (k + 1))) == null, f.length <= k, "food" + (k + 1) + " opens only with a dish");
+    for (let k = 1; k <= 5; k++) assert.ok(NM.dishAt(NM.stall("food" + k)), "food" + k + " is open on night " + n);
   }
   assert.equal(seen.size, NM.FOODS.filter((d) => !d.cart).length, "every dish comes round");
-  for (const k of [3, 4, 5]) assert.ok(counts[k] > 60, "three, four and five dishes all happen: " + JSON.stringify(counts));
   NM.S.night = 1;
   for (const d of NM.FOODS.concat(NM.GOODS)) {
     assert.ok(NM.ART[(d.goods ? "goods_" : "food_") + d.id] || d.opts.every((o) => NM.ART[o[2]]), d.id + " is drawn");
@@ -547,7 +546,7 @@ test("night-market: the coin pusher keeps every token, pays for what falls off t
   assert.equal(s.stats().bad, 0, "four tones only");
 });
 
-test("night-market: some nights one or two carts come; snacks are counted, film and cases are just for fun", { timeout: 30000 }, async () => {
+test("night-market: one or two carts come every night, an empty slot is benches; snacks are counted, film and cases are just for fun", { timeout: 30000 }, async () => {
   const s = start({ w: 331, h: 359 });
   await s.run(20); await s.tap("a", 40); await s.run(250);
   const NM = s.get("NM"), g = s.get("game").g;
@@ -558,7 +557,10 @@ test("night-market: some nights one or two carts come; snacks are counted, film 
     assert.equal(new Set(c).size, c.length, "never the same cart twice");
     assert.deepEqual(NM.rollCarts(k), c, "the same carts whenever that night comes");
   }
-  assert.ok(n[0] > 60 && n[1] > 120 && n[2] > 80, JSON.stringify(n));
+  assert.ok(n[0] === 0 && n[1] > 140 && n[2] > 140, JSON.stringify(n));
+  NM.S.carts = ["seeds"];
+  assert.ok(!NM.benches(NM.stall("cart1")) && NM.benches(NM.stall("cart2")), "a one-cart night: the second slot is benches");
+  assert.equal(NM.stallName(NM.stall("cart2")), "长椅");
   assert.equal(seen.size, 4, "all four carts come round");
   NM.startNight();
   assert.deepEqual(NM.S.carts, NM.rollCarts(NM.S.night), "the night rolls its carts");
@@ -734,7 +736,7 @@ test("night-market: a night begun by an older version gets its carts and show wh
   const store2 = { save: { v: 1, night: 9, coins: 12, carts: [], show: "" } };
   const s2 = start({ w: 331, h: 359 }, "en", store2);
   await s2.run(20);
-  assert.equal(s2.get("NM").S.carts.length, 0, "a night that rolled no carts keeps none");
+  assert.ok(s2.get("NM").S.carts.length >= 1, "a night saved with no carts gets them now: never a night with no cart");
 });
 
 test("night-market: a festival night by the phone's date: its name, its dish on the first food stall, lanterns, a moon", { timeout: 60000 }, async () => {
@@ -760,7 +762,7 @@ test("night-market: a festival night by the phone's date: its name, its dish on 
       assert.ok(g.measure(title) <= 136, title);
     }
     assert.ok(NM.ART["food_" + NM.FESTS[k].food.id], k + " has a picture");
-    for (const l of NM.bannerFood(g)) assert.ok(g.measure(l) <= 132, l);
+    for (const l of NM.bannerFood(g)) assert.ok(g.measure(l) <= 132, l + " " + g.measure(l) + " " + k);
   }
   /* the festival dish costs a coin and is not one of the everyday dishes counted */
   NM.S.fest = "duanwu"; NM.S.coins = 5; NM.S.ate = {};
@@ -805,4 +807,30 @@ test("night-market: a forum reply may ask for a stall; first come, first served,
   const page = read("special/floor-market/index.html"), block = page.slice(page.indexOf("var STALLS = ["), page.indexOf("window.LOPDA_FM_STALLS"));
   const ids = [...block.matchAll(/\["([a-z0-9]+)", "/g)].map((m) => m[1]);
   assert.deepEqual(ids.slice().sort(), NM.claimable().slice().sort());
+});
+
+test("night-market: New Year music from 除夕 to 元宵, every tune parses", async () => {
+  const s = start({ w: 331, h: 359 });
+  await s.run(20);
+  const NM = s.get("NM");
+  const D = (y, m, d) => new Date(y, m - 1, d);
+  /* 2027: 初一 is 6 February, so 除夕 is the 5th; 元宵 is 20 February */
+  assert.equal(NM.newYearWeeks(D(2027, 2, 4)), false, "the day before 除夕");
+  assert.equal(NM.newYearWeeks(D(2027, 2, 5)), true, "除夕");
+  assert.equal(NM.newYearWeeks(D(2027, 2, 12)), true);
+  assert.equal(NM.newYearWeeks(D(2027, 2, 20)), true, "元宵");
+  assert.equal(NM.newYearWeeks(D(2027, 2, 21)), false, "the day after 元宵");
+  assert.equal(NM.newYearWeeks(D(2026, 12, 15)), false);
+  NM.today = () => D(2027, 2, 8);
+  assert.equal(NM.song("title"), NM.MUSIC.spring);
+  assert.equal(NM.song("street"), NM.MUSIC.springSt);
+  NM.today = () => D(2027, 5, 8);
+  assert.equal(NM.song("title"), NM.MUSIC.title);
+  assert.equal(NM.song("street"), NM.MUSIC.street);
+  global.window = global.window || {};
+  createRequire(import.meta.url)(join(ROOT, "runtime/chip.js"));
+  for (const [k, song] of Object.entries(NM.MUSIC)) {
+    const r = global.window.LopdaChip.parse(song);
+    assert.ok(r && !r.error, k + ": " + (r && r.error));
+  }
 });

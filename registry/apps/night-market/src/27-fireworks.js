@@ -7,6 +7,7 @@
 (function () {
   /* 初一 of each year, MMDD, from 2026 */
   var SPRING = [217, 206, 126, 213, 203, 123, 211, 131, 219, 208, 128, 215, 204, 124, 212];
+  NM.SPRING = SPRING;   /* 29-festivals.js reads it for the New Year music's weeks */
   NM.FW_TEXT = {
     weekend: ["今晚有烟花！", "Fireworks tonight!"],
     newyear: ["元旦有烟花！", "New Year fireworks!"],

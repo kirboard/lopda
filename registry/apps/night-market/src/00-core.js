@@ -81,7 +81,7 @@ NM.load = function () {
     if (v.show === "" || v.show === "puppet" || v.show === "acro") S.show = v.show;
     else if (S.night > 0) S.show = NM.rollShow(S.night);
     if (Array.isArray(v.carts)) S.carts = v.carts.filter(function (c, i, a) { return NM.CARTS.indexOf(c) >= 0 && a.indexOf(c) === i; }).slice(0, 2);
-    else if (S.night > 0) S.carts = NM.rollCarts(S.night);
+    if (S.night > 0 && !(S.carts && S.carts.length)) S.carts = NM.rollCarts(S.night);   /* never a night with no cart */
     if (typeof v.fest === "string" && NM.FESTS[v.fest]) S.fest = v.fest;
     if (v.fortune && typeof v.fortune.night === "number" && NM.FORTUNES[v.fortune.i]) S.fortune = { night: v.fortune.night, i: v.fortune.i };
     if (typeof v.me === "string" && NMPeople.decode(v.me).look) S.me = v.me;
@@ -120,7 +120,7 @@ NM.startNight = function () {
   S.events = ev;
   S.fw = NM.fwReason(NM.today());   /* 27-fireworks.js: weekends, 元旦, 除夕 and 初一 by the phone's date */
   S.goose = LoGame.rng(S.night * 4441 + 17).next() < 0.35;   /* about one night in three a goose walks the ring toss's mat */
-  S.carts = NM.rollCarts(S.night);   /* 19-keepers.js: none, one or two carts at the far end of the upper lane */
+  S.carts = NM.rollCarts(S.night);   /* 19-keepers.js: one or two carts at the far end of the upper lane */
   S.fest = NM.festOf(NM.today());   /* 29-festivals.js: 过年, 元宵, 端午, 七夕 or 中秋 by the phone's date */
   S.show = NM.rollShow(S.night);   /* 38-stage.js: about one night in three, shadow puppets or acrobats */
   NM.save();

@@ -33,6 +33,16 @@
     for (var k in DAYS) if (DAYS[k][i] === md) return k;
     return "";
   };
+  /* the New Year weeks, by the phone's date: from 除夕 to 元宵 (正月十五), both days in. The title and the street play the
+     New Year tune then (15-music.js, owner 2026-12-15). Read when the music starts, not kept in the save. */
+  NM.newYearWeeks = function (d) {
+    var i = d.getFullYear() - 2026, sp = NM.SPRING[i], yx = DAYS.yuanxiao[i];
+    if (!sp || !yx) return false;
+    var day = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    var eve = new Date(d.getFullYear(), Math.floor(sp / 100) - 1, sp % 100 - 1).getTime();
+    var end = new Date(d.getFullYear(), Math.floor(yx / 100) - 1, yx % 100).getTime();
+    return day >= eve && day <= end;
+  };
   NM.fest = function () { var f = NM.S && NM.S.fest; return (f && NM.FESTS[f]) || null; };
   NM.festName = function () { var f = NM.fest(); return f ? t(f.name[0], f.name[1]) : ""; };
   NM.lamps = function () { var f = NM.fest(); return !!(f && f.lamps); };

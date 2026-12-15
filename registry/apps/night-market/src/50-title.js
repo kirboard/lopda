@@ -147,7 +147,7 @@
   game.scene("title", {
     enter: function () {
       NM.current = "title"; NM.leave(null); NM.bands = null; busy = false;
-      game.ambience(null); game.music(NM.MUSIC.title);
+      game.ambience(null); game.music(NM.song("title"));
       unmount(); mount(); refresh();
     },
     update: function () {

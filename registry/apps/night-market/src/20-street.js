@@ -224,13 +224,23 @@ NM.walkable = function (x, y) {
       }
     }
   }
-  /* a cart slot with no cart tonight: a cart parked under its tarp at the back, roped shut */
-  function parked(g, sx, w) {
-    var x = sx + 10, cw = w - 20;
-    g.rect(x, 78, cw, 26, DARK); g.dither(x, 78, cw, 26, MID, 1);
-    g.rect(x - 2, 74, cw + 4, 5, MID); g.rect(x - 2, 74, cw + 4, 1, PAPER);
-    for (var k = x + 8; k < x + cw - 4; k += 14) g.rect(k, 75, 1, 29, INK);
-    for (var wh = 0; wh < 2; wh++) { var wx = x + 8 + wh * (cw - 16); NM.disc(g, wx, OLD_GROUND - 6, 5, 5, INK); NM.disc(g, wx, OLD_GROUND - 6, 3, 3, DARK); }
+  /* a cart slot with no cart tonight: two benches and a little table under a string of bulbs, a place to sit */
+  function benches(g, sx, w) {
+    var y = OLD_GROUND, cx = sx + Math.floor(w / 2);
+    for (var i = sx + 4; i < sx + w - 4; i += 6) g.pixel(i, 60 + ((i - sx) % 12 < 6 ? 0 : 1), DARK);
+    for (var b = sx + 6; b < sx + w - 6; b += 12) { g.sprite(A.bulb, b, 61); g.dither(b - 6, 66, 13, 5, DARK, 2); }
+    g.rect(sx + 3, 58, 2, y - 58, DARK); g.rect(sx + w - 5, 58, 2, y - 58, DARK);
+    /* the table: a round top seen from the side, one leg */
+    g.rect(cx - 8, y - 16, 17, 3, PAPER); g.rect(cx - 8, y - 13, 17, 1, DARK); g.rect(cx - 1, y - 13, 3, 11, MID);
+    g.rect(cx - 5, y - 2, 11, 2, DARK);
+    /* a bench either side: seat, back, legs */
+    for (var k = 0; k < 2; k++) {
+      var bx = k ? cx + 13 : sx + 8, bw = Math.min(20, cx - 12 - (sx + 8));
+      g.rect(bx, y - 20, bw, 2, MID); g.rect(bx, y - 11, bw, 3, PAPER); g.rect(bx, y - 8, bw, 1, DARK);
+      g.rect(bx + 1, y - 18, 1, 7, DARK); g.rect(bx + bw - 2, y - 18, 1, 7, DARK);
+      g.rect(bx + 1, y - 8, 2, 8, DARK); g.rect(bx + bw - 3, y - 8, 2, 8, DARK);
+    }
+    sign(g, cx, 29, t("长椅", "Benches"));
   }
   function glow(g, cx, cy) {
     g.sprite(A.bulb, cx - 1, cy);
@@ -350,7 +360,7 @@ NM.walkable = function (x, y) {
     var dy = base(s) - OLD_GROUND, sx = s.x;
     if (sx > cam.x + 160 || sx + s.w < cam.x || base(s) - 104 > cam.y + VIEW_H || base(s) < cam.y) return;
     g.origin(-cam.x, HUD - cam.y + dy);
-    if (s.cart != null && !NM.dishAt(s)) { parked(g, sx, s.w); world(g); return; }
+    if (NM.benches(s)) { benches(g, sx, s.w); world(g); return; }
     if (s.id === "stage") { NM.drawStage(g, sx, s.w, NM.S.show); sign(g, sx + s.w / 2, 29, NM.stallName(s)); world(g); return; }
     roof(g, sx, s.w, 32);
     g.rect(sx + 2, 52, s.w - 4, OLD_GROUND - 52, INK);
@@ -516,9 +526,10 @@ NM.walkable = function (x, y) {
   async function interact() {
     var s = here; if (!s || NM.busy) return;
     NM.busy = true;
+    if (NM.benches(s)) { await game.say(t("两条长椅一张小桌，逛累了坐一会儿。", "Two benches and a table. Sit a while.")); NM.busy = false; return; }
     if (s.closed || (NM.isShop(s) && !NM.dishAt(s))) {
       await game.say(s.closed ? t("空摊位，招租中。还没有人来开张。", "An empty stall, for rent. Nobody has opened it yet.")
-        : s.cart != null ? t("今晚这里没有推车来。", "No cart here tonight.") : t("这个摊今晚没开。", "This stall is closed tonight."));
+        : t("这个摊今晚没开。", "This stall is closed tonight."));
       NM.busy = false; return;
     }
     if (NM.isShop(s)) { await NM.eat(s); NM.busy = false; return; }
@@ -558,7 +569,7 @@ NM.walkable = function (x, y) {
     NM.startNight();
     banner = 4.2;
     game.music(NM.MUSIC.night, { loop: false });
-    game.after(2.6, function () { if (game.top() === STREET) game.music(NM.MUSIC.street); });
+    game.after(2.6, function () { if (game.top() === STREET) game.music(NM.song("street")); });
   }
   async function nightOver() {
     NM.busy = true;
@@ -645,7 +656,7 @@ NM.walkable = function (x, y) {
       here = nearStall(); banner = 0;
       game.ambience(null);
       if (NM.S.night === 0) { newNight(); return; }
-      game.music(NM.MUSIC.street);
+      game.music(NM.song("street"));
       if (args.from && NM.S.coins <= 0 && NM.S.endShown !== NM.S.night) game.after(0.5, nightOver);
     },
     update: function (dt) {

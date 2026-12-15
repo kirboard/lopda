@@ -3,11 +3,11 @@
    is the same person every night. When a round takes a lot of a keeper's tickets, their face goes sour for the rest of
    the night (owner, 2026-12-14): a look of the moment, never part of anyone's code. Later a forum person who names a
    stall stands behind it in their own look.
-   The food stalls on the lower lane open with three to five dishes a night, picked from NM.FOODS by the night's number;
-   the fourth and fifth stalls stay shut on a three-dish night.
+   All five food stalls on the lower lane open every night, five dishes picked from NM.FOODS by the night's number
+   (owner, 2026-12-15: too many shut stalls look bad; it was three to five before).
    A dish costs a coin and pays no tickets: the keeper asks one question, you answer, you eat, and the save keeps count
    of what you have tasted (S.ate).
-   Some nights one or two carts stand at the far end of the upper lane (S.carts, rolled when the night starts): seeds and
+   Every night one or two carts stand at the far end of the upper lane (S.carts, rolled when the night starts): seeds and
    peanuts, sugar-roasted chestnuts, screen film or cases for your handheld. They sell like a food stall; film and cases
    are for fun and are not counted. */
 (function () {
@@ -61,8 +61,8 @@
   NM.CARTS = ["seeds", "chestnut", "film", "cases"];
   NM.food = function (id) { for (var i = 0; i < NM.FOODS.length; i++) if (NM.FOODS[i].id === id) return NM.FOODS[i]; return null; };
   NM.cartItem = function (id) { return NM.food(id) || NM.GOODS.filter(function (g) { return g.id === id; })[0] || null; };
-  /* three to five dishes a night, the same ones every time that night comes round */
-  NM.dishCount = function (night) { var x = LoGame.rng(night * 2027 + 9).next(); return x < 0.4 ? 3 : x < 0.75 ? 4 : 5; };
+  /* five dishes every night, the same ones every time that night comes round */
+  NM.dishCount = function () { return 5; };
   NM.foodTonight = function () {
     var night = (NM.S && NM.S.night) || 1, r = LoGame.rng(night * 104729 + 3), out = [], n = NM.dishCount(night);
     var pool = NM.FOODS.filter(function (f) { return !f.cart; });
@@ -70,9 +70,9 @@
     var f = NM.fest(); if (f) out[0] = f.food;   /* 29-festivals.js: the festival dish takes the first food stall */
     return out;
   };
-  /* tonight's carts: none on about a quarter of the nights, else one or two of the four */
+  /* tonight's carts: one or two of the four, never none (an empty slot is benches, 20-street.js) */
   NM.rollCarts = function (night) {
-    var r = LoGame.rng(night * 3571 + 29), x = r.next(), n = x < 0.25 ? 0 : x < 0.7 ? 1 : 2, pool = NM.CARTS.slice(), out = [];
+    var r = LoGame.rng(night * 3571 + 29), x = r.next(), n = x < 0.5 ? 1 : 2, pool = NM.CARTS.slice(), out = [];
     while (out.length < n) out.push(pool.splice(Math.floor(r.next() * pool.length), 1)[0]);
     return out;
   };
@@ -84,16 +84,18 @@
     return null;
   };
   NM.isShop = function (s) { return !!s && (s.food != null || s.cart != null); };
-  NM.stallName = function (s) { var d = NM.dishAt(s); return T(d ? d.name : s.name); };
+  NM.stallName = function (s) { var d = NM.dishAt(s); return d ? T(d.name) : NM.benches(s) ? t("长椅", "Benches") : T(s.name); };
+  /* a cart slot with no cart tonight holds two benches and a little table, a place to sit, not a shut stall */
+  NM.benches = function (s) { return !!s && s.cart != null && !NM.dishAt(s); };
   /* "tonight's food: crepes, haws, oden" for the night's opening word, wrapped to its window; the carts' line likewise */
   NM.bannerFood = function (g, carts) {
-    /* a line breaks between two dishes, never inside a name */
+    /* a line breaks between two dishes, never inside a name; a line that goes on keeps room for its 、 */
     var list = carts ? ((NM.S && NM.S.carts) || []).map(NM.cartItem).filter(Boolean) : NM.foodTonight();
     if (!list.length) return [];
     var names = list.map(function (d) { return T(d.name); }), lines = [(carts ? t("推车：", "Carts: ") : t("小吃：", "Food: ")) + names[0]], sep = t("、", ", ");
     for (var i = 1; i < names.length; i++) {
-      var last = lines.length - 1, more = lines[last] + sep + names[i];
-      if (g.measure(more) <= 132) lines[last] = more; else { lines[last] += t("、", ","); lines.push(names[i]); }
+      var last = lines.length - 1, more = lines[last] + sep + names[i], tail = i < names.length - 1 ? t("、", ",") : "";
+      if (g.measure(more + tail) <= 132) lines[last] = more; else { lines[last] += t("、", ","); lines.push(names[i]); }
     }
     return lines;
   };
