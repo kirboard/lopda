@@ -181,34 +181,45 @@
     if (ph) out.push(t("摄影：{n}（定时自拍）", "Photo: {n} (self-timer)", { n: ph.id }));
     return out;
   };
+  /* two pictures, the photo and its name card, the same width (owner, 2026-12-15: with the names under it the photo
+     ran long): the card is offered after the photo is saved */
   var B = 6;
-  function photoSize(g) {
-    var lines = NM.photoRoster(g, lay.pw - 4);
-    return { w: lay.pw + B * 2, h: B + lay.ph + 6 + lines.length * g.lineHeight + B, lines: lines };
-  }
-  function drawPhoto(g, size) {
-    g.rect(0, 0, size.w, size.h, PAPER);
+  function drawPhoto(g, w, h) {
+    g.rect(0, 0, w, h, PAPER);
     g.origin(gOx + B, gOy + B);
     drawBack(g, lay.pw, lay.ph);
     drawRows(g, false, false);
     g.origin(gOx, gOy);
-    g.rect(0, B + lay.ph, size.w, size.h - B - lay.ph, PAPER);
+    g.rect(0, B + lay.ph, w, h - B - lay.ph, PAPER);
     g.frame(B - 1, B - 1, lay.pw + 2, lay.ph + 2, INK);
-    for (var i = 0; i < size.lines.length; i++) g.text(size.lines[i], B + 2, B + lay.ph + 4 + i * g.lineHeight, { color: DARK });
+  }
+  function drawNames(g, w, h, lines) {
+    g.rect(0, 0, w, h, PAPER);
+    g.text(lay.title, B + 2, B, { color: INK });
+    g.line(B, B + g.lineHeight + 2, w - B - 1, B + g.lineHeight + 2, MID);
+    for (var i = 0; i < lines.length; i++) g.text(lines[i], B + 2, B + g.lineHeight + 6 + i * g.lineHeight, { color: DARK });
   }
   var gOx = 0, gOy = 0;
-  /* the photo in tones, drawn 160 x 144 at a time into the world and read back (lo-game has one surface) */
-  NM.photoTones = function (g) {
-    var size = photoSize(g), buf = new Uint8Array(size.w * size.h);
-    for (var ty = 0; ty < size.h; ty += 144) for (var tx = 0; tx < size.w; tx += 160) {
+  /* a picture in tones, drawn 160 x 144 at a time into the world and read back (lo-game has one surface) */
+  function tiles(g, w, h, draw) {
+    var buf = new Uint8Array(w * h);
+    for (var ty = 0; ty < h; ty += 144) for (var tx = 0; tx < w; tx += 160) {
       g.clip(); g.clear(PAPER);
       gOx = -tx; gOy = -ty; g.origin(gOx, gOy);
-      drawPhoto(g, size);
+      draw();
       g.origin(0, 0);
-      for (var y = 0; y < 144 && ty + y < size.h; y++) for (var x = 0; x < 160 && tx + x < size.w; x++) buf[(ty + y) * size.w + tx + x] = g.get(x, y);
+      for (var y = 0; y < 144 && ty + y < h; y++) for (var x = 0; x < 160 && tx + x < w; x++) buf[(ty + y) * w + tx + x] = g.get(x, y);
     }
     gOx = 0; gOy = 0; g.origin(0, 0); g.clip();
-    return { w: size.w, h: size.h, px: buf };
+    return { w: w, h: h, px: buf };
+  }
+  /* the photo, with its name card as .names */
+  NM.photoTones = function (g) {
+    var w = lay.pw + B * 2, h = B + lay.ph + B, lines = NM.photoRoster(g, w - B * 2 - 4);
+    var ph = tiles(g, w, h, function () { drawPhoto(g, w, h); });
+    var nh = B + g.lineHeight + 6 + lines.length * g.lineHeight + B;
+    ph.names = tiles(g, w, nh, function () { drawNames(g, w, nh, lines); });
+    return ph;
   };
   /* tones to a PNG at twice the size, written with putImageData only */
   function png(ph) {
@@ -225,19 +236,26 @@
       return c.toDataURL("image/png");
     } catch (e) { return null; }
   }
-  NM.photoFile = function () {
+  NM.photoFile = function (what) {
     var d = NM.today(), z = function (n) { return (n < 10 ? "0" : "") + n; };
-    return "nightmkt-photo-" + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + ".png";
+    return "nightmkt-" + (what || "photo") + "-" + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + ".png";
   };
+  async function save(pic, what) {
+    var data = png(pic);
+    if (!data || typeof PAD === "undefined" || !PAD || typeof PAD.exportFile !== "function") return "none";
+    try { return await PAD.exportFile({ name: NM.photoFile(what), type: "image/png", data: data }); } catch (e) { return "none"; }
+  }
   async function deliver(ph) {
-    var data = png(ph), r = "none";
-    if (data && typeof PAD !== "undefined" && PAD && typeof PAD.exportFile === "function") {
-      try { r = await PAD.exportFile({ name: NM.photoFile(), type: "image/png", data: data }); } catch (e) { r = "none"; }
+    var r = await save(ph, "photo"), rn = null;
+    if (r === "saved" && ph.names) {
+      var i = await game.choose([t("存名单", "Save names"), t("不用了", "No thanks")], { title: t("名单也存一张吗？", "Save the names too?") });
+      if (i === 0) rn = await save(ph.names, "names");
     }
     var S = NM.S;
     S.coins = 0; S.endShown = S.night; NM.save();
     await game.say([
-      r === "saved" ? t("照片洗好了，存到手机里了。", "The photo is developed and saved.") : r === "cancelled" ? t("照片没有存。", "The photo was not saved.") : t("这台掌机存不了照片。", "This handheld cannot save the photo."),
+      r === "saved" ? (rn === "saved" ? t("照片和名单都存到手机里了。", "The photo and the names are saved.") : t("照片洗好了，存到手机里了。", "The photo is developed and saved."))
+        : r === "cancelled" ? t("照片没有存。", "The photo was not saved.") : t("这台掌机存不了照片。", "This handheld cannot save the photo."),
       t("大家散了，今晚的夜市收摊了。想再来，去换币摊开下一晚。", "Everyone goes home. The market is closed for tonight. The coin booth starts a new night.")
     ]);
     NM.busy = false;

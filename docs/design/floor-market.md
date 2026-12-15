@@ -348,6 +348,9 @@ Later (owner, 2026-12-14): the RC cars and the RC boats feel a little alike; eac
   row stands just high enough that every face clears the hair of whoever is in front (owner, 2026-12-15, after
   faces at the back were hidden). You walk among them first: the nearest person's ID shows over their head, A gets their
   line. Back at the tripod he sets the self-timer, three, two, one, and runs to his spot before the shutter. The photo
-  is saved as a PNG through PAD.exportFile (`"files"`), twice the pixels, with the names under the picture row by row,
-  front row first, left to right, a line breaking only between two names, and a last line 摄影：{ID}（定时自拍）.
+  is saved as a PNG through PAD.exportFile (`"files"`), twice the pixels, the picture alone. Then the photographer
+  asks 名单也存一张吗？ and A saves a second PNG of the same width, the name card: the banner's title, then the names
+  row by row, front row first, left to right, a line breaking only between two names, and a last line
+  摄影：{ID}（定时自拍）. Two pictures because with 200 people the names ran far longer than the photo (owner,
+  2026-12-15); the photo stays easy to share and the names come only to whoever wants them.
   Then the coins go to nought and the night is over.

@@ -1173,8 +1173,8 @@ test("night-market: the tripod in the yard calls everyone for a group photo; row
   await s.run(2); assert.equal(NM.photoState().near, o);
   await s.tap("a", 4); assert.ok(o.say > 0, "their line");
   /* back at the camera: three, two, one, the flash, a PNG through PAD.exportFile */
-  let sent = null;
-  s.app.ctx.get("PAD").exportFile = (f) => { sent = f; return Promise.resolve("saved"); };
+  const sent = [];
+  s.app.ctx.get("PAD").exportFile = (f) => { sent.push(f); return Promise.resolve("saved"); };
   const mk = doc.createElement;
   doc.createElement = (tag) => { const n = mk(tag); n.toDataURL = () => "data:image/png;base64,AAAA"; return n; };
   ps.p.x = ps.lay.cx; ps.p.y = ps.lay.fy + 36;
@@ -1192,7 +1192,6 @@ test("night-market: the tripod in the yard calls everyone for a group photo; row
   /* a slow phone: three ticks before each frame, the shutter's tick and the next both before the photo is drawn */
   for (let i = 0; i < 40; i++) { s.app.frame(50); await new Promise((r) => setImmediate(r)); }
   NM.photoTones = tones;
-  doc.createElement = mk;
   assert.ok(atShot && atShot.length === NM.photoState().ppl.length, "the photo was taken");
   for (const q of atShot) assert.ok(q.x === q.sx && q.y === q.sy, q.id + " stands on their spot in the photo, not at " + q.x + "," + q.y);
   ps = NM.photoState();
@@ -1200,17 +1199,24 @@ test("night-market: the tripod in the yard calls everyone for a group photo; row
   const me = ps.ppl.find((q) => q.me);
   assert.ok(Math.abs(camo.sx - me.sx) <= 14 && camo.row === me.row, "beside you");
   assert.ok(ps.grab && ps.grab.w > ps.lay.pw && ps.grab.px.every((v) => v >= 0 && v < 4), "the photo in four tones");
-  assert.ok(sent && /^nightmkt-photo-\d{8}\.png$/.test(sent.name) && sent.type === "image/png", "saved as a PNG");
+  assert.ok(sent.length === 1 && /^nightmkt-photo-\d{8}\.png$/.test(sent[0].name) && sent[0].type === "image/png", "saved as a PNG");
+  /* the photo alone; its name card the same width, offered next */
+  const nm = ps.grab.names;
+  assert.ok(nm && nm.w === ps.grab.w && nm.px.every((v) => v >= 0 && v < 4) && ps.grab.h < ps.lay.ph + 20, "the photo without the names, a name card beside it");
+  assert.ok(nm.h >= NM.photoRoster(g, ps.grab.w - 16).length * g.lineHeight, "the card holds every line");
   const roster = NM.photoRoster(g, ps.lay.pw - 4).join("");
   assert.ok(roster.startsWith("前排左起：") && roster.includes("摄影：" + who.id + "（定时自拍）") && roster.includes("我"), roster);
   assert.ok(roster.split("摄影：")[0].includes(who.id), "and in the picture too");
   for (const q of ps.ppl) if (!q.me) assert.ok(roster.includes(q.who.id), q.who.id + " is in the names");
+  await s.tap("a", 30);                                    /* 存名单 */
+  assert.ok(sent.length === 2 && /^nightmkt-names-\d{8}\.png$/.test(sent[1].name), "the names as a second PNG");
+  doc.createElement = mk;
   await s.tap("a", 10); await s.tap("a", 20);
   assert.equal(NM.photoState().phase, "done");
   assert.equal(NM.S.coins, 0, "the night is over");
   assert.equal(NM.S.endShown, NM.S.night);
   assert.equal(s.stats().bad, 0, "four tones only");
-  for (const l of ["拍大合照？拍完今晚就散场", "Photo? It ends the night", "人都齐了，拍吗？", "All here. Take it?", "看看都有谁，好了找三脚架", "Look round, then tripod", who.id + ": A: take it", "Photo: " + who.id + " (self-timer)"])
+  for (const l of ["拍大合照？拍完今晚就散场", "Photo? It ends the night", "人都齐了，拍吗？", "All here. Take it?", "名单也存一张吗？", "Save the names too?", "看看都有谁，好了找三脚架", "Look round, then tripod", who.id + ": A: take it", "Photo: " + who.id + " (self-timer)"])
     assert.ok(g.measure(l) <= 150, l + " " + g.measure(l));
   assert.deepEqual(JSON.parse(read("registry/apps/night-market/manifest.json")).permissions, ["files"]);
 });
