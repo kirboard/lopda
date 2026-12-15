@@ -55,10 +55,17 @@ NM.CAST = 24;      /* how many of them walk tonight */
     return claims;
   };
   NM.ownerOf = function (key) { return (key && NM.claims()[key]) || null; };
+  /* who keeps a stall that is out tonight: a game stall always is; a dish, cart or festival food only on its nights.
+     Everyone else with a claim walks the street like anybody (owner, 2026-12-15) */
+  NM.atStallTonight = function () {
+    var held = {}, c = NM.claims(), out = {};
+    for (var i = 0; i < NM.STALLS.length; i++) if (NM.keeperOf(NM.STALLS[i])) out[NM.claimKey(NM.STALLS[i])] = 1;
+    for (var k0 in c) if (NM.KEEPER_SEED[k0] || out[k0]) held[c[k0].id] = 1;
+    return held;
+  };
   /* tonight's cast: forum people first, in a new order each time; seeded passers-by only for the places left */
   NM.pickCast = function () {
-    var held = {}, c = NM.claims();
-    for (var k0 in c) if (NM.KEEPER_SEED[k0]) held[c[k0].id] = 1;   /* a game stall is always open: its keeper stays there */
+    var held = NM.atStallTonight();
     var forum = shuffle(NM.forumPeople().filter(function (w) { return !held[w.id]; })), cast = forum.slice(0, NM.CAST);
     var seeds = [], n = Math.max(0, NM.PEOPLE - forum.length);
     for (var s = 1; s <= n; s++) seeds.push(s);

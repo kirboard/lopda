@@ -92,7 +92,7 @@ NM.walkable = function (x, y) {
   var MIDX = 240, LANE = [NM.WALK[0], NM.WALK[1]], MIDA = NM.WALK[2];
   var p = { x: NM.GATE.x, y: NM.GATE.y, face: "up", step: 0, moving: false, v: { x: 0, y: 0 }, fall: 0, safe: 0, ouch: 0 };
   var cam = { x: 0, y: 0 }, crowd = [], spawnT = 0, banner = 0, here = null;
-  var cast = null, near = null, talk = null, petCool = 0;
+  var cast = null, castNight = -1, near = null, talk = null, petCool = 0;
   var train = null, ride = false;   /* the train lives as long as the app is open */
   /* passers-by riding the train (who), up to three a lap (owner, 2026-12-15: riding alone is no fun); boarded: the
      lap they got on for; lastTrips: laps seen, to let them off when it comes back */
@@ -880,7 +880,7 @@ NM.walkable = function (x, y) {
       else if (args.start) { p.x = NM.GATE.x; p.y = NM.GATE.y; p.face = "up"; }
       /* from the prize shelf: back where you stood */
       camTo(p.x, p.y, true);
-      if (!cast) cast = NM.pickCast();   /* once each time the app opens */
+      if (!cast || castNight !== NM.S.night) { cast = NM.pickCast(); castNight = NM.S.night; }   /* once each time the app opens, and on a new night: who keeps a stall changes with tonight's food */
       if (!train) train = NM.newTrain();
       if (ride) { ride = false; train.s = 0; train.mode = "wait"; train.t = 4; riders = []; boarded = -1; }
       lastTrips = train.trips;

@@ -243,7 +243,10 @@ Later (owner, 2026-12-14): the RC cars and the RC boats feel a little alike; eac
   (阿明：要辣吗？; the question alone when a long ID would push it past three lines). The sign over the stall keeps the
   stall's own name.
 - Food and carts go by the dish or the item: the person stands behind whichever stall sells it, on the nights it is
-  sold. Someone who keeps a game stall (always open) no longer walks the street; a dish's keeper still does.
+  sold. Someone who keeps a stall that is out tonight stays behind it and doesn't walk the street: a game stall is
+  out every night, a dish, cart or festival food only on its nights (`NM.atStallTonight`). On the other nights the
+  owner walks with the passers-by (owner, 2026-12-15). The cast is picked again on a new night, since tonight's food
+  decides who is at a stall.
 - The owner collects the replies into `NM.FORUM` by hand, in the order they were posted, and runs the bundler, which
   adds the new characters to the font block.
 

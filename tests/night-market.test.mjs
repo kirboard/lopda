@@ -845,6 +845,20 @@ test("night-market: a forum reply may ask for a stall; first come, first served,
   NM.foodTonight = () => [NM.food("haws"), NM.food("tofu")];
   assert.equal(NM.keeperOf(NM.STALLS.filter((x) => x.food === 1)[0]).who.id, "乙");
   assert.equal(NM.keeperOf(NM.STALLS.filter((x) => x.food === 0)[0]).who, undefined);
+  /* an owner whose dish is out tonight keeps the stall; on its nights off they walk the street like anyone */
+  for (let i = 0; i < 20; i++) assert.ok(!NM.pickCast().some((w) => w.forum && w.id === "乙"), "selling tofu tonight: not walking");
+  NM.foodTonight = () => [NM.food("haws"), NM.food("oden")];
+  assert.ok(!NM.atStallTonight()["乙"], "no tofu tonight");
+  assert.ok(NM.pickCast().some((w) => w.forum && w.id === "乙"), "so 乙 walks the street");
+  assert.ok(NM.atStallTonight()["甲"], "a game stall is open every night");
+  /* a cart's owner likewise, by tonight's carts; a festival dish only on its day */
+  NM.FORUM = NM.FORUM.concat([e("己", 37, "film"), e("庚", 38, "mooncake")]);
+  NM.S.carts = ["film"];
+  assert.ok(NM.atStallTonight()["己"] && !NM.atStallTonight()["庚"], "the film cart is out; no mooncakes on an ordinary night");
+  NM.S.carts = ["seeds", "cases"];
+  assert.ok(!NM.atStallTonight()["己"] && NM.pickCast().some((w) => w.forum && w.id === "己"), "no film cart tonight: 己 walks");
+  NM.foodTonight = () => [NM.FESTS.zhongqiu.food, NM.food("oden")];
+  assert.ok(NM.atStallTonight()["庚"], "at 中秋 the mooncakes are out and 庚 keeps them");
   /* the character page offers exactly the stalls the game can give */
   const page = read("special/floor-market/index.html"), block = page.slice(page.indexOf("var STALLS = ["), page.indexOf("window.LOPDA_FM_STALLS"));
   const ids = [...block.matchAll(/\["([a-z0-9]+)", "/g)].map((m) => m[1]);
