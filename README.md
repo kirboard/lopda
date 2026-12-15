@@ -12,7 +12,7 @@ A four-tone handheld from a 1986 that never was. It lives in your phone's browse
 
 - **Open a link, add it to the home screen, done.** No install, no account, no ads, no tracking. It works offline and
   keeps everything on the phone.
-- **A handheld's worth of programs.** 30 small store apps (games, language courses, music tools, a short story) and the
+- **A handheld's worth of programs.** 31 small store apps (games, language courses, music tools, a short story) and the
   built-ins: a four-track tape machine, a diary, a calendar, a dictionary, a book reader, flashcards, a pet, internet radio,
   a film camera and a darkroom. Pair a Bluetooth controller and its buttons become the handheld's.
 - **An app is one HTML file.** Up to 512 KB, sandboxed with no network, talking to the handheld through a small `PAD`
@@ -52,12 +52,12 @@ preview, chip music, saves of 256 KB. Every change to it should take a decision 
 
 ![Four store apps in use: a fight in LostDeck, kana pairs matched in Kana, Tune Up on an in-tune low E, and the day's almanac in Oracle](docs/images/readme-apps.png)
 
-Thirty apps today, all open source and made for Lo-PDA. Names below match the store:
+Thirty-one apps today, all open source and made for Lo-PDA. Names below match the store:
 
 | Kind | Apps |
 |---|---|
 | Tools | Calc (business calculator), Paint (four-tone pixel canvas), Tune Up (instrument tuner), Oracle (almanac, fortune slip and compass), VecDream (hand-made 3D renderer) |
-| Games | GOLD DIG (hook-and-haul mine), LostDeck (first-person maze shooter), Mole Bop, Pagoda (3D prologue), Foothill (mountain diner), Fake Yu (rhythm story), Paper (tower climb), Cogfall (clocktower tower defense), Sisyphus, DailyBox, Klotski, SnapTile (photo puzzle), Gomoku, Crossing (word crossword), Marble (tilt maze) |
+| Games | NightMkt (a night market: stalls, a train, a backyard, fireworks), GOLD DIG (hook-and-haul mine), LostDeck (first-person maze shooter), Mole Bop, Pagoda (3D prologue), Foothill (mountain diner), Fake Yu (rhythm story), Paper (tower climb), Cogfall (clocktower tower defense), Sisyphus, DailyBox, Klotski, SnapTile (photo puzzle), Gomoku, Crossing (word crossword), Marble (tilt maze) |
 | Learning | Kana (hiragana and katakana), EN Trip (English), CN Trip (Chinese), JP Trip (Japanese, trial 0.1.0), FR Trip (French, trial 0.1.0), Strum (guitar lessons), Algo See (algorithms and data structures) |
 | Music | Chords (guitar chord dictionary), BeatGrid (metronome) |
 | Reading | Rain Stn (short visual novel) |

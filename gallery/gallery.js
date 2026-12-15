@@ -97,23 +97,43 @@ function courseTap(hook, id) {
     "el.dispatchEvent(new PointerEvent('pointerup',o))})()";
 }
 
+/* 地板夜市 staging (runs in its frame through ["eval"]): the app's own NM object, as tests/night-market.test.mjs drives it.
+   A 除夕 night (fireworks and the lion dance), then one moment of each: the yard, a board into the yo-yo kid, the
+   goose at the ring toss, a claw go that holds, the coin pusher, the sugar painter's wheel. No cheat is typed. */
+var NM_NIGHT = "NM.today=function(){return new Date(2027,1,5,20)};NM.startNight();NM.S.coins=20;" +
+  "var p=NM.streetState().p;p.x=520;p.y=NM.WALK[1].y+14";
+var NM_YARD = "(function(){var p=NM.streetState().p;p.x=676;p.y=16})()";
+var NM_BUMP = "(function(){var st=NM.streetState(),p=st.p,k=st.yard.filter(function(w){return w.kid&&w.kid.does==='grab'})[0];" +
+  "NM.S.wheels='board';NM.S.wheelsOn=true;p.x=(k?k.x:300)-60;p.y=k?k.y:-24;p.fall=0;p.safe=0;p.v={x:110,y:0}})()";
+var NM_GO = function (scene) { return "(function(){NM.S.coins=20;game.go('" + scene + "',{})})()"; };
+var NM_GOOSE = "(function(){var g=NM.hoopGoose();if(g)NM.hoopThrowAt(g.x,g.z)})()";
+var NM_CLAW = "(function(){var c=NM.clawState(),t=c.toys.slice().sort(function(a,b){return a.y-b.y})[0];c.set(t.x);" +
+  "var r=NM.rnd;NM.rnd={next:function(){return 0}};setTimeout(function(){NM.rnd=r},4000)})()";
+/* every first-time tip already seen, so the film shows play */
+var NM_KV = { save: { v: 1, night: 1, tips: { hoop: 1, claw: 1, pusher: 1, candy: 1 } } };
+
 window.LOPDA_GALLERY = [
   {
-    id: "lost-deck",
-    title: { en: "A first-person shooter on a four-tone screen", zh: "四色屏幕上的第一人称射击" },
+    id: "night-market",
+    title: { en: "A night market to wander, stall by stall", zh: "一条可以慢慢逛的夜市" },
     note: {
-      en: "A space station has gone quiet. Fourteen decks down to the core: find key cards, sidestep bolts, turn the power back on in the dark decks. Every wall and robot is drawn by a raycaster the app carries itself, in four tones. A bot that plays every deck tuned how hard each one is.",
-      zh: "空间站失联了。一层层往下，十四层到核心：找门卡、躲光弹，在停电的楼层摸黑找电闸。墙和机器人都由应用自带的光线投射画出来，只用四种颜色。每一层的难度，都让一个会自己玩的机器人试过。"
+      en: "Twenty coins a night and a street of stalls: ring toss (some nights a goose walks the mat), a coin pusher, a claw machine, goldfish, balloons, a sugar painter's wheel, food carts. A little train loops the market; kids play in the backyard, a juggler throws clubs, and at New Year a lion dances. Fireworks on weekends and holidays, tickets for the prize shelf, and toys you can play with at home.",
+      zh: "每晚二十个币，一条街的摊位：套圈（有的晚上垫子上走着一只鹅）、推币机、抓娃娃、捞金鱼、扎气球、转糖画、小吃车。小火车绕着夜市跑，后院有小孩在玩，有人耍杂技，过年还有舞狮。周末和节日放烟花，攒的票去换奖品，奖品架上的玩具回家还能玩。"
     },
-    uses: ["raycast", "lo-game", "music", "save", "buttons"],
+    uses: ["lo-game", "music", "save", "buttons", "touch"],
     scene: {
-      /* a guard in a lit corridor (deck 9) for the film and the cover; then the shielded core, a dark deck by torchlight */
-      kv: LD_KV,
-      setup: [["wait", 1600], ["cover"], ["eval", "LD.dbgStart(8)"], ["wait", 2600], ["eval", ldFace("guard", 3.2)], ["wait", 900]],
-      clip: [["key", "x", 80], ["wait", 220], ["key", "x", 80], ["wait", 220], ["still"], ["key", "x", 80], ["key", "ArrowLeft", 260], ["key", "x", 80], ["wait", 300],
-        ["key", "ArrowRight", 300], ["key", "x", 80], ["wait", 250], ["key", "x", 80], ["wait", 250], ["key", "x", 80], ["wait", 700]],
-      after: [["eval", "LD.dbgStart(13)"], ["wait", 2600], ["eval", ldFace("core", 3.4)], ["wait", 600], ["key", "x", 80], ["wait", 120], ["still"],
-        ["eval", "LD.dbgStart(10)"], ["wait", 2600], ["eval", ldFace("crawler", 2.6)], ["wait", 500], ["still"]]
+      /* a 除夕 night (NM.today, the app's own date hook): the street under fireworks, the yard's lion, a board into the
+         yo-yo kid, the goose, the claw (the cover: a toy on its way to the chute), the pusher, the sugar painter.
+         The first films were drawn in Node by the app's own frames (tests/app-vm.mjs, the same moments) where no browser
+         ran; tools/gallery-shots.mjs films these steps again in Chromium. */
+      kv: NM_KV,
+      setup: [["wait", 1800], ["key", "x", 80], ["wait", 4200], ["key", "z", 80], ["wait", 300], ["key", "z", 80], ["wait", 300],
+        ["eval", NM_NIGHT], ["wait", 3200], ["eval", "NM.fwStart()"], ["wait", 2000]],
+      clip: [["wait", 2600], ["eval", NM_YARD], ["wait", 2400], ["eval", NM_BUMP], ["key", "ArrowRight", 80], ["wait", 1800],
+        ["eval", NM_GO("hoop")], ["wait", 2000], ["eval", NM_GOOSE], ["wait", 2400],
+        ["eval", NM_GO("claw")], ["wait", 900], ["eval", NM_CLAW], ["key", "x", 80], ["wait", 2600], ["cover"], ["wait", 1200],
+        ["eval", NM_GO("pusher")], ["wait", 600], ["key", "x", 80], ["wait", 400], ["key", "x", 80], ["wait", 400], ["key", "x", 80], ["wait", 1200],
+        ["eval", NM_GO("candy")], ["wait", 600], ["key", "x", 500], ["wait", 4000], ["still"]]
     }
   },
   {
@@ -223,6 +243,24 @@ window.LOPDA_GALLERY = [
       /* the title (the station in the rain) is the cover; past the chapter card, the first lines of the story */
       setup: [["wait", 1500], ["cover"], ["key", "x", 80], ["wait", 2000], ["key", "x", 80], ["wait", 600]],
       clip: [["wait", 1800], ["key", "x", 80], ["wait", 2000], ["still"], ["key", "x", 80], ["wait", 2000], ["key", "x", 80], ["wait", 2000]]
+    }
+  },
+  {
+    id: "lost-deck",
+    title: { en: "A first-person shooter on a four-tone screen", zh: "四色屏幕上的第一人称射击" },
+    note: {
+      en: "A space station has gone quiet. Fourteen decks down to the core: find key cards, sidestep bolts, turn the power back on in the dark decks. Every wall and robot is drawn by a raycaster the app carries itself, in four tones. A bot that plays every deck tuned how hard each one is.",
+      zh: "空间站失联了。一层层往下，十四层到核心：找门卡、躲光弹，在停电的楼层摸黑找电闸。墙和机器人都由应用自带的光线投射画出来，只用四种颜色。每一层的难度，都让一个会自己玩的机器人试过。"
+    },
+    uses: ["raycast", "lo-game", "music", "save", "buttons"],
+    scene: {
+      /* a guard in a lit corridor (deck 9) for the film and the cover; then the shielded core, a dark deck by torchlight */
+      kv: LD_KV,
+      setup: [["wait", 1600], ["cover"], ["eval", "LD.dbgStart(8)"], ["wait", 2600], ["eval", ldFace("guard", 3.2)], ["wait", 900]],
+      clip: [["key", "x", 80], ["wait", 220], ["key", "x", 80], ["wait", 220], ["still"], ["key", "x", 80], ["key", "ArrowLeft", 260], ["key", "x", 80], ["wait", 300],
+        ["key", "ArrowRight", 300], ["key", "x", 80], ["wait", 250], ["key", "x", 80], ["wait", 250], ["key", "x", 80], ["wait", 700]],
+      after: [["eval", "LD.dbgStart(13)"], ["wait", 2600], ["eval", ldFace("core", 3.4)], ["wait", 600], ["key", "x", 80], ["wait", 120], ["still"],
+        ["eval", "LD.dbgStart(10)"], ["wait", 2600], ["eval", ldFace("crawler", 2.6)], ["wait", 500], ["still"]]
     }
   },
   {
