@@ -1214,3 +1214,25 @@ test("night-market: the tripod in the yard calls everyone for a group photo; row
     assert.ok(g.measure(l) <= 150, l + " " + g.measure(l));
   assert.deepEqual(JSON.parse(read("registry/apps/night-market/manifest.json")).permissions, ["files"]);
 });
+
+test("night-market: in the group photo every face clears the heads in front, shortest in front, up to 200 people", { timeout: 60000 }, async () => {
+  for (const n of [11, 50, 200]) {
+    const s = start({ w: 331, h: 359 }, "zh");
+    await s.run(20);
+    const NM = s.get("NM"), P = s.get("NMPeople"), game = s.get("game");
+    for (let i = NM.FORUM.length; i < n - 1; i++) NM.FORUM.push(P.makeEntry("user" + i, P.seeded(7000 + i), ["hi"]));
+    game.go("photo", {}); await s.run(30);
+    const ps = NM.photoState(), top = (o) => { const f = NM.walkFrames(o.who, 0)[0]; for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) if (f.px[y * f.w + x] !== 255) return y; return f.h; };
+    assert.equal(ps.ppl.length, n);
+    for (const b of ps.ppl) for (const f of ps.ppl) {
+      if (f.row !== b.row - 1 || Math.abs(f.sx - b.sx) >= 14) continue;
+      assert.ok(b.sy + top(b) + 13 <= f.sy + top(f), n + ": " + (b.me ? "me" : b.who.id) + "'s face clears " + (f.me ? "me" : f.who.id) + " in front");
+    }
+    const rest = ps.ppl.filter((o) => !o.me && !o.cam);
+    for (let r = 1; r < ps.lay.rows; r++) {
+      const back = rest.filter((o) => o.row === r).map(top), front = rest.filter((o) => o.row === r - 1).map(top);
+      assert.ok(Math.max(...back) <= Math.min(...front), n + ": row " + (r + 1) + " is no shorter than the row in front");
+    }
+    assert.ok(ps.ppl.every((o) => o.sy - 40 >= ps.lay.top - 1 && o.sy <= ps.lay.ph), n + ": everyone inside the picture");
+  }
+});

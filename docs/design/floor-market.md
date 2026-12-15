@@ -343,8 +343,10 @@ Later (owner, 2026-12-14): the RC cars and the RC boats feel a little alike; eac
   street like everyone and says his own three lines) runs over and says the photographer's line, then asks; the
   photo ends the night. Everyone from the forum gathers in rows under a banner 《地板夜市合影留念 yyyy.mm.dd》 on two
   bamboo poles: rows = round(sqrt(n / 4)), so a few people stand in one or two rows and 200 in about seven, odd rows
-  offset half a place, the front rows full first, each row filled from the middle out (you front and centre, the
-  author's spot beside you). You walk among them first: the nearest person's ID shows over their head, A gets their
+  offset half a place, the front rows full first (you front and centre, the author's spot beside you). Like a class
+  photo the shortest stand in front and the tallest at the back, the taller ones of each row in its middle, and each
+  row stands just high enough that every face clears the hair of whoever is in front (owner, 2026-12-15, after
+  faces at the back were hidden). You walk among them first: the nearest person's ID shows over their head, A gets their
   line. Back at the tripod he sets the self-timer, three, two, one, and runs to his spot before the shutter. The photo
   is saved as a PNG through PAD.exportFile (`"files"`), twice the pixels, with the names under the picture row by row,
   front row first, left to right, a line breaking only between two names, and a last line 摄影：{ID}（定时自拍）.

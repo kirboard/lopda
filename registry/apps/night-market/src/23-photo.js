@@ -10,7 +10,7 @@
    Rows: as many as keep the photo about as wide as a photo (owner: few people can still stand in rows), front rows
    full, filled from the middle out; each row further back stands a little higher. MIT License. */
 (function () {
-  var SP = 14, UP = 11, SW = 27, SH = 40, VIEW_H = 144 - HUD;
+  var SP = 14, UP = 13, HEAD = 13, SW = 27, SH = 40, VIEW_H = 144 - HUD;
   var lay = null, ppl = [], cam = { x: 0, y: 0 }, p = { x: 0, y: 0, face: "up", step: 0, moving: false };
   var phase = "", tm = 0, near = null, nearCam = false, said = null, flash = 0, grab = null;
 
@@ -18,28 +18,61 @@
     var d = NM.today(), z = function (n) { return (n < 10 ? "0" : "") + n; };
     return t("地板夜市合影留念", "Night Market group photo") + " " + d.getFullYear() + "." + z(d.getMonth() + 1) + "." + z(d.getDate());
   };
-  /* the spots: rows from the front, each row centred, a row further back half a step over and UP pixels higher;
-     slots sorted front row first, then from the middle out, so the first comers stand front and centre */
-  NM.photoLayout = function (n, g) {
+  /* the spots: rows from the front, each row centred, a row further back half a step over and rise[r] pixels higher
+     (UP when not given); slots sorted front row first, then from the middle out */
+  NM.photoLayout = function (n, g, rise) {
     var rows = Math.max(1, Math.round(Math.sqrt(n / 4))), per = Math.ceil(n / rows), slots = [], left = n;
     var gw = (per - 1) * SP + SW + (rows > 1 ? SP / 2 : 0);
     var title = NM.photoTitle(), tw = g ? g.measure(title) : title.length * 8;
     var pw = Math.ceil(Math.max(gw + 32, tw + 44, 150)), cx = Math.round(pw / 2);
-    var top = 34, fy = top + (rows - 1) * UP + SH;
-    for (var r = 0; r < rows; r++) {
+    var up = [0], r;
+    for (r = 1; r < rows; r++) up.push(up[r - 1] + (rise && rise[r] ? rise[r] : UP));
+    var top = 34, fy = top + up[rows - 1] + SH;
+    for (r = 0; r < rows; r++) {
       var cnt = Math.min(per, left), off = r % 2 ? SP / 2 : 0;
       left -= cnt;
-      for (var i = 0; i < cnt; i++) slots.push({ row: r, x: Math.round(cx + (i - (cnt - 1) / 2) * SP + off), y: fy - r * UP, mid: Math.abs(i - (cnt - 1) / 2) });
+      for (var i = 0; i < cnt; i++) slots.push({ row: r, x: Math.round(cx + (i - (cnt - 1) / 2) * SP + off), y: fy - up[r], mid: Math.abs(i - (cnt - 1) / 2) });
     }
     slots.sort(function (a, b) { return a.row - b.row || a.mid - b.mid || a.x - b.x; });
     return { rows: rows, per: per, slots: slots, pw: pw, cx: cx, top: top, fy: fy, ph: fy + 12, title: title, tw: tw, sh: fy + 56 };
   };
-  /* who stands where: you front and centre, the photographer beside you, then the forum people in the order they
-     joined. The photographer waits at the tripod until the self-timer runs. */
+  /* how far down a person's sprite their hair or hat starts: a smaller number is a taller person */
+  function headTop(who) {
+    var f = NM.walkFrames(who, 0)[0];
+    for (var y = 0; y < f.h; y++) for (var x = 0; x < f.w; x++) if (f.px[y * f.w + x] !== 255) return y;
+    return f.h;
+  }
+  /* who stands where, like a class photo: you front and centre with the photographer beside you, the shortest in
+     front and the tallest at the back, the taller ones of each row towards its middle. Each row then stands just
+     high enough that every head clears the heads in front (owner, 2026-12-15: faces at the back were hidden).
+     The photographer waits at the tripod until the self-timer runs. */
   function gather(g) {
-    var cam = NM.staff("photo"), list = [{ who: NM.me(), me: true }, { who: NM.photoWho(), cam: true }]
-      .concat(NM.forumPeople().filter(function (w) { return !cam || w.id !== cam.id; }).map(function (w) { return { who: w }; }));
-    lay = NM.photoLayout(list.length, g);
+    var cam = NM.staff("photo"), first = [{ who: NM.me(), me: true }, { who: NM.photoWho(), cam: true }];
+    var rest = NM.forumPeople().filter(function (w) { return !cam || w.id !== cam.id; }).map(function (w, i) { return { who: w, n: i }; });
+    first.concat(rest).forEach(function (o) { o.top = headTop(o.who); });
+    rest.sort(function (a, b) { return b.top - a.top || a.n - b.n; });   /* shortest first: they fill the front */
+    var n = first.length + rest.length;
+    lay = NM.photoLayout(n, g);
+    var at = [], slots = lay.slots, k = first.length;
+    first.forEach(function (o, i) { at[i] = o; });
+    for (var r = 0; r < lay.rows; r++) {   /* a row's people, tallest to the middle spots */
+      var idx = [], i;
+      for (i = first.length; i < n; i++) if (slots[i].row === r) idx.push(i);
+      var grp = rest.slice(k - first.length, k - first.length + idx.length).sort(function (a, b) { return a.top - b.top || a.n - b.n; });
+      for (i = 0; i < idx.length; i++) at[idx[i]] = grp[i];
+      k += idx.length;
+    }
+    var rise = [0];
+    for (r = 1; r < lay.rows; r++) {   /* each back chin above the hair of whoever stands in front of it */
+      var need = UP;
+      for (var b = 0; b < n; b++) {
+        if (slots[b].row !== r) continue;
+        for (var f = 0; f < n; f++) if (slots[f].row === r - 1 && Math.abs(slots[f].x - slots[b].x) < SP) need = Math.max(need, at[b].top + HEAD - at[f].top);
+      }
+      rise.push(need);
+    }
+    lay = NM.photoLayout(n, g, rise);
+    var list = at;
     ppl = list.map(function (o, i) {
       var s = lay.slots[i];
       o.sx = s.x; o.sy = s.y; o.row = s.row; o.say = 0;
@@ -284,7 +317,7 @@
       p.moving = !!(dx || dy);
       if (p.moving) {
         var len = Math.sqrt(dx * dx + dy * dy), sp = 46 * dt / len;
-        p.x = clamp(p.x + dx * sp, 8, lay.pw - 8); p.y = clamp(p.y + dy * sp, lay.fy - (lay.rows - 1) * UP - 2, lay.sh - 4);
+        p.x = clamp(p.x + dx * sp, 8, lay.pw - 8); p.y = clamp(p.y + dy * sp, lay.top + SH - 2, lay.sh - 4);
         p.face = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
         p.step += dt;
       }
