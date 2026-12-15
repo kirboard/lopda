@@ -186,6 +186,12 @@ test("night-market: forum people pass the character page's rules in the game's f
     assert.ok(!ids.has(e.id), `${e.id} is listed twice`); ids.add(e.id);
   }
   assert.equal(NM.FORUM[0].id, "屋大维", "passer-by number 1");
+  /* a stall someone already holds goes to the nearest free one when the reply is copied in (owner, 2026-12-15),
+     so every stall written into NM.FORUM is one the game has and nobody else's */
+  const ok = NM.claimable(), stalls = NM.FORUM.filter((e) => e.stall).map((e) => e.stall);
+  for (const st of stalls) assert.ok(ok.includes(st), `${st} is a stall`);
+  assert.equal(new Set(stalls).size, stalls.length, "one owner a stall");
+  assert.equal(Object.keys(NM.claims()).length, stalls.length, "every claim holds");
 });
 
 test("night-market: each open picks a new cast, forum people first, seeded passers-by for the rest", () => {
@@ -196,8 +202,8 @@ test("night-market: each open picks a new cast, forum people first, seeded passe
   for (let i = 0; i < 20; i++) {
     const cast = NM.pickCast();
     assert.equal(cast.length, NM.CAST);
-    const f = cast.filter((c) => c.forum);
-    assert.equal(f.length, Math.min(forum, NM.CAST), "every forum person walks while there are fewer than the cast");
+    const f = cast.filter((c) => c.forum), atStall = Object.keys(NM.atStallTonight()).length;
+    assert.equal(f.length, Math.min(forum - atStall, NM.CAST), "every forum person not behind a counter walks while there are fewer than the cast");
     assert.ok(cast.slice(0, f.length).every((c) => c.forum), "forum people come first");
     const seeds = cast.filter((c) => c.seed).map((c) => c.seed);
     assert.equal(new Set(seeds).size, seeds.length, "no passer-by twice");
@@ -215,7 +221,7 @@ test("night-market: a forum person on the street talks, a cat says 喵喵, and t
   const NM = s.get("NM"), st = NM.streetState();
   st.p.x = 240; st.p.y = 200; await s.run(20);  /* in the middle aisle between the lanes: no stall in front */
   st.crowd.length = 0;
-  const me = st.cast.find((c) => c.forum);
+  const me = st.cast.find((c) => c.forum && c.lines.length > 1);
   st.crowd.push({ x: 246, y: 200, vx: 0, vy: 0, sp: 0.01, who: me, ph: 0 });
   await s.run(4);
   await s.tap("a", 6);

@@ -6,7 +6,16 @@
    same): the first reply to ask for one keeps it, one stall each; that person stands behind its counter in their own
    look, and the stall's prompt carries their name. People with a stall of their own don't walk the street. */
 NM.FORUM = [
-  /* 1 */ { "v": 1, "id": "屋大维", "look": "N1-2N4852B5PG2180", "lines": ["想去喝杯咖啡！", "完蛋了！", "不知道。。。"], "k": "b11e" }
+  /* 1, the opening post */ { "v": 1, "id": "屋大维", "look": "N1-2N4852B5PG2180", "lines": ["想去喝杯咖啡！", "完蛋了！", "不知道。。。"], "k": "b11e" },
+  /* 2, floor 8 */ { "v": 1, "id": "yxqs", "look": "N1-21CJ8T40AG489A", "lines": ["醉后不知天在水", "满船清梦压星河"], "npc": true, "k": "4379", "stall": "chestnut" },
+  /* 3, floor 12 */ { "v": 1, "id": "B1gCAt", "look": "N1-BQ8GRJA18G3B9J", "lines": ["唔……", "虎躯一震，", "哗……"], "k": "f831", "stall": "jiaozi" },
+  /* 4, floor 14 */ { "v": 1, "id": "foolray", "look": "N1-364T4T2DDHJMB9", "lines": [], "npc": true, "k": "5923" },
+  /* 5, floor 15 */ { "v": 1, "id": "Jeyha", "look": "N1-B7085JT35M06AT", "lines": ["爱与和平", "冷静……慢点……", "嘘……"], "npc": true, "k": "7294", "stall": "counter" },
+  /* 6, floor 17 */ { "v": 1, "id": "qironghua", "look": "N1-1H4AMMA22HG6ET", "lines": ["慢慢来，比较快！"], "npc": true, "k": "7b15", "stall": "rc" },
+  /* 7, floor 18 */ { "v": 1, "id": "wang3756", "look": "N1-SKHR2G03KHEM3B", "lines": ["想起了小学门口的糖稀摊", "故乡八十年代的牛肉拉面", "妈妈做的红焖羊肉太香了"], "npc": true, "k": "c808" },
+  /* 8, floor 20 */ { "v": 1, "id": "admin01", "look": "N1-32CJ80000GB46Z", "lines": ["来自地板带着爱"], "npc": true, "k": "da74", "stall": "claw" },
+  /* 9, floor 22 */ { "v": 1, "id": "Michaelzss", "look": "N1-A2GG0E422S5C51", "lines": ["哈哈哈哈哈", "玩去吧~", "吃了吗"], "k": "831e" },
+  /* 10, floor 23 */ { "v": 1, "id": "zerofire", "look": "N1-41ES5G971HW79V", "lines": ["我还是想你和你和你", "天啦噜", "笑不活了"], "npc": true, "k": "8f44" }
 ];
 NM.PEOPLE = 200;   /* forum people and seeded passers-by together */
 /* what a seeded passer-by says: two of these each, picked by the seed, said in turn like a forum person's lines */
@@ -66,8 +75,9 @@ NM.CAST = 24;      /* how many of them walk tonight */
   /* tonight's cast: forum people first, in a new order each time; seeded passers-by only for the places left */
   NM.pickCast = function () {
     var held = NM.atStallTonight();
-    var forum = shuffle(NM.forumPeople().filter(function (w) { return !held[w.id]; })), cast = forum.slice(0, NM.CAST);
-    var seeds = [], n = Math.max(0, NM.PEOPLE - forum.length);
+    var all = NM.forumPeople(), forum = shuffle(all.filter(function (w) { return !held[w.id]; })), cast = forum.slice(0, NM.CAST);
+    /* owners behind their counters still count: the market keeps NM.PEOPLE people in all */
+    var seeds = [], n = Math.max(0, NM.PEOPLE - all.length);
     for (var s = 1; s <= n; s++) seeds.push(s);
     shuffle(seeds);
     for (var k = 0; cast.length < NM.CAST && k < seeds.length; k++) {
