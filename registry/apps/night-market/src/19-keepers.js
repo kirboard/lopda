@@ -156,6 +156,24 @@
     };
   };
   NM.MENU_Y = HUD + 50;            /* a menu under the keeper's box */
+  /* a forum owner's own word the first time you open their stall each night, in their box with their face, before
+     the stall's usual question (owner, 2026-12-16): one press of A or B goes on */
+  var greeted = {}, greetNight = -1;
+  NM.greet = async function (s) {
+    var w = NM.stallTalker && NM.stallTalker(s);
+    if (!w) return false;
+    if (greetNight !== NM.S.night) { greeted = {}; greetNight = NM.S.night; }
+    if (greeted[s.id]) return false;
+    greeted[s.id] = 1;
+    sfx("tap");
+    game.push(NM.keeperBox(s, NM.nextLine(w)));
+    await game.push({
+      update: function () { if (game.ok() || game.pressed("b")) game.pop(); },
+      draw: function (g) { if (Math.floor(game.time * 2) % 2) g.arrow(148, HUD + 37, "down"); }
+    });
+    game.pop();
+    return true;
+  };
 
   /* ---- buying a dish ---- */
   function dishScene(d, pic) {

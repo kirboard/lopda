@@ -242,6 +242,10 @@ Later (owner, 2026-12-14): the RC cars and the RC boats feel a little alike; eac
   阿明的套圈 / 阿明's Rings (just the ID when both don't fit), and a food or cart keeper's word opens with the ID
   (阿明：要辣吗？; the question alone when a long ID would push it past three lines). The sign over the stall keeps the
   stall's own name.
+- Owners say their own lines at the stall (owner, 2026-12-16): walking up to a stall whose keeper wrote lines, the
+  keeper calls one of them out in a bubble over their head for about 2.6 s, and not again from that stall for 15 s.
+  Opening the stall the first time each night, the keeper's box shows one of their lines first; the stall's own
+  question follows. A keeper with no lines stays quiet as before (`NM.stallTalker`, `NM.greet`).
 - Food and carts go by the dish or the item: the person stands behind whichever stall sells it, on the nights it is
   sold. Someone who keeps a stall that is out tonight stays behind it and doesn't walk the street: a game stall is
   out every night, a dish, cart or festival food only on its nights (`NM.atStallTonight`). On the other nights the

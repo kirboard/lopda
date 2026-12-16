@@ -764,7 +764,9 @@ return{w:w,h:h,px:px};}
 var cache={};NM.keeperPic=function(s,size){var k=NM.keeperOf(s);if(!k)return null;var mood=NM.sour[s.id]?"sour":"",key=k.seed+size+mood;if(!cache[key]){var street=size==="street",pic=P.render(k.look,{size:street?"street":"full",dir:0,frame:0,mood:mood});cache[key]=street?crop(pic,0,pic.w,16):crop(pic,6,36,36);}
 return cache[key];};NM.keeperBox=function(s,text){return{draw:function(g){var face=NM.keeperPic(s,"face"),x=face?46:10,k=NM.keeperOf(s),said=k&&k.who?k.who.id+t("：",": ")+text:text;var lines=g.wrap(said,156-x-6);if(lines.length>3)lines=g.wrap(text,156-x-6);lines=lines.slice(0,3);g.window(4,HUD+3,152,42);if(face){g.rect(8,HUD+6,36,36,DARK);g.sprite(face,8,HUD+6);}
 for(var i=0;i<lines.length;i++)g.text(lines[i],x,HUD+24-lines.length*6+i*13);}
-};};NM.MENU_Y=HUD+50;function dishScene(d,pic){return{draw:function(g){g.dither(0,HUD,160,144-HUD,INK,3);NM.disc(g,80,66,34,26,DARK);var spr=NM.ART[pic||(d.goods?"goods_":"food_")+d.id];if(spr)NM.spriteScaled(g,spr,80,86-Math.round((48-spr.h*3)/2),3);}
+};};NM.MENU_Y=HUD+50;var greeted={},greetNight=-1;NM.greet=async function(s){var w=NM.stallTalker&&NM.stallTalker(s);if(!w)return false;if(greetNight!==NM.S.night){greeted={};greetNight=NM.S.night;}
+if(greeted[s.id])return false;greeted[s.id]=1;sfx("tap");game.push(NM.keeperBox(s,NM.nextLine(w)));await game.push({update:function(){if(game.ok()||game.pressed("b"))game.pop();},draw:function(g){if(Math.floor(game.time*2)%2)g.arrow(148,HUD+37,"down");}
+});game.pop();return true;};function dishScene(d,pic){return{draw:function(g){g.dither(0,HUD,160,144-HUD,INK,3);NM.disc(g,80,66,34,26,DARK);var spr=NM.ART[pic||(d.goods?"goods_":"food_")+d.id];if(spr)NM.spriteScaled(g,spr,80,86-Math.round((48-spr.h*3)/2),3);}
 };}
 NM.eat=async function(s){var d=NM.dishAt(s);if(!d)return;if(NM.S.coins<=0){await game.say(t("今晚的币用完了。去兑奖，或去换币摊开下一晚。","No coins left tonight. Swap tickets, or start a new night at the coin booth."));return;}
 game.push(NM.keeperBox(s,t("{d}，1 币一份。","{d}: 1 coin each.",{d:T(d.dish)})));var i=await game.choose([t("来一份（1 币）","One, please (1 coin)"),t("算了","Not now")],{cancel:true,y:NM.MENU_Y});game.pop();if(i!==0||!NM.payCoin())return;sfx("coin");game.push(NM.keeperBox(s,T(d.ask)));var a=await game.choose(d.opts.map(function(o){return t(o[0][0],o[0][1]);}),{cancel:false,y:NM.MENU_Y});game.pop();var o=d.opts[a]||d.opts[0],first=!(NM.S.ate[d.id]>0);game.push(dishScene(d,o[2]));sfx("open");if(d.goods){await game.say([t("老板：","Keeper: ")+t(o[1][0],o[1][1]),T(d.done)]);game.pop();return;}
@@ -791,11 +793,14 @@ NM.MAP_W=1016;NM.MAP_X0=-24;NM.MAP_X1=1040;NM.MAP_Y0=-110;NM.MAP_H=424;NM.ROWS=[
 ];NM.YARD={x:20,y:-54,w:976,h:78};NM.WALK=[{x:6,y:134,w:1004,h:42},{x:6,y:290,w:1004,h:42},{x:216,y:134,w:48,h:286},{x:216,y:18,w:48,h:120},NM.YARD,{x:216,y:396,w:152,h:24}
 ];NM.GATE={x:240,y:404};NM.FENCE=352;NM.stall=function(id){for(var i=0;i<NM.STALLS.length;i++)if(NM.STALLS[i].id===id)return NM.STALLS[i];return null;};NM.rounds={hoop:function(){return 5+(NM.has("bracelet")?1:0);},balloon:function(){return 8+(NM.ev("shots")?2:0);},marble:function(){return 5+(NM.has("bell")?1:0);},pusher:function(){return 10;},rc:function(){return NM.rc.DRIVE;},boat:function(){return NM.rc.DRIVE;},claw:function(){return 2;},candy:function(){return 1;}
 };NM.walkable=function(x,y){for(var i=0;i<NM.WALK.length;i++){var r=NM.WALK[i];if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)return true;}
-return false;};(function(){var A=NM.ART;var VIEW_H=144-HUD,OLD_GROUND=114;var MW=NM.MAP_W,MH=NM.MAP_H,X0=NM.MAP_X0,X1=NM.MAP_X1,Y0=NM.MAP_Y0;var MIDX=240,LANE=[NM.WALK[0],NM.WALK[1]],MIDA=NM.WALK[2];var p={x:NM.GATE.x,y:NM.GATE.y,face:"up",step:0,moving:false,v:{x:0,y:0},fall:0,safe:0,ouch:0};var cam={x:0,y:0},crowd=[],spawnT=0,banner=0,here=null;var cast=null,castNight=-1,near=null,talk=null,petCool=0;var train=null,ride=false;var riders=[],boarded=-1,lastTrips=0;var yard=[],yardNear=null,KEEP={x:196,y:330};function base(s){return s.base!=null?s.base:NM.ROWS[s.row];}
+return false;};(function(){var A=NM.ART;var VIEW_H=144-HUD,OLD_GROUND=114;var MW=NM.MAP_W,MH=NM.MAP_H,X0=NM.MAP_X0,X1=NM.MAP_X1,Y0=NM.MAP_Y0;var MIDX=240,LANE=[NM.WALK[0],NM.WALK[1]],MIDA=NM.WALK[2];var p={x:NM.GATE.x,y:NM.GATE.y,face:"up",step:0,moving:false,v:{x:0,y:0},fall:0,safe:0,ouch:0};var cam={x:0,y:0},crowd=[],spawnT=0,banner=0,here=null;var cast=null,castNight=-1,near=null,talk=null,petCool=0;var train=null,ride=false;var riders=[],boarded=-1,lastTrips=0;var yard=[],yardNear=null,KEEP={x:196,y:330};var call=null,calledAt={},CALL_FOR=2.6,CALL_AGAIN=15;function base(s){return s.base!=null?s.base:NM.ROWS[s.row];}
 function stallCenter(s){return s.x+s.w/2;}
 function nearStall(){for(var i=0;i<NM.STALLS.length;i++){var s=NM.STALLS[i],b=base(s);if(s.station){if(Math.abs(p.x-KEEP.x)<18&&p.y>KEEP.y-18&&p.y<KEEP.y+22)return s;continue;}
 if(p.y>=b&&p.y<b+26&&Math.abs(p.x-stallCenter(s))<s.w/2-6)return s;}
 return null;}
+function talker(s){if(!s||s.closed||(NM.isShop(s)&&!NM.dishAt(s)))return null;var k=NM.keeperOf(s);return k&&k.who&&k.who.lines&&k.who.lines.length?k.who:null;}
+NM.stallTalker=talker;function keeperHead(s){if(s.station)return{x:Math.round(KEEP.x-cam.x),y:Math.round(KEEP.y-cam.y+HUD)-40};if(s.open)return{x:Math.round(p.x-cam.x),y:Math.round(p.y-cam.y+HUD)-44};return{x:Math.round(s.x+s.w-17-cam.x),y:Math.round(base(s)-OLD_GROUND+76-cam.y+HUD)-1};}
+function callOut(s){var w=talker(s);if(!w||NM.busy||(calledAt[s.id]!=null&&game.time-calledAt[s.id]<CALL_AGAIN))return;calledAt[s.id]=game.time;call={s:s,text:NM.nextLine(w),t:CALL_FOR};}
 function camTo(x,y,snap){var tx=clamp(x-80,X0,X1-160),ty=clamp(y-112,Y0,MH-VIEW_H);cam.x=snap?Math.round(tx):Math.round(LoGame.lerp(cam.x,tx,0.14));cam.y=snap?Math.round(ty):Math.round(LoGame.lerp(cam.y,ty,0.14));}
 function freeWalker(){var on=[],i;for(i=0;i<crowd.length;i++)if(crowd[i].who)on.push(crowd[i].who);on=on.concat(riders);var free=cast.filter(function(w){return on.indexOf(w)<0;});return free.length?free[Math.floor(NM.rnd.next()*free.length)]:null;}
 function laneY(l){return Math.round(rand(l.y+6,l.y+l.h-2));}
@@ -896,7 +901,8 @@ for(var j=0;j<yard.length;j++)if(yard[j].say>0)bubble(g,Math.round(yard[j].x-cam
 function bubble(g,cx,by,text){var w=g.measure(text)+8,x=clamp(Math.round(cx-w/2),2,158-w),y=clamp(by-16,HUD+1,128);g.window(x,y,w,15,{thin:true});g.text(text,x+4,y+1);g.pixel(clamp(cx,x+3,x+w-4),y+15,INK);}
 function drawTalk(g){if(!talk)return;g.dither(0,HUD,160,144-HUD,INK,3);NM.disc(g,38,76,30,40,DARK);var pic=NM.talkPicture(talk.who);g.sprite(pic,38-pic.ax,124-pic.h);var name=NM.whoName(talk.who),nw=Math.min(140,g.measure(name)+8),nx=150-nw;g.window(nx,98,nw,16,{thin:true});g.text(name,nx+4,99);g.window(4,112,152,30);g.text(talk.line,10,120);if(Math.floor(game.time*2)%2)g.arrow(146,134,"down");}
 function drawPrompt(g){if(ride){var hint=train.mode==="go"&&train.s>NM.TRAIN.LAP-160?t("快到站了","Nearly back"):offAt()?t("B 下车","B: get off"):t("坐稳了","Hold on");var hw=g.measure(hint)+12;var sy=NM.trainSeat(train).y-cam.y+HUD,hy=sy<80?144-20:HUD+3;g.window(80-hw/2,hy,hw,16,{thin:true});g.text(hint,80,hy+1,{align:"center"});return;}
-if(NM.busy||talk)return;var text;if(here)text=NM.promptName(g,here);else if(near&&!(near.say>0))text=near.pet?T(NM.ANIMALS[near.pet].name):NM.whoName(near.who);else if(yardNear&&!(yardNear.say>0))text=t(yardNear.name[0],yardNear.name[1]);if(!text)return;var w=g.measure(text)+16,x=clamp(Math.round(p.x-cam.x-w/2),2,158-w);var y=clamp(Math.round(p.y-cam.y+HUD)-60,HUD+1,126);g.window(x,y,w,16,{thin:true});g.arrow(x+4,y+5,"down");g.text(text,x+12,y+1);}
+if(NM.busy||talk)return;if(call&&here===call.s){var hd=keeperHead(here);bubble(g,hd.x,hd.y,call.text);return;}
+var text;if(here)text=NM.promptName(g,here);else if(near&&!(near.say>0))text=near.pet?T(NM.ANIMALS[near.pet].name):NM.whoName(near.who);else if(yardNear&&!(yardNear.say>0))text=t(yardNear.name[0],yardNear.name[1]);if(!text)return;var w=g.measure(text)+16,x=clamp(Math.round(p.x-cam.x-w/2),2,158-w);var y=clamp(Math.round(p.y-cam.y+HUD)-60,HUD+1,126);g.window(x,y,w,16,{thin:true});g.arrow(x+4,y+5,"down");g.text(text,x+12,y+1);}
 NM.bannerRows=function(g){var S=NM.S,rows=S.events.map(function(e){return NM.eventText(e);}).concat(NM.bannerFood(g),NM.bannerFood(g,true)),fwt=NM.fwText();if(S.goose)rows.push(t("套圈摊来了一只鹅","Goose at the ring toss"));if(S.show)rows.push(t(NM.SHOWS[S.show].banner[0],NM.SHOWS[S.show].banner[1]));var yb=NM.yardBanner();if(yb)rows.push(yb);if(fwt)rows.push(fwt);return rows;};function drawBanner(g){if(banner<=0)return;var rows=NM.bannerRows(g),fwt=NM.fwText();var lh=rows.length>6?12:13,h=24+rows.length*lh,y=Math.round(HUD+6-Math.max(0,banner-3.6)*120);g.window(8,y,144,h);var fn=NM.festName();g.text(t("第 {n} 晚","Night {n}",{n:NM.S.night})+(fn?" · "+fn:""),80,y+5,{align:"center"});for(var i=0;i<rows.length;i++)g.text(rows[i],80,y+19+i*lh,{align:"center",color:rows[i]===fwt?INK:DARK});}
 function word(o){o.say=2.2;sfx("tap");}
 function meet(w){if(w.pet){w.say=1.6;w.stop=1.6;sfx("tap");return;}
@@ -905,7 +911,7 @@ function endTalk(){if(talk){talk.w.stop=false;talk=null;sfx("tap");}}
 async function interact(){var s=here;if(!s||NM.busy)return;NM.busy=true;if(NM.benches(s)){await game.say(t("两条长椅一张小桌，逛累了坐一会儿。","Two benches and a table. Sit a while."));NM.busy=false;return;}
 if(s.closed||(NM.isShop(s)&&!NM.dishAt(s))){await game.say(s.closed?t("空摊位，招租中。还没有人来开张。","An empty stall, for rent. Nobody has opened it yet.")
 :t("这个摊今晚没开。","This stall is closed tonight."));NM.busy=false;return;}
-if(NM.isShop(s)){await NM.eat(s);NM.busy=false;return;}
+call=null;await NM.greet(s);if(NM.isShop(s)){await NM.eat(s);NM.busy=false;return;}
 if(s.id==="stage"){if(!NM.S.show){await game.say(t("今晚戏台没有演出，大幕拉着。","No show tonight. The curtain is drawn."));NM.busy=false;return;}
 NM.busy=false;sfx("tap");game.go("show",{});return;}
 if(s.id==="train"){if(train.mode!=="wait"){await game.say(t("小火车绕夜市跑一圈，等它回站。","The train is going round the market. Wait for it to come back."));NM.busy=false;return;}
@@ -950,7 +956,7 @@ var STREET={enter:function(args){args=args||{};NM.bands=null;NM.fxClear();NM.fwS
 else if(args.start){p.x=NM.GATE.x;p.y=NM.GATE.y;p.face="up";}
 camTo(p.x,p.y,true);if(!cast||castNight!==NM.S.night){cast=NM.pickCast();castNight=NM.S.night;}
 if(!train)train=NM.newTrain();if(ride){ride=false;train.s=0;train.mode="wait";train.t=4;riders=[];boarded=-1;}
-lastTrips=train.trips;yard=NM.yardThings();talk=null;near=null;p.v={x:0,y:0};p.fall=0;p.ouch=0;crowd=[];for(var i=0;i<10;i++)spawn(true);here=nearStall();banner=0;game.ambience(null);if(NM.S.night===0){newNight();return;}
+lastTrips=train.trips;yard=NM.yardThings();talk=null;near=null;p.v={x:0,y:0};p.fall=0;p.ouch=0;crowd=[];for(var i=0;i<10;i++)spawn(true);here=nearStall();banner=0;call=null;game.ambience(null);if(NM.S.night===0){newNight();return;}
 game.music(NM.song("street"));if(args.from&&NM.S.coins<=0&&NM.S.endShown!==NM.S.night)game.after(0.5,nightOver);},update:function(dt){NM.fxUpdate(dt);NM.fwUpdate(dt);if(banner>0){banner-=dt;if(banner>0.4&&banner<3.6&&(game.pressed("a")||game.pressed("b")))banner=0.4;}
 for(var i=crowd.length-1;i>=0;i--){var w=crowd[i];if(w.say>0)w.say-=dt;if(w.ouch>0)w.ouch-=dt;if(w.down>0){w.down-=dt;continue;}
 if(typeof w.stop==="number"){w.stop-=dt;if(w.stop<=0){w.stop=false;w.look=false;}}
@@ -960,7 +966,8 @@ NM.trainStep(train,dt,{hold:!ride&&here&&here.id==="train",block:blocked});train
 if(yo.leaving>0){yo.x-=26*dt;yo.leaving-=dt;if(yo.leaving<=0)yard.splice(yi,1);}
 }
 if(ride){riding(dt);return;}
-petCool-=dt;spawnT-=dt;if(spawnT<=0){spawnT=rand(1.2,3);if(crowd.length<12)spawn(false);}
+petCool-=dt;if(call){call.t-=dt;if(call.t<=0||here!==call.s)call=null;}
+spawnT-=dt;if(spawnT<=0){spawnT=rand(1.2,3);if(crowd.length<12)spawn(false);}
 if(talk){if(game.pressed("a")||game.pressed("b")||NM.worldTap())endTalk();return;}
 if(NM.fwDue()&&!NM.busy)NM.fwStart();if(p.ouch>0)p.ouch-=dt;if(p.fall>0){p.fall-=dt;p.moving=false;camTo(p.x,p.y,false);if(p.fall<=0)p.safe=0.8;return;}
 if(NM.busy){p.moving=false;p.v={x:0,y:0};return;}
@@ -969,10 +976,11 @@ var dx=(game.btn("right")?1:0)-(game.btn("left")?1:0);var dy=(game.btn("down")?1
 }
 var wh=NM.onWheels();if(wh){roll(dx,dy,dt,wh);if(p.moving){var b0=Math.floor(p.step*4);p.step+=dt;if(Math.floor(p.step*4)!==b0)sfx("roll");}
 }else p.v={x:0,y:0};if(!wh)p.moving=!!(dx||dy);if(p.moving&&!wh){walk(dx,dy,dt);var before=Math.floor(p.step*6);p.step+=dt;if(Math.floor(p.step*6)!==before&&Math.floor(p.step*6)%2===0)sfx("step");}
-camTo(p.x,p.y,false);var was=here;here=nearStall();if(here&&here!==was)sfx("tick");near=nearTalker();yardNear=nearYard();var tapped=NM.worldTap()?touchAt():null;if(yardNear&&game.pressed("a")){if(yardNear.photo)NM.photoAsk(yardNear);else word(yardNear);return;}
+camTo(p.x,p.y,false);var was=here;here=nearStall();if(here&&here!==was){sfx("tick");callOut(here);}
+near=nearTalker();yardNear=nearYard();var tapped=NM.worldTap()?touchAt():null;if(yardNear&&game.pressed("a")){if(yardNear.photo)NM.photoAsk(yardNear);else word(yardNear);return;}
 if(near&&!here&&(game.pressed("a")||(tapped&&Math.abs(tapped.x-near.x)<=14&&Math.abs(tapped.y-near.y+20)<=24))){meet(near);return;}
 if(here&&(game.pressed("a")||(tapped&&Math.abs(tapped.x-p.x)<=12&&Math.abs(tapped.y-p.y+20)<=22)||(tapped&&tapped.y<base(here)&&Math.abs(tapped.x-stallCenter(here))<here.w/2)))interact();},draw:function(g){world(g);drawGround(g);drawStanding(g);screen(g);NM.fwDraw(g);NM.fxDraw(g);drawSays(g);drawPrompt(g);drawTalk(g);NM.hud(g,t("第{n}晚","Night {n}",{n:NM.S.night}));drawBanner(g);}
-};NM.streetState=function(){return{crowd:crowd,p:p,talk:talk,cast:cast,cam:cam,train:train,ride:ride,riders:riders,yard:yard};};game.scene("street",STREET);})();
+};NM.streetState=function(){return{crowd:crowd,p:p,talk:talk,cast:cast,cam:cam,train:train,ride:ride,riders:riders,yard:yard,call:call};};game.scene("street",STREET);})();
 </script>
 <script data-src="src/21-wheels.js">
 /* 地板夜市 / Night Market: roller skates and skateboards (owner, 2026-12-15). The lower lane's empty spot is now a

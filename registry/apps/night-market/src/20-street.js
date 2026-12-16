@@ -98,6 +98,9 @@ NM.walkable = function (x, y) {
      lap they got on for; lastTrips: laps seen, to let them off when it comes back */
   var riders = [], boarded = -1, lastTrips = 0;
   var yard = [], yardNear = null, KEEP = { x: 196, y: 330 };   /* KEEP: where the train's keeper stands */
+  /* a forum owner calling out one of their own lines as you come up to their stall (owner, 2026-12-16):
+     call = {s, text, t}; calledAt: stall id -> game.time of its last call, so walking past again is quiet for a while */
+  var call = null, calledAt = {}, CALL_FOR = 2.6, CALL_AGAIN = 15;
 
   function base(s) { return s.base != null ? s.base : NM.ROWS[s.row]; }
   function stallCenter(s) { return s.x + s.w / 2; }
@@ -109,6 +112,26 @@ NM.walkable = function (x, y) {
       if (p.y >= b && p.y < b + 26 && Math.abs(p.x - stallCenter(s)) < s.w / 2 - 6) return s;
     }
     return null;
+  }
+  /* the forum person keeping this stall tonight, when they wrote any lines */
+  function talker(s) {
+    if (!s || s.closed || (NM.isShop(s) && !NM.dishAt(s))) return null;
+    var k = NM.keeperOf(s);
+    return k && k.who && k.who.lines && k.who.lines.length ? k.who : null;
+  }
+  NM.stallTalker = talker;
+  /* where the keeper's head is on screen: behind the counter, or the train's keeper by the station; a stall that
+     draws no keeper (the fish tubs) gets the bubble over you */
+  function keeperHead(s) {
+    if (s.station) return { x: Math.round(KEEP.x - cam.x), y: Math.round(KEEP.y - cam.y + HUD) - 40 };
+    if (s.open) return { x: Math.round(p.x - cam.x), y: Math.round(p.y - cam.y + HUD) - 44 };
+    return { x: Math.round(s.x + s.w - 17 - cam.x), y: Math.round(base(s) - OLD_GROUND + 76 - cam.y + HUD) - 1 };
+  }
+  function callOut(s) {
+    var w = talker(s);
+    if (!w || NM.busy || (calledAt[s.id] != null && game.time - calledAt[s.id] < CALL_AGAIN)) return;
+    calledAt[s.id] = game.time;
+    call = { s: s, text: NM.nextLine(w), t: CALL_FOR };
   }
   function camTo(x, y, snap) {
     var tx = clamp(x - 80, X0, X1 - 160), ty = clamp(y - 112, Y0, MH - VIEW_H);   /* you low on the screen: the stalls are above */
@@ -643,6 +666,7 @@ NM.walkable = function (x, y) {
       return;
     }
     if (NM.busy || talk) return;
+    if (call && here === call.s) { var hd = keeperHead(here); bubble(g, hd.x, hd.y, call.text); return; }
     var text;
     if (here) text = NM.promptName(g, here);
     else if (near && !(near.say > 0)) text = near.pet ? T(NM.ANIMALS[near.pet].name) : NM.whoName(near.who);
@@ -696,6 +720,8 @@ NM.walkable = function (x, y) {
         : t("这个摊今晚没开。", "This stall is closed tonight."));
       NM.busy = false; return;
     }
+    call = null;
+    await NM.greet(s);
     if (NM.isShop(s)) { await NM.eat(s); NM.busy = false; return; }
     if (s.id === "stage") {
       if (!NM.S.show) { await game.say(t("今晚戏台没有演出，大幕拉着。", "No show tonight. The curtain is drawn.")); NM.busy = false; return; }
@@ -887,7 +913,7 @@ NM.walkable = function (x, y) {
       yard = NM.yardThings();
       talk = null; near = null; p.v = { x: 0, y: 0 }; p.fall = 0; p.ouch = 0;
       crowd = []; for (var i = 0; i < 10; i++) spawn(true);
-      here = nearStall(); banner = 0;
+      here = nearStall(); banner = 0; call = null;
       game.ambience(null);
       if (NM.S.night === 0) { newNight(); return; }
       game.music(NM.song("street"));
@@ -919,6 +945,7 @@ NM.walkable = function (x, y) {
       }
       if (ride) { riding(dt); return; }
       petCool -= dt;
+      if (call) { call.t -= dt; if (call.t <= 0 || here !== call.s) call = null; }
       spawnT -= dt; if (spawnT <= 0) { spawnT = rand(1.2, 3); if (crowd.length < 12) spawn(false); }
       if (talk) {
         if (game.pressed("a") || game.pressed("b") || NM.worldTap()) endTalk();
@@ -953,7 +980,7 @@ NM.walkable = function (x, y) {
       }
       camTo(p.x, p.y, false);
       var was = here; here = nearStall();
-      if (here && here !== was) sfx("tick");
+      if (here && here !== was) { sfx("tick"); callOut(here); }
       near = nearTalker();
       yardNear = nearYard();
       var tapped = NM.worldTap() ? touchAt() : null;
@@ -977,6 +1004,6 @@ NM.walkable = function (x, y) {
     }
   };
   /* for the tests: who is walking, where you stand, whom you are talking to */
-  NM.streetState = function () { return { crowd: crowd, p: p, talk: talk, cast: cast, cam: cam, train: train, ride: ride, riders: riders, yard: yard }; };
+  NM.streetState = function () { return { crowd: crowd, p: p, talk: talk, cast: cast, cam: cam, train: train, ride: ride, riders: riders, yard: yard, call: call }; };
   game.scene("street", STREET);
 })();
