@@ -3360,3 +3360,17 @@ ENOENT、或存储没开都返回这组默认值。文件仍是只读，拼错�
   `tests/cheats.test.mjs` 和 lexer / parser / check-app 的新用例。
 - **1.21.1**：作弊码和图标、名字一样算元数据。商店拿到新的 index.json 时，代码没变的已装应用也会更新作弊码列表
   （夜市第一次加作弊码时 index.html 没变，商店不会提示更新，已装的夜市就一直说没有作弊码）。代码：`apps/store.js`。
+
+## 110. 应用出错时显示真正的出错信息（1.21.2）
+
+- **为什么**：应用在沙盒里的 srcdoc 页面运行，来源是不透明的。iPhone Safari 把这里每个没接住的错误都报成
+  「Script error.」，行号 0:0，没有调用栈，所以运行时的红色出错框只写着 `Script error. @0:0`，看不出是哪里坏了
+  （一个应用的晚上事件拿错了时段编号，玩家只看到这一行）。以前修过的同类问题是那个应用自己的错，显示一直没改。
+- **做法**：pad-shim 在一开头给页面交给浏览器的回调套一层 try/catch：`requestAnimationFrame`、`setTimeout`、
+  `setInterval` 和 `addEventListener`（游戏循环、计时器、点按，也包括 `PAD.on` 的回调，它们经 emit 用计时器抛出）。
+  接住的是真的 Error 对象：把它的名字、信息和调用栈发给运行时，再原样抛出，浏览器照常停在那里。随后窗口的
+  error 事件（Safari 里是遮住的那条，别的浏览器是同一个 Error）不再重复发送。同一个函数总是套同一层，
+  `removeEventListener` 照样能取下；带 `handleEvent` 的对象不套。
+- **没有覆盖**：页面自己顶层脚本的错误、`on*` 属性和各种 observer 的回调，它们照旧走 error 事件。
+- **不变**：SPEC、PAD、存储、出错框的样子（还是只显示第一个错误）。
+- **代码**：`sdk/pad-shim.js`、`core.js` 和 `sw.js`（1.21.2）；测试在 `tests/pad-shim.test.mjs`。

@@ -56,6 +56,42 @@
 function lopdaPadShim(opts) {
   var seq = 0, waiting = {}, infoing = {}, filing = {}, sensing = {}, noting = {}, saying = {}, snapping = {}, dicting = {};
   var post = function (msg) { msg.pad = 1; parent.postMessage(msg, "*"); };
+
+  /* Real error messages (decisions.md section 110). The app runs in a sandboxed srcdoc frame, an opaque origin, and Safari
+     reports every uncaught error there as "Script error." at 0:0 with no stack, so the runtime's red panel said nothing
+     useful. A try/catch round each callback the page hands the browser still holds the real Error: the shim posts that
+     one and throws it on, and the masked echo the window then sees is dropped. Covered: requestAnimationFrame, setTimeout,
+     setInterval and addEventListener (the game loop, timers, taps, PAD.on through emit below). Not covered: the page's
+     own top-level script, on* properties and observers; those still arrive through the error event, as before. */
+  var told = null, echoes = 0;
+  var tell = function (err) {
+    if (err === told) return;
+    told = err; echoes++;
+    var name = err && err.name ? String(err.name) : "", text = err && err.message !== undefined ? String(err.message) : String(err);
+    post({ op: "error", msg: name && text.indexOf(name) !== 0 ? name + ": " + text : text, stack: err && err.stack ? String(err.stack) : "" });
+  };
+  var caught = typeof WeakMap === "function" ? new WeakMap() : null;
+  var catching = function (fn) {
+    if (typeof fn !== "function" || !caught) return fn;
+    var w = caught.get(fn);
+    if (!w) {
+      w = function () { try { return fn.apply(this, arguments); } catch (err) { tell(err); throw err; } };
+      caught.set(fn, w);
+    }
+    return w;
+  };
+  try {
+    ["requestAnimationFrame", "setTimeout", "setInterval"].forEach(function (m) {
+      var o = window[m]; if (typeof o !== "function") return;
+      window[m] = function (fn) { var a = Array.prototype.slice.call(arguments); a[0] = catching(fn); return o.apply(window, a); };
+    });
+    var ET = window.EventTarget && EventTarget.prototype;
+    if (ET && ET.addEventListener && caught) {
+      var add = ET.addEventListener, rem = ET.removeEventListener;
+      ET.addEventListener = function (type, fn) { var a = Array.prototype.slice.call(arguments); a[1] = catching(fn); return add.apply(this, a); };
+      ET.removeEventListener = function (type, fn) { var a = Array.prototype.slice.call(arguments); a[1] = catching(fn); return rem.apply(this, a); };
+    }
+  } catch (e0) { /* an engine that will not let these be replaced keeps the error event alone */ }
   var TONES = ["#1f2a14", "#4a5a32", "#7d8a58", "#a3ad7e"];
   var LANG = opts && (opts.lang === "zh" || opts.lang === "en") ? opts.lang : undefined;
   var MUSIC = !!(opts && opts.music === true), AMBIENCE = !!(opts && opts.ambience === true), SENSORS = !!(opts && opts.sensors === true);
@@ -472,6 +508,8 @@ function lopdaPadShim(opts) {
   addEventListener("keyup", function (e) { var b = KEYS[e.key]; if (b) setButton(b, false); });
   addEventListener("blur", releaseAll);
   addEventListener("error", function (e) {
+    /* the echo of an error a callback above already told: the same Error where the browser shows it, "Script error." where it masks it */
+    if (echoes > 0 && (e.error === told || !e.error)) { echoes--; return; }
     post({
       op: "error",
       msg: String(e.message) + " @" + e.lineno + ":" + e.colno,

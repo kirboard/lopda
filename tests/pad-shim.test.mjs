@@ -200,6 +200,81 @@ test("uncaught errors are reported to the runtime", () => {
   assert.deepEqual(a.posted().map((m) => m.msg), ["x is not defined @3:9", "Promise: nope"]);
 });
 
+/* a window whose timers, frames and event targets the test runs by hand, so a callback that throws throws into the test */
+function catchingApp() {
+  const posted = [], timers = [], frames = [], windowListeners = {};
+  class EventTarget {
+    constructor() { this.l = {}; }
+    addEventListener(type, fn) { (this.l[type] ||= []).push(fn); }
+    removeEventListener(type, fn) { this.l[type] = (this.l[type] || []).filter((f) => f !== fn); }
+    fire(type, e) { (this.l[type] || []).slice().forEach((fn) => fn.call(this, e)); }
+  }
+  const ctx = runScript("sdk/pad-shim.js", {
+    parent: { postMessage: (msg) => posted.push(JSON.parse(JSON.stringify(msg))) },
+    addEventListener: (type, fn) => (windowListeners[type] ||= []).push(fn),
+    setTimeout: (fn) => timers.push(fn), setInterval: (fn) => timers.push(fn),
+    requestAnimationFrame: (fn) => frames.push(fn),
+    EventTarget,
+  });
+  ctx.lopdaPadShim();
+  return {
+    ctx, posted, timers, frames, EventTarget,
+    fireWindow: (type, e) => (windowListeners[type] || []).forEach((fn) => fn(e)),
+  };
+}
+
+test("an error thrown in a frame, a timer or a listener reaches the runtime with its real message and stack", () => {
+  const a = catchingApp();
+  const boom = new TypeError("undefined is not an object (evaluating 'SLOTS[3][0]')");
+  a.ctx.requestAnimationFrame(() => { throw boom; });
+  assert.throws(() => a.frames[0](16), (e) => e === boom, "the error is thrown on, so the browser still stops there");
+  assert.equal(a.posted.length, 1);
+  assert.equal(a.posted[0].op, "error");
+  assert.equal(a.posted[0].msg, "TypeError: undefined is not an object (evaluating 'SLOTS[3][0]')");
+  assert.match(a.posted[0].stack, /pad-shim\.test\.mjs/);
+  /* Safari then fires the window's error event masked: that echo adds nothing */
+  a.fireWindow("error", { message: "Script error.", lineno: 0, colno: 0, error: null });
+  assert.equal(a.posted.length, 1);
+  /* an engine that shows the error fires it with the same Error object: no second post either */
+  a.ctx.setTimeout(() => { throw new RangeError("too far"); });
+  let thrown; try { a.timers[0](); } catch (e) { thrown = e; }
+  a.fireWindow("error", { message: "Uncaught RangeError: too far", lineno: 4, colno: 2, error: thrown });
+  assert.deepEqual(a.posted.map((m) => m.msg), ["TypeError: undefined is not an object (evaluating 'SLOTS[3][0]')", "RangeError: too far"]);
+  /* a masked error with nothing told before it (the page's own top-level script) is still posted as it comes */
+  a.fireWindow("error", { message: "Script error.", lineno: 0, colno: 0, error: null });
+  assert.equal(a.posted.at(-1).msg, "Script error. @0:0");
+});
+
+test("listeners keep working through the catch: the same function removes, this is the target", () => {
+  const a = catchingApp();
+  const t = new a.EventTarget();
+  let seen = 0, self = null;
+  const fn = function () { seen++; self = this; };
+  t.addEventListener("pointerdown", fn);
+  t.fire("pointerdown", {});
+  assert.equal(seen, 1);
+  assert.equal(self, t);
+  t.removeEventListener("pointerdown", fn);
+  t.fire("pointerdown", {});
+  assert.equal(seen, 1, "removeEventListener finds the wrapped listener");
+  t.addEventListener("click", () => { throw new Error("tap failed"); });
+  assert.throws(() => t.fire("click", {}), /tap failed/);
+  assert.deepEqual(a.posted.map((m) => m.msg), ["Error: tap failed"]);
+  /* an object with handleEvent is left as it is */
+  const h = { handleEvent() {} };
+  t.addEventListener("keydown", h);
+  assert.equal(t.l.keydown[0], h);
+});
+
+test("an error in a PAD.on listener is told with its message, not as Script error", () => {
+  const a = catchingApp();
+  a.ctx.PAD.on("press", () => { throw new Error("press broke"); });
+  a.fireWindow("message", { data: { pad: 1, op: "button", b: "a", down: true }, source: a.ctx.parent });
+  assert.equal(a.timers.length, 1, "emit throws it on from a timer, so the other listeners still run");
+  assert.throws(() => a.timers[0](), /press broke/);
+  assert.deepEqual(a.posted.map((m) => m.msg), ["Error: press broke"]);
+});
+
 test("emoji scrubber: screen text loses its emoji, the code inside <script> and <style> is never touched", () => {
   /* The parser hands the observer a script's text before the script runs. Older Chromium counts ♯ as a pictograph, so
      stripping it there turned chord-book's /♯/g into //g and its chord maths never parsed ("Chords is not defined").

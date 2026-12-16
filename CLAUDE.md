@@ -63,7 +63,7 @@ runtime/        the PWA: index.html, bootguard.js (loaded first, ES3: if boot.js
                 fonts/ (DotGothic16, VT323, OFL), vendor/binjgb/ (Game Boy core, MIT), vendor/holiday-cn/ (China days off, MIT),
                 vendor/ecdict/ (abridged ECDICT in StarDict format, MIT + WordNet licence),
                 vendor/qrcode-generator/ (the share page's QR encoder, MIT), vendor/fzstd/ (zstd decoding for .apkg, MIT)
-sdk/            MIT. pad-shim.js (PAD bridge), lo-game.js (game framework), LO-GAME.md, lo-3d.js (3D), LO-3D.md, lo-title.js (the shared title screen: the cover picture edge to edge, the menu as words over it; theme dark | light, base fog | short | band | plate | none, menu drum | list), LO-TITLE.md, PROMPT.md, UI.md (app layout rules),
+sdk/            MIT. pad-shim.js (PAD bridge; reports an app's real error and stack where Safari masks it as "Script error.", decisions.md section 110), lo-game.js (game framework), LO-GAME.md, lo-3d.js (3D), LO-3D.md, lo-title.js (the shared title screen: the cover picture edge to edge, the menu as words over it; theme dark | light, base fog | short | band | plate | none, menu drum | list), LO-TITLE.md, PROMPT.md, UI.md (app layout rules),
                 lo-course.js (the scene-course player on lo-learn: LoCourse.app with a language profile and per-course ext hooks; english-travel runs on it; decisions.md section 92), LO-COURSE.md,
                 dev.html (app harness), template/, template-game/, template-vn/ (visual novel),
                 examples/ (save-book, sound-board, sensor-desk, blow-candles: working examples kept out of the store, `dev.html?app=sdk/examples/<id>`; decisions.md section 72), fonts/ (lopix12, OFL)
