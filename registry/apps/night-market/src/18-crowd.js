@@ -24,7 +24,11 @@ NM.FORUM = [
   { "v": 1, "id": "foreverkeo", "look": "N1-9QAE166AP872YN", "lines": ["这位小伙，您面有凶相", "过来我和你聊聊", "保你逢凶化吉"], "npc": true, "k": "4268", "stall": "fortune" },
   /* 14, floor 30 */ { "v": 1, "id": "iamark", "look": "N1-M024RRB8FMJ176", "lines": ["好了好了", "坏了坏了", "这下好了"], "npc": true, "k": "c96e", "stall": "balloon" },
   /* 15, floor 33 */ { "v": 1, "id": "zhukerberg", "look": "N1-234894T4N50GE3", "lines": ["天地玄黄，宇宙洪荒", "弹得个天雷滚滚", "弹得个琴声朗朗"], "npc": true, "k": "bc72", "stall": "marble" },
-  /* 16, floor 34 */ { "v": 1, "id": "弱水", "look": "N1-8800N8AAT9FF85", "lines": ["俗。。。"], "k": "8ac5", "stall": "boat" }
+  /* 16, floor 34 */ { "v": 1, "id": "弱水", "look": "N1-8800N8AAT9FF85", "lines": ["俗。。。"], "k": "8ac5", "stall": "boat" },
+  /* 17, floor 39 */ { "v": 1, "id": "seaman321", "look": "N1-A4GG2W96P2A0P2", "lines": ["来自地板带着爱"], "npc": true, "k": "1a1e", "stall": "train" },
+  /* 18, floor 41 */ { "v": 1, "id": "ruxpin", "look": "N1-264GDM257G0D1F", "lines": [], "npc": true, "k": "4418", "stall": "seeds" },
+  /* 19, floor 43 */ { "v": 1, "id": "lovinglonely", "look": "N1-AJGMAC0G9184KZ", "lines": ["HiPDA!"], "npc": true, "k": "4802", "stall": "hoop" },
+  /* 20, floor 46 */ { "v": 1, "id": "mabin", "look": "N1-2K4GCM0201227X", "lines": [], "npc": true, "k": "00e7" }
 ];
 NM.PEOPLE = 200;   /* forum people and seeded passers-by together */
 /* what a seeded passer-by says: two of these each, picked by the seed, said in turn like a forum person's lines */

@@ -69,6 +69,7 @@ test("night-market: each stall takes a coin and pays into the save", { timeout: 
   const s = start({ w: 331, h: 359 });
   await s.run(20); await s.tap("a", 40); await s.run(250);
   const NM = s.get("NM"), game = s.get("game");
+  NM.greet = async () => false;                  /* a forum keeper's greeting has its own test */
   /* walk up the middle aisle to the top lane, then left to the balloons and the ring toss */
   await s.hold("up", 300);
   assert.ok(NM.streetState().p.y < 150, "the middle aisle leads up to the top lane");
@@ -715,6 +716,7 @@ test("night-market: a free ride round the market; the view follows it, B gets of
   const s = start({ w: 331, h: 359 }, "en");
   await s.run(20); await s.tap("a", 40); await s.run(250);
   const NM = s.get("NM"), T = NM.TRAIN, coins = NM.S.coins, st = NM.streetState();
+  NM.greet = async () => false;                  /* a forum keeper's greeting has its own test */
   st.p.x = 196; st.p.y = 326; await s.run(10);
   for (let i = 0; i < 9000 && st.train.mode !== "wait"; i++) await s.run(1);
   await s.tap("a", 10); await s.tap("a", 10);        /* the keeper, then Ride */

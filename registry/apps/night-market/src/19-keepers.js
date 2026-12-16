@@ -41,6 +41,13 @@
     { id: "oden", seed: 5208, name: { zh: "关东煮", en: "Oden" }, dish: { zh: "关东煮", en: "oden" },
       ask: { zh: "来点什么？", en: "What'll it be?" },
       opts: [[["萝卜", "Radish"], ["萝卜炖了一晚上。", "Stewed all night."]], [["鱼丸", "Fish balls"], ["鱼丸刚下锅。", "Fresh in the pot."]]] },
+    /* asked for on the forum (floor 45, 2026-12-16) */
+    { id: "roujiamo", seed: 5213, name: { zh: "肉夹馍", en: "Roujiamo" }, dish: { zh: "肉夹馍", en: "roujiamo" },
+      ask: { zh: "肥的瘦的？", en: "Fatty or lean?" },
+      opts: [[["肥瘦", "Mixed"], ["肥瘦相间，最香。", "Half and half, the best."]], [["纯瘦", "Lean"], ["多给你剁点肉。", "A bit more meat for you."]]] },
+    { id: "teaegg", seed: 5214, name: { zh: "茶叶蛋", en: "Tea eggs" }, dish: { zh: "茶叶蛋", en: "tea egg" },
+      ask: { zh: "要几个？", en: "How many?" },
+      opts: [[["一个", "One"], ["卤了一天，入味。", "Simmered all day."]], [["两个", "Two"], ["揣兜里暖暖手。", "Keep your hands warm."]]] },
     /* the two snack carts: never on a food stall, only on the carts' nights */
     { id: "seeds", cart: true, seed: 5209, name: { zh: "瓜子花生", en: "Peanuts" }, dish: { zh: "瓜子花生", en: "seeds and peanuts" },
       ask: { zh: "要哪样？", en: "Which one?" },
@@ -61,7 +68,7 @@
   NM.CARTS = ["seeds", "chestnut", "film", "cases"];
   NM.food = function (id) { for (var i = 0; i < NM.FOODS.length; i++) if (NM.FOODS[i].id === id) return NM.FOODS[i]; return null; };
   NM.cartItem = function (id) { return NM.food(id) || NM.GOODS.filter(function (g) { return g.id === id; })[0] || null; };
-  /* five dishes every night, the same ones every time that night comes round */
+  /* five of the ten dishes every night, the same ones every time that night comes round */
   NM.dishCount = function () { return 5; };
   NM.foodTonight = function () {
     var night = (NM.S && NM.S.night) || 1, r = LoGame.rng(night * 104729 + 3), out = [], n = NM.dishCount(night);
