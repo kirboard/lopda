@@ -5,6 +5,8 @@
    A reply may ask for a stall ("stall": a stall's or a dish's id, outside the checked entry, so the key stays the
    same): the first reply to ask for one keeps it, one stall each; that person stands behind its counter in their own
    look, and the stall's prompt carries their name. People with a stall of their own don't walk the street. */
+/* Each id is the poster's forum ID exactly as the forum shows it, even where the reply typed it otherwise
+   (owner, 2026-12-16): floor 22 typed Michaelzss, floor 26 bo0o, floor 30 Ark; their keys are worked out again. */
 NM.FORUM = [
   /* 1, the opening post */ { "v": 1, "id": "屋大维", "look": "N1-2N4852B5PG2180", "lines": ["想去喝杯咖啡！", "完蛋了！", "不知道。。。"], "k": "b11e", "staff": "photo" },
   /* 2, floor 8 */ { "v": 1, "id": "yxqs", "look": "N1-21CJ8T40AG489A", "lines": ["醉后不知天在水", "满船清梦压星河"], "npc": true, "k": "4379", "stall": "chestnut" },
@@ -14,8 +16,15 @@ NM.FORUM = [
   /* 6, floor 17 */ { "v": 1, "id": "qironghua", "look": "N1-1H4AMMA22HG6ET", "lines": ["慢慢来，比较快！"], "npc": true, "k": "7b15", "stall": "rc" },
   /* 7, floor 18 */ { "v": 1, "id": "wang3756", "look": "N1-SKHR2G03KHEM3B", "lines": ["想起了小学门口的糖稀摊", "故乡八十年代的牛肉拉面", "妈妈做的红焖羊肉太香了"], "npc": true, "k": "c808" },
   /* 8, floor 20 */ { "v": 1, "id": "admin01", "look": "N1-32CJ80000GB46Z", "lines": ["来自地板带着爱"], "npc": true, "k": "da74", "stall": "claw" },
-  /* 9, floor 22 */ { "v": 1, "id": "Michaelzss", "look": "N1-A2GG0E422S5C51", "lines": ["哈哈哈哈哈", "玩去吧~", "吃了吗"], "k": "831e" },
-  /* 10, floor 23 */ { "v": 1, "id": "zerofire", "look": "N1-41ES5G971HW79V", "lines": ["我还是想你和你和你", "天啦噜", "笑不活了"], "npc": true, "k": "8f44" }
+  /* 9, floor 22 */ { "v": 1, "id": "michaelzss", "look": "N1-A2GG0E422S5C51", "lines": ["哈哈哈哈哈", "玩去吧~", "吃了吗"], "k": "1fbe" },
+  /* 10, floor 23 */ { "v": 1, "id": "zerofire", "look": "N1-41ES5G971HW79V", "lines": ["我还是想你和你和你", "天啦噜", "笑不活了"], "npc": true, "k": "8f44" },
+  /* 11, floor 26 */ { "v": 1, "id": "Bo0o", "look": "N1-2050GG62G62YSG", "lines": ["无尘贴膜", "自助体验，包贴包会", "bo0o"], "npc": true, "k": "c519", "stall": "film" },
+  /* 12, floor 28 */ { "v": 1, "id": "huojianyjy", "look": "N1-A106A0CS69FE41", "lines": ["糖葫芦先生", "恭喜发财", "吉祥如意"], "npc": true, "k": "2fa7", "stall": "haws" },
+  /* 13, floor 29, which replaces the same person's floor 27 (that one asked for the prize counter, already kept) */
+  { "v": 1, "id": "foreverkeo", "look": "N1-9QAE166AP872YN", "lines": ["这位小伙，您面有凶相", "过来我和你聊聊", "保你逢凶化吉"], "npc": true, "k": "4268", "stall": "fortune" },
+  /* 14, floor 30 */ { "v": 1, "id": "iamark", "look": "N1-M024RRB8FMJ176", "lines": ["好了好了", "坏了坏了", "这下好了"], "npc": true, "k": "c96e", "stall": "balloon" },
+  /* 15, floor 33 */ { "v": 1, "id": "zhukerberg", "look": "N1-234894T4N50GE3", "lines": ["天地玄黄，宇宙洪荒", "弹得个天雷滚滚", "弹得个琴声朗朗"], "npc": true, "k": "bc72", "stall": "marble" },
+  /* 16, floor 34 */ { "v": 1, "id": "弱水", "look": "N1-8800N8AAT9FF85", "lines": ["俗。。。"], "k": "8ac5", "stall": "boat" }
 ];
 NM.PEOPLE = 200;   /* forum people and seeded passers-by together */
 /* what a seeded passer-by says: two of these each, picked by the seed, said in turn like a forum person's lines */

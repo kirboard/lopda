@@ -1222,11 +1222,13 @@ test("night-market: the tripod in the yard calls everyone for a group photo; row
 });
 
 test("night-market: in the group photo every face clears the heads in front, shortest in front, up to 200 people", { timeout: 60000 }, async () => {
-  for (const n of [11, 50, 200]) {
+  for (let n of [11, 50, 200]) {
     const s = start({ w: 331, h: 359 }, "zh");
     await s.run(20);
     const NM = s.get("NM"), P = s.get("NMPeople"), game = s.get("game");
+    /* the forum people already in the game, plus made-up ones up to n (the smallest case is all the real ones) */
     for (let i = NM.FORUM.length; i < n - 1; i++) NM.FORUM.push(P.makeEntry("user" + i, P.seeded(7000 + i), ["hi"]));
+    n = Math.max(n, NM.FORUM.length + 1);
     game.go("photo", {}); await s.run(30);
     const ps = NM.photoState(), top = (o) => { const f = NM.walkFrames(o.who, 0)[0]; for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) if (f.px[y * f.w + x] !== 255) return y; return f.h; };
     assert.equal(ps.ppl.length, n);
