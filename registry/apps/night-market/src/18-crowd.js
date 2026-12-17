@@ -6,7 +6,7 @@
    same): the first reply to ask for one keeps it, one stall each; that person stands behind its counter in their own
    look, and the stall's prompt carries their name. People with a stall of their own don't walk the street. */
 /* Each id is the poster's forum ID exactly as the forum shows it, even where the reply typed it otherwise
-   (owner, 2026-12-16): floor 22 typed Michaelzss, floor 26 bo0o, floor 30 Ark; their keys are worked out again. */
+   (owner, 2026-12-16): floor 22 typed Michaelzss, floor 26 bo0o, floor 30 Ark, floor 60 Coolvv; their keys are worked out again. */
 NM.FORUM = [
   /* 1, the opening post */ { "v": 1, "id": "屋大维", "look": "N1-2N4852B5PG2180", "lines": ["想去喝杯咖啡！", "完蛋了！", "不知道。。。"], "k": "b11e", "staff": "photo" },
   /* 2, floor 8 */ { "v": 1, "id": "yxqs", "look": "N1-21CJ8T40AG489A", "lines": ["醉后不知天在水", "满船清梦压星河"], "npc": true, "k": "4379", "stall": "chestnut" },
@@ -28,7 +28,18 @@ NM.FORUM = [
   /* 17, floor 39 */ { "v": 1, "id": "seaman321", "look": "N1-A4GG2W96P2A0P2", "lines": ["来自地板带着爱"], "npc": true, "k": "1a1e", "stall": "train" },
   /* 18, floor 41 */ { "v": 1, "id": "ruxpin", "look": "N1-264GDM257G0D1F", "lines": [], "npc": true, "k": "4418", "stall": "seeds" },
   /* 19, floor 43 */ { "v": 1, "id": "lovinglonely", "look": "N1-AJGMAC0G9184KZ", "lines": ["HiPDA!"], "npc": true, "k": "4802", "stall": "hoop" },
-  /* 20, floor 46 */ { "v": 1, "id": "mabin", "look": "N1-2K4GCM0201227X", "lines": [], "npc": true, "k": "00e7" }
+  /* 20, floor 46 */ { "v": 1, "id": "mabin", "look": "N1-2K4GCM0201227X", "lines": [], "npc": true, "k": "00e7" },
+  /* 21, floor 51 */ { "v": 1, "id": "mountaintop", "look": "N1-1N0M44175C44NY", "lines": ["你好，养鱼吗？", "养鱼非常简单", "死了再买就行"], "npc": true, "k": "9e20", "stall": "fish" },
+  /* 22, floor 52 */ { "v": 1, "id": "truealpha", "look": "N1-0K4B46021G4P76", "lines": ["生活在于折腾！", "没钱？", "那就先挣钱再折腾。"], "k": "f282" },
+  /* 23, floor 54 */ { "v": 1, "id": "liruikan", "look": "N1-1K8B24156G24H8", "lines": [], "npc": true, "k": "87ba" },
+  /* 24, floor 56 */ { "v": 1, "id": "dlss1d", "look": "N1-A4CGMBB7R0F40H", "lines": [], "npc": true, "k": "cfe8" },
+  /* A reply that asks for a stall someone already keeps gets the nearest free game stall on the map (owner,
+     2026-12-15). 25, floor 60, typed Coolvv: asked for the goldfish (floor 51 has them), gets the skates */
+  { "v": 1, "id": "coolvv", "look": "N1-246843A26H431T", "lines": ["小妹妹别走啊，蹲下来捞鱼", "不是鱼露，是鲈鱼哦", "鲸鱼鳄鱼鲨鱼，捞到都拿走"], "npc": true, "k": "404e", "stall": "skate" },
+  /* 26, floor 61: asked for fortunes (floor 29 has them), gets the coin pusher */
+  { "v": 1, "id": "甜蚂蚁", "look": "N1-46KR6Y0H3G46PP", "lines": ["朕掐指一算", "你今日命犯桃花", "今晚会有十个壮汉陪你。"], "npc": true, "k": "3260", "stall": "pusher" },
+  /* 27, floor 63: asked for balloons (floor 30 has them), gets the pet stall */
+  { "v": 1, "id": "ayang", "look": "N1-AM08MJ01V1PCTC", "lines": [], "npc": true, "k": "75ed", "stall": "pets" }
 ];
 NM.PEOPLE = 200;   /* forum people and seeded passers-by together */
 /* what a seeded passer-by says: two of these each, picked by the seed, said in turn like a forum person's lines */

@@ -1,6 +1,6 @@
 {
   "spec": "lopda/1",
-  "generated": "2026-12-16",
+  "generated": "2026-12-17",
   "apps": [
     {
       "spec": "lopda/1",
@@ -380,7 +380,7 @@
         ".00000000000000.",
         "................"
       ],
-      "version": "0.16.6",
+      "version": "0.16.7",
       "released": "2026-12-13",
       "updated": "2026-12-16",
       "description": "逛夜市：套圈、打气球、捞金鱼、弹珠台、推币机、抓娃娃、转糖画、遥控车船，小吃、宠物、算命，绕圈小火车、戏台、后院合影。一晚 20 币，周末放烟花，票换奖品。",
@@ -623,8 +623,8 @@
         }
       ],
       "path": "apps/night-market/index.html",
-      "sha256": "926b8e4c8f8fdccef94aeeb3d455c6b9df3df1365c0a7f0fee09f68652ad2e63",
-      "bytes": 391436
+      "sha256": "f11bdf8ea34af446e9086c183fa590991e5698b7aba4482a4f32452ebe41e9c7",
+      "bytes": 393388
     },
     {
       "spec": "lopda/1",

@@ -22,6 +22,8 @@ The store's English name is NightMkt, because a manifest name is 1 to 8 characte
   and post it as a forum reply (JSON); the owner collects them into the game. Up to about 200 people. The game picks
   different people each night. Stalls take a forum ID's name first come, first served, one each, and the keeper wears
   that person's look. MIT, removal on request (old releases and git history keep them).
+  A reply that asks for a stall someone already keeps gets the nearest free game stall on the map (owner, 2026-12-15;
+  first used for floors 60-63 in 0.16.7: goldfish -> skates, fortunes -> coin pusher, balloons -> pets).
 - The first version fills the street with 200 people made from seeds, marked as passers-by, replaced over time.
 - Budget: everything within the 512 KB app limit, stop at 490 KB. If space runs short, cut in this order:
   festivals, shows, NPC lines, 10 characters a line, 150 people.
