@@ -34,10 +34,11 @@ NM.FORUM = [
   /* 23, floor 54 */ { "v": 1, "id": "liruikan", "look": "N1-1K8B24156G24H8", "lines": [], "npc": true, "k": "87ba" },
   /* 24, floor 56 */ { "v": 1, "id": "dlss1d", "look": "N1-A4CGMBB7R0F40H", "lines": [], "npc": true, "k": "cfe8" },
   /* A reply that asks for a stall someone already keeps gets the nearest free game stall on the map (owner,
-     2026-12-15). 25, floor 60, typed Coolvv: asked for the goldfish (floor 51 has them), gets the skates */
-  { "v": 1, "id": "coolvv", "look": "N1-246843A26H431T", "lines": ["小妹妹别走啊，蹲下来捞鱼", "不是鱼露，是鲈鱼哦", "鲸鱼鳄鱼鲨鱼，捞到都拿走"], "npc": true, "k": "404e", "stall": "skate" },
-  /* 26, floor 61: asked for fortunes (floor 29 has them), gets the coin pusher */
-  { "v": 1, "id": "甜蚂蚁", "look": "N1-46KR6Y0H3G46PP", "lines": ["朕掐指一算", "你今日命犯桃花", "今晚会有十个壮汉陪你。"], "npc": true, "k": "3260", "stall": "pusher" },
+     2026-12-15). 25, floor 60, typed Coolvv: asked for the goldfish (floor 51 has them); the skates at first, then oden,
+     whose fish balls suit the lines better (owner, 2026-12-17) */
+  { "v": 1, "id": "coolvv", "look": "N1-246843A26H431T", "lines": ["小妹妹别走啊，蹲下来捞鱼", "不是鱼露，是鲈鱼哦", "鲸鱼鳄鱼鲨鱼，捞到都拿走"], "npc": true, "k": "404e", "stall": "oden" },
+  /* 26, floor 61: asked for fortunes (floor 29 has them); the coin pusher at first, then cotton candy (owner, 2026-12-17) */
+  { "v": 1, "id": "甜蚂蚁", "look": "N1-46KR6Y0H3G46PP", "lines": ["朕掐指一算", "你今日命犯桃花", "今晚会有十个壮汉陪你。"], "npc": true, "k": "3260", "stall": "floss" },
   /* 27, floor 63: asked for balloons (floor 30 has them), gets the pet stall */
   { "v": 1, "id": "ayang", "look": "N1-AM08MJ01V1PCTC", "lines": [], "npc": true, "k": "75ed", "stall": "pets" }
 ];
