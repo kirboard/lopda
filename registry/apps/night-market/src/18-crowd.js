@@ -27,12 +27,18 @@ NM.EXTRA = {
   "ruxpin": { "stall": "seeds" },      /* floor 41 */
   "lovinglonely": { "stall": "hoop" },   /* floor 43 */
   "mountaintop": { "stall": "fish" },  /* floor 51 */
-  /* floor 60, typed Coolvv: asked for the goldfish (floor 51 has them); the skates at first, then oden, whose fish
-     balls suit the lines better (owner, 2026-12-17) */
-  "coolvv": { "stall": "oden" },
+  /* floor 60, typed Coolvv: asked for the goldfish (floor 51 has them); the skates at first, then oden, then (his own
+     word, with a new look and new lines, 2026-12-17) the coin pusher, free again since 0.16.8 */
+  "coolvv": { "stall": "pusher" },
   /* floor 61: asked for fortunes (floor 29 has them); the coin pusher at first, then cotton candy (owner, 2026-12-17) */
   "甜蚂蚁": { "stall": "floss" },
-  "ayang": { "stall": "pets" }         /* floor 63: asked for balloons (floor 30 has them), gets the pet stall */
+  "ayang": { "stall": "pets" },        /* floor 63: asked for balloons (floor 30 has them), gets the pet stall */
+  "blueraymond": { "stall": "candy" },  /* floor 66 */
+  /* floor 68: asked for fortunes (floor 29 has them), gets the skates, the last free game stall */
+  "smilebean": { "stall": "skate" },
+  /* floor 70: asked for fortunes too; no game stall was left, so a dish: tea eggs */
+  "jacop": { "stall": "teaegg" },
+  "ujin": { "stall": "cases" }         /* floor 71, typed x_ujin */
 };
 /* the roster's people the game may draw, in join order, each with its Night Market extras; none on a runtime before
    the roster (only seeded passers-by then). The game's code and tests read NM.FORUM; it may be swapped whole. */

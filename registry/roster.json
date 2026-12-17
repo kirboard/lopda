@@ -25,8 +25,13 @@
     {"v":1,"id":"truealpha","look":"N1-0K4B46021G4P76","lines":["生活在于折腾！","没钱？","那就先挣钱再折腾。"],"k":"f282","home":"night-market","floor":52},
     {"v":1,"id":"liruikan","look":"N1-1K8B24156G24H8","lines":[],"npc":true,"k":"87ba","home":"night-market","floor":54},
     {"v":1,"id":"dlss1d","look":"N1-A4CGMBB7R0F40H","lines":[],"npc":true,"k":"cfe8","home":"night-market","floor":56},
-    {"v":1,"id":"coolvv","look":"N1-246843A26H431T","lines":["小妹妹别走啊，蹲下来捞鱼","不是鱼露，是鲈鱼哦","鲸鱼鳄鱼鲨鱼，捞到都拿走"],"npc":true,"k":"404e","home":"night-market","floor":60},
+    {"v":1,"id":"coolvv","look":"N1-246843A26H42NF","lines":["重生之币圈大佬从推币开始","今宵留客处，最是此中寻","今日无事，勾栏听曲推币"],"npc":true,"k":"7d67","home":"night-market","floor":60},
     {"v":1,"id":"甜蚂蚁","look":"N1-46KR6Y0H3G46PP","lines":["朕掐指一算","你今日命犯桃花","今晚会有十个壮汉陪你。"],"npc":true,"k":"3260","home":"night-market","floor":61},
-    {"v":1,"id":"ayang","look":"N1-AM08MJ01V1PCTC","lines":[],"npc":true,"k":"75ed","home":"night-market","floor":63}
+    {"v":1,"id":"ayang","look":"N1-AM08MJ01V1PCTC","lines":[],"npc":true,"k":"75ed","home":"night-market","floor":63},
+    {"v":1,"id":"blueraymond","look":"N1-138J90VBP926AZ","lines":["来都来了","玩玩再走","可以玩也可以吃，多好"],"npc":true,"k":"73ef","home":"night-market","floor":66},
+    {"v":1,"id":"smilebean","look":"N1-TQ22W1GDT8E98Z","lines":[],"k":"1563","home":"night-market","floor":68},
+    {"v":1,"id":"jacop","look":"N1-22DYN24Q9XP2GY","lines":["算不准不要钱","算准了也不要钱","乐呵乐呵得了"],"npc":true,"k":"2fe3","home":"night-market","floor":70},
+    {"v":1,"id":"ujin","look":"N1-148H4R426N02YE","lines":["新到的漫画，看不看？","彩屏的GameBoy喔！","电软上的同款周边！"],"npc":true,"k":"5e9e","home":"night-market","floor":71},
+    {"v":1,"id":"远山长慕","look":"N1-0J00TC686SPPFM","lines":["你知道我是谁","我知道你是谁","我不是算命先生"],"k":"523b","home":"night-market","floor":72}
   ]
 }
