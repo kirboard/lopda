@@ -63,7 +63,8 @@ tones, each pixel 4 x 4, made in the tap so the phone's share sheet can open, an
 
 ## Step 2: who walks the street (owner, 2026-12-14)
 
-`src/18-crowd.js` holds `NM.FORUM`, the forum replies collected by hand, in order: number 1 is the owner's own,
+`NM.FORUM` is the forum replies collected by hand, in order (since 0.16.9 they live in the shared roster,
+`registry/roster.json`, and reach the app as `PAD.roster`; see "The shared roster" below): number 1 is the owner's own,
 屋大维, who only walks the street and keeps no stall. Each time the app opens it picks tonight's cast of
 `NM.CAST` (24): every forum person first, in a new order, then passers-by from seeds 1 to `NM.PEOPLE` (200) less one
 per forum person, so the street keeps about 200 people and forum people take the seeded places over time. The cast
@@ -238,7 +239,7 @@ Later (owner, 2026-12-14): the RC cars and the RC boats feel a little alike; eac
   dishes; 28 in all, 33 since 0.16.6, the same list as the game's `NM.claimable`, checked by a test). The reply then carries
   `"stall": "<id>"` after the key; it is outside the key, so a reply made before keeps its key and the owner can edit the
   stall by hand.
-- `NM.FORUM` keeps the field as it came. `NM.claims()` (`src/18-crowd.js`) gives each stall to the first reply in
+- The stall a reply asked for is kept in `NM.EXTRA` (`src/18-crowd.js`, by ID) since 0.16.9, merged into `NM.FORUM`. `NM.claims()` (`src/18-crowd.js`) gives each stall to the first reply in
   `NM.FORUM`'s order that asks for it, one stall per ID; a stall the game doesn't have is ignored. 屋大维 (number 1)
   asks for none.
 - The keeper of a claimed stall takes that person's look, sour face included. The prompt over the stall reads
@@ -254,8 +255,8 @@ Later (owner, 2026-12-14): the RC cars and the RC boats feel a little alike; eac
   out every night, a dish, cart or festival food only on its nights (`NM.atStallTonight`). On the other nights the
   owner walks with the passers-by (owner, 2026-12-15). The cast is picked again on a new night, since tonight's food
   decides who is at a stall.
-- The owner collects the replies into `NM.FORUM` by hand, in the order they were posted, and runs the bundler, which
-  adds the new characters to the font block.
+- The owner collects the replies by hand, in the order they were posted, into `registry/roster.json` (and a stall into
+  `NM.EXTRA`), and runs the bundler, which adds the new characters to the font block.
 
 ## Step 4, slice 10: fewer shut stalls, and New Year music (owner, 2026-12-15)
 
@@ -364,3 +365,18 @@ Later (owner, 2026-12-14): the RC cars and the RC boats feel a little alike; eac
   摄影：{ID}（定时自拍）. Two pictures because with 200 people the names ran far longer than the photo (owner,
   2026-12-15); the photo stays easy to share and the names come only to whoever wants them.
   Then the coins go to nought and the night is over.
+
+## The shared roster (0.16.9, runtime 1.21.3, decisions.md section 111)
+
+- The forum people moved out of the app into `registry/roster.json`, shared by every Lo-PDA app (SPEC.md 6.11). Each line
+  is one reply as written, plus `home` (`night-market` for everyone so far: they signed up here) and `floor` (the thread's
+  floor). The runtime hands the app everyone with `home` = `night-market` and anyone from elsewhere who ticked the yes to
+  other apps, as `PAD.roster`; the app builds `NM.FORUM` from it with `NM.forumOf`.
+- What is the Night Market's alone stays in `src/18-crowd.js` as `NM.EXTRA` by ID: `stall` and `staff`.
+- Adding a batch: append the replies to `registry/roster.json` in floor order (the exact forum ID, `k` recomputed with
+  `NMPeople.makeEntry` when the ID was typed otherwise, as with floor 22 Michaelzss, 26 bo0o, 30 Ark and 60 Coolvv), add any
+  stall to `NM.EXTRA`, bump the app's version, run `node tools/bundle-app.mjs registry/apps/night-market` (the bundler adds
+  the new people's characters to the font block) and `node tools/build-index.mjs`. No runtime release is needed.
+- The replies no longer count against the app's 512 KB; only their characters in the font block do, and most of
+  those the market already uses. Much of the room kept for 200 people is free for the market again.
+

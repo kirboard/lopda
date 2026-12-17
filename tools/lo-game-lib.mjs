@@ -16,7 +16,8 @@
 // third smaller than the commented source while the repo keeps the readable one (docs/decisions.md section 87).
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { join } from "node:path";
+import { join, basename, resolve } from "node:path";
+import { createRequire } from "node:module";
 import { strip } from "./strip-js.mjs";
 export { strip };
 
@@ -63,11 +64,26 @@ export function released(name) {
   return known;
 }
 
+/* The forum residents' roster (registry/roster.json, SPEC.md 6.11): an app that reads PAD.roster draws those people's IDs
+   and lines in its own pixel font, so the characters of everyone it may see go into its font block. A new person with a
+   new character means bundling the app again; check-app catches an app left behind. */
+export function rosterText(appId) {
+  const lib = join(ROOT, "runtime", "roster.js"), file = join(ROOT, "registry", "roster.json");
+  if (!existsSync(lib) || !existsSync(file)) return "";   /* a copy of the tools without the runtime: no roster */
+  let doc;
+  try { doc = JSON.parse(readFileSync(file, "utf8")); } catch { return ""; }
+  return createRequire(import.meta.url)(lib).forApp(doc, appId).map((e) => e.id + e.lines.join("")).join("");
+}
+/* an app's id from its folder, registry/apps/<id> */
+export function appIdOf(dir) { return dir === undefined ? undefined : basename(resolve(dir)); }
+
 /* the app with the framework blocks emptied: what the font subset is computed from */
 export function appText(html) { return html.replace(FONT_BLOCK, "").replace(LIB_BLOCK, "").replace(LIB3D_BLOCK, "").replace(LIBT_BLOCK, "").replace(LIBL_BLOCK, "").replace(LIBC_BLOCK, ""); }
 
-export function fontBlock(html) {
-  const want = new Set(Array.from(appText(html)));
+export function fontBlock(html, appId) {
+  const text = appText(html);
+  const want = new Set(Array.from(text));
+  if (appId && /PAD\.roster/.test(text)) for (const ch of rosterText(appId)) want.add(ch);
   /* lo-learn draws a few characters of its own (the word space, the wrapping ellipsis, START); they are not in
      appText because that leaves the library's code out, so read them from the library's GLYPHS line */
   if (LIBL_BLOCK.test(html)) {
@@ -140,7 +156,7 @@ export function build(html, dir) {
     out = out.replace(FONT_BLOCK, "");
     if (LIB_BLOCK.test(out)) out = out.replace(LIB_BLOCK, () => `<script data-lo-game="${LIB_VERSION}">\n${LIB_MIN}</script>`);
     if (LIBT_BLOCK.test(out)) out = out.replace(LIBT_BLOCK, () => `<script data-lo-title="${LIBT_VERSION}">\n${LIBT_MIN}</script>`);
-    const font = fontBlock(out);
+    const font = fontBlock(out, appIdOf(dir));
     /* the font block names both LoGame.font and LoTitle.font, so it has to sit after the block that is later in
        the file: with lo-title after lo-game the old "after lo-game" rule called LoTitle.font before LoTitle existed */
     const afterTitle = LIBT_BLOCK.test(out) && (!LIB_BLOCK.test(out) || out.search(LIBT_BLOCK) > out.search(LIB_BLOCK));

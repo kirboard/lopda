@@ -5,12 +5,12 @@
  * injects it as the first script of every app, so it must stay self-contained:
  * no closures over outer variables, no imports.
  *
- * The runtime calls it with options: lopdaPadShim({lang:"zh"|"en", music:true, ambience:true, sensors:true, notes:true, say:true, camera:true, dict:true, link:true}).
+ * The runtime calls it with options: lopdaPadShim({lang:"zh"|"en", music:true, ambience:true, sensors:true, notes:true, say:true, camera:true, dict:true, link:true, roster:[...]}).
  * Older runtimes pass none, so PAD.lang is undefined there and apps fall back to their own default; PAD.music is likewise undefined
  * unless the runtime can play it (runtime 0.11.0 and later, and sdk/dev.html), PAD.ambience (0.13.0 and later),
  * PAD.motion and PAD.mic (0.24.0 and later), PAD.notes and PAD.say (0.26.0 and later; Japanese say in 0.29.0, French in 1.11.0),
  * PAD.camera (0.28.0 and later), PAD.dict (0.36.0 and later), PAD.saveInfo / PAD.setSchema (0.46.0 and later)
- * and PAD.link (0.58.0 and later).
+ * PAD.link (0.58.0 and later) and PAD.roster (1.21.3 and later).
  *
  * Messages app -> runtime:  {pad:1, op:"save"|"load"|"remove"|"error"|"exit", ...}
  *                           {pad:1, op:"sfx", name}  or  {pad:1, op:"sfx", params:{wave, duty, from, to, ms, attack, decay, vol, vibrato:{depth, rate}}}
@@ -342,6 +342,17 @@ function lopdaPadShim(opts) {
     Object.freeze(link);
   }
 
+  /* The forum residents' roster (runtime 1.21.3, SPEC.md 6.11): the people this app may show, in the order they joined,
+     handed over when the app starts, so it is there from the first line. Read-only copies of the replies. */
+  var roster = !(opts && Array.isArray(opts.roster)) ? undefined : Object.freeze(opts.roster.filter(function (e) {
+    return e && typeof e === "object" && typeof e.id === "string" && typeof e.look === "string" && Array.isArray(e.lines);
+  }).map(function (e) {
+    var o = { v: 1, id: e.id, look: e.look, lines: Object.freeze(e.lines.map(String)) };
+    if (e.npc === true) o.npc = true;
+    o.k = String(e.k);
+    return Object.freeze(o);
+  }));
+
   var fileOp = function (msg) {
     return new Promise(function (resolve, reject) {
       var i = ++seq; filing[i] = { resolve: resolve, reject: reject };
@@ -391,6 +402,7 @@ function lopdaPadShim(opts) {
     camera: camera,
     dict: dict,
     link: link,
+    roster: roster,
     /* "help" (runtime 1.8.0+, SPEC.md 6.9): the runtime offers 说明 / Help in its ⋯ menu only while the app listens,
        so the shim tells it when the first listener comes and the last one goes. "back" (runtime 1.9.0+, SPEC.md 6.10)
        works the same way: while the app listens, the runtime's ◂ is the app's own back key instead of closing it.
@@ -569,7 +581,7 @@ var LOPDA_APP_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src '
 /* Wrap an app's HTML: CSP meta first, then the bridge, then the app.
    opts.lang ("zh" | "en") becomes PAD.lang inside the app; opts.music (true) gives it PAD.music, opts.ambience (true) PAD.ambience,
    opts.sensors (true) PAD.motion and PAD.mic, opts.notes (true) PAD.notes, opts.say (true) PAD.say,
-   opts.camera (true) PAD.camera, opts.dict (true) PAD.dict, opts.link (true) PAD.link. */
+   opts.camera (true) PAD.camera, opts.dict (true) PAD.dict, opts.link (true) PAD.link, opts.roster (an array) PAD.roster. */
 function lopdaWrapApp(html, opts) {
   var o = {};
   if (opts && (opts.lang === "zh" || opts.lang === "en")) o.lang = opts.lang;
@@ -581,9 +593,12 @@ function lopdaWrapApp(html, opts) {
   if (opts && opts.camera === true) o.camera = true;
   if (opts && opts.dict === true) o.dict = true;
   if (opts && opts.link === true) o.link = true;
+  if (opts && Array.isArray(opts.roster)) o.roster = opts.roster;
+  /* "<" written as \u003c, so a "</script>" in a line cannot end the script; U+2028 and U+2029 for engines older than ES2019 */
+  var json = Object.keys(o).length ? JSON.stringify(o).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029") : "";
   var head = '<meta http-equiv="Content-Security-Policy" content="' + LOPDA_APP_CSP + '">' +
     "<style>*{touch-action:manipulation;-webkit-tap-highlight-color:transparent}</style>" +
-    "<script>(" + lopdaPadShim.toString() + ")(" + (Object.keys(o).length ? JSON.stringify(o) : "") + ");<\/script>";
+    "<script>(" + lopdaPadShim.toString() + ")(" + json + ");<\/script>";
   if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, function (m) { return m + head; });
   if (/<html[^>]*>/i.test(html)) return html.replace(/<html[^>]*>/i, function (m) { return m + "<head>" + head + "</head>"; });
   return "<!doctype html><html><head>" + head + "</head><body>" + html + "</body></html>";

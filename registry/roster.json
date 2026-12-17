@@ -1,0 +1,32 @@
+{
+  "v": 1,
+  "people": [
+    {"v":1,"id":"屋大维","look":"N1-2N4852B5PG2180","lines":["想去喝杯咖啡！","完蛋了！","不知道。。。"],"k":"b11e","home":"night-market","floor":1},
+    {"v":1,"id":"yxqs","look":"N1-21CJ8T40AG489A","lines":["醉后不知天在水","满船清梦压星河"],"npc":true,"k":"4379","home":"night-market","floor":8},
+    {"v":1,"id":"B1gCAt","look":"N1-BQ8GRJA18G3B9J","lines":["唔……","虎躯一震，","哗……"],"k":"f831","home":"night-market","floor":12},
+    {"v":1,"id":"foolray","look":"N1-364T4T2DDHJMB9","lines":[],"npc":true,"k":"5923","home":"night-market","floor":14},
+    {"v":1,"id":"Jeyha","look":"N1-B7085JT35M06AT","lines":["爱与和平","冷静……慢点……","嘘……"],"npc":true,"k":"7294","home":"night-market","floor":15},
+    {"v":1,"id":"qironghua","look":"N1-1H4AMMA22HG6ET","lines":["慢慢来，比较快！"],"npc":true,"k":"7b15","home":"night-market","floor":17},
+    {"v":1,"id":"wang3756","look":"N1-SKHR2G03KHEM3B","lines":["想起了小学门口的糖稀摊","故乡八十年代的牛肉拉面","妈妈做的红焖羊肉太香了"],"npc":true,"k":"c808","home":"night-market","floor":18},
+    {"v":1,"id":"admin01","look":"N1-32CJ80000GB46Z","lines":["来自地板带着爱"],"npc":true,"k":"da74","home":"night-market","floor":20},
+    {"v":1,"id":"michaelzss","look":"N1-A2GG0E422S5C51","lines":["哈哈哈哈哈","玩去吧~","吃了吗"],"k":"1fbe","home":"night-market","floor":22},
+    {"v":1,"id":"zerofire","look":"N1-41ES5G971HW79V","lines":["我还是想你和你和你","天啦噜","笑不活了"],"npc":true,"k":"8f44","home":"night-market","floor":23},
+    {"v":1,"id":"Bo0o","look":"N1-2050GG62G62YSG","lines":["无尘贴膜","自助体验，包贴包会","bo0o"],"npc":true,"k":"c519","home":"night-market","floor":26},
+    {"v":1,"id":"huojianyjy","look":"N1-A106A0CS69FE41","lines":["糖葫芦先生","恭喜发财","吉祥如意"],"npc":true,"k":"2fa7","home":"night-market","floor":28},
+    {"v":1,"id":"foreverkeo","look":"N1-9QAE166AP872YN","lines":["这位小伙，您面有凶相","过来我和你聊聊","保你逢凶化吉"],"npc":true,"k":"4268","home":"night-market","floor":29},
+    {"v":1,"id":"iamark","look":"N1-M024RRB8FMJ176","lines":["好了好了","坏了坏了","这下好了"],"npc":true,"k":"c96e","home":"night-market","floor":30},
+    {"v":1,"id":"zhukerberg","look":"N1-234894T4N50GE3","lines":["天地玄黄，宇宙洪荒","弹得个天雷滚滚","弹得个琴声朗朗"],"npc":true,"k":"bc72","home":"night-market","floor":33},
+    {"v":1,"id":"弱水","look":"N1-8800N8AAT9FF85","lines":["俗。。。"],"k":"8ac5","home":"night-market","floor":34},
+    {"v":1,"id":"seaman321","look":"N1-A4GG2W96P2A0P2","lines":["来自地板带着爱"],"npc":true,"k":"1a1e","home":"night-market","floor":39},
+    {"v":1,"id":"ruxpin","look":"N1-264GDM257G0D1F","lines":[],"npc":true,"k":"4418","home":"night-market","floor":41},
+    {"v":1,"id":"lovinglonely","look":"N1-AJGMAC0G9184KZ","lines":["HiPDA!"],"npc":true,"k":"4802","home":"night-market","floor":43},
+    {"v":1,"id":"mabin","look":"N1-2K4GCM0201227X","lines":[],"npc":true,"k":"00e7","home":"night-market","floor":46},
+    {"v":1,"id":"mountaintop","look":"N1-1N0M44175C44NY","lines":["你好，养鱼吗？","养鱼非常简单","死了再买就行"],"npc":true,"k":"9e20","home":"night-market","floor":51},
+    {"v":1,"id":"truealpha","look":"N1-0K4B46021G4P76","lines":["生活在于折腾！","没钱？","那就先挣钱再折腾。"],"k":"f282","home":"night-market","floor":52},
+    {"v":1,"id":"liruikan","look":"N1-1K8B24156G24H8","lines":[],"npc":true,"k":"87ba","home":"night-market","floor":54},
+    {"v":1,"id":"dlss1d","look":"N1-A4CGMBB7R0F40H","lines":[],"npc":true,"k":"cfe8","home":"night-market","floor":56},
+    {"v":1,"id":"coolvv","look":"N1-246843A26H431T","lines":["小妹妹别走啊，蹲下来捞鱼","不是鱼露，是鲈鱼哦","鲸鱼鳄鱼鲨鱼，捞到都拿走"],"npc":true,"k":"404e","home":"night-market","floor":60},
+    {"v":1,"id":"甜蚂蚁","look":"N1-46KR6Y0H3G46PP","lines":["朕掐指一算","你今日命犯桃花","今晚会有十个壮汉陪你。"],"npc":true,"k":"3260","home":"night-market","floor":61},
+    {"v":1,"id":"ayang","look":"N1-AM08MJ01V1PCTC","lines":[],"npc":true,"k":"75ed","home":"night-market","floor":63}
+  ]
+}

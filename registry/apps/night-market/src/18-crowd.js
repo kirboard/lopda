@@ -1,47 +1,52 @@
-/* 地板夜市 / Night Market: who walks the street. Forum people (replies made on the character page, collected by hand
-   into NM.FORUM) come first; passers-by drawn from seeds fill the rest, seeds 1 to 200 less one for every forum
-   person, so the street keeps about 200 people and forum people take their places over time. Each time the app
-   opens it picks a new cast. Now and then a cat or a dog crosses the street. MIT License.
-   A reply may ask for a stall ("stall": a stall's or a dish's id, outside the checked entry, so the key stays the
-   same): the first reply to ask for one keeps it, one stall each; that person stands behind its counter in their own
-   look, and the stall's prompt carries their name. People with a stall of their own don't walk the street. */
-/* Each id is the poster's forum ID exactly as the forum shows it, even where the reply typed it otherwise
-   (owner, 2026-12-16): floor 22 typed Michaelzss, floor 26 bo0o, floor 30 Ark, floor 60 Coolvv; their keys are worked out again. */
-NM.FORUM = [
-  /* 1, the opening post */ { "v": 1, "id": "屋大维", "look": "N1-2N4852B5PG2180", "lines": ["想去喝杯咖啡！", "完蛋了！", "不知道。。。"], "k": "b11e", "staff": "photo" },
-  /* 2, floor 8 */ { "v": 1, "id": "yxqs", "look": "N1-21CJ8T40AG489A", "lines": ["醉后不知天在水", "满船清梦压星河"], "npc": true, "k": "4379", "stall": "chestnut" },
-  /* 3, floor 12 */ { "v": 1, "id": "B1gCAt", "look": "N1-BQ8GRJA18G3B9J", "lines": ["唔……", "虎躯一震，", "哗……"], "k": "f831", "stall": "jiaozi" },
-  /* 4, floor 14 */ { "v": 1, "id": "foolray", "look": "N1-364T4T2DDHJMB9", "lines": [], "npc": true, "k": "5923" },
-  /* 5, floor 15 */ { "v": 1, "id": "Jeyha", "look": "N1-B7085JT35M06AT", "lines": ["爱与和平", "冷静……慢点……", "嘘……"], "npc": true, "k": "7294", "stall": "counter" },
-  /* 6, floor 17 */ { "v": 1, "id": "qironghua", "look": "N1-1H4AMMA22HG6ET", "lines": ["慢慢来，比较快！"], "npc": true, "k": "7b15", "stall": "rc" },
-  /* 7, floor 18 */ { "v": 1, "id": "wang3756", "look": "N1-SKHR2G03KHEM3B", "lines": ["想起了小学门口的糖稀摊", "故乡八十年代的牛肉拉面", "妈妈做的红焖羊肉太香了"], "npc": true, "k": "c808" },
-  /* 8, floor 20 */ { "v": 1, "id": "admin01", "look": "N1-32CJ80000GB46Z", "lines": ["来自地板带着爱"], "npc": true, "k": "da74", "stall": "claw" },
-  /* 9, floor 22 */ { "v": 1, "id": "michaelzss", "look": "N1-A2GG0E422S5C51", "lines": ["哈哈哈哈哈", "玩去吧~", "吃了吗"], "k": "1fbe" },
-  /* 10, floor 23 */ { "v": 1, "id": "zerofire", "look": "N1-41ES5G971HW79V", "lines": ["我还是想你和你和你", "天啦噜", "笑不活了"], "npc": true, "k": "8f44" },
-  /* 11, floor 26 */ { "v": 1, "id": "Bo0o", "look": "N1-2050GG62G62YSG", "lines": ["无尘贴膜", "自助体验，包贴包会", "bo0o"], "npc": true, "k": "c519", "stall": "film" },
-  /* 12, floor 28 */ { "v": 1, "id": "huojianyjy", "look": "N1-A106A0CS69FE41", "lines": ["糖葫芦先生", "恭喜发财", "吉祥如意"], "npc": true, "k": "2fa7", "stall": "haws" },
-  /* 13, floor 29, which replaces the same person's floor 27 (that one asked for the prize counter, already kept) */
-  { "v": 1, "id": "foreverkeo", "look": "N1-9QAE166AP872YN", "lines": ["这位小伙，您面有凶相", "过来我和你聊聊", "保你逢凶化吉"], "npc": true, "k": "4268", "stall": "fortune" },
-  /* 14, floor 30 */ { "v": 1, "id": "iamark", "look": "N1-M024RRB8FMJ176", "lines": ["好了好了", "坏了坏了", "这下好了"], "npc": true, "k": "c96e", "stall": "balloon" },
-  /* 15, floor 33 */ { "v": 1, "id": "zhukerberg", "look": "N1-234894T4N50GE3", "lines": ["天地玄黄，宇宙洪荒", "弹得个天雷滚滚", "弹得个琴声朗朗"], "npc": true, "k": "bc72", "stall": "marble" },
-  /* 16, floor 34 */ { "v": 1, "id": "弱水", "look": "N1-8800N8AAT9FF85", "lines": ["俗。。。"], "k": "8ac5", "stall": "boat" },
-  /* 17, floor 39 */ { "v": 1, "id": "seaman321", "look": "N1-A4GG2W96P2A0P2", "lines": ["来自地板带着爱"], "npc": true, "k": "1a1e", "stall": "train" },
-  /* 18, floor 41 */ { "v": 1, "id": "ruxpin", "look": "N1-264GDM257G0D1F", "lines": [], "npc": true, "k": "4418", "stall": "seeds" },
-  /* 19, floor 43 */ { "v": 1, "id": "lovinglonely", "look": "N1-AJGMAC0G9184KZ", "lines": ["HiPDA!"], "npc": true, "k": "4802", "stall": "hoop" },
-  /* 20, floor 46 */ { "v": 1, "id": "mabin", "look": "N1-2K4GCM0201227X", "lines": [], "npc": true, "k": "00e7" },
-  /* 21, floor 51 */ { "v": 1, "id": "mountaintop", "look": "N1-1N0M44175C44NY", "lines": ["你好，养鱼吗？", "养鱼非常简单", "死了再买就行"], "npc": true, "k": "9e20", "stall": "fish" },
-  /* 22, floor 52 */ { "v": 1, "id": "truealpha", "look": "N1-0K4B46021G4P76", "lines": ["生活在于折腾！", "没钱？", "那就先挣钱再折腾。"], "k": "f282" },
-  /* 23, floor 54 */ { "v": 1, "id": "liruikan", "look": "N1-1K8B24156G24H8", "lines": [], "npc": true, "k": "87ba" },
-  /* 24, floor 56 */ { "v": 1, "id": "dlss1d", "look": "N1-A4CGMBB7R0F40H", "lines": [], "npc": true, "k": "cfe8" },
-  /* A reply that asks for a stall someone already keeps gets the nearest free game stall on the map (owner,
-     2026-12-15). 25, floor 60, typed Coolvv: asked for the goldfish (floor 51 has them); the skates at first, then oden,
-     whose fish balls suit the lines better (owner, 2026-12-17) */
-  { "v": 1, "id": "coolvv", "look": "N1-246843A26H431T", "lines": ["小妹妹别走啊，蹲下来捞鱼", "不是鱼露，是鲈鱼哦", "鲸鱼鳄鱼鲨鱼，捞到都拿走"], "npc": true, "k": "404e", "stall": "oden" },
-  /* 26, floor 61: asked for fortunes (floor 29 has them); the coin pusher at first, then cotton candy (owner, 2026-12-17) */
-  { "v": 1, "id": "甜蚂蚁", "look": "N1-46KR6Y0H3G46PP", "lines": ["朕掐指一算", "你今日命犯桃花", "今晚会有十个壮汉陪你。"], "npc": true, "k": "3260", "stall": "floss" },
-  /* 27, floor 63: asked for balloons (floor 30 has them), gets the pet stall */
-  { "v": 1, "id": "ayang", "look": "N1-AM08MJ01V1PCTC", "lines": [], "npc": true, "k": "75ed", "stall": "pets" }
-];
+/* 地板夜市 / Night Market: who walks the street. Forum people come first: replies made on the character page, collected
+   by hand into the Lo-PDA roster (registry/roster.json), which the runtime hands every app as PAD.roster (SPEC.md 6.11).
+   The Night Market sees everyone who signed up here plus anyone from elsewhere who said yes to other apps. Seeded
+   passers-by fill the rest, seeds 1 to 200 less one for every forum person, so the street keeps about 200 people and
+   forum people take their places over time. Each time the app opens it picks a new cast. Now and then a cat or a dog
+   crosses the street. MIT License.
+   What is the Night Market's alone stays here, in NM.EXTRA by forum ID: the stall a reply asked for ("stall": a stall's
+   or a dish's id, outside the checked entry, so the key stays the same; the first reply in roster order to ask for one
+   keeps it, one stall each; that person stands behind its counter in their own look, and the stall's prompt carries
+   their name; people with a stall of their own don't walk the street) and the market's staff ("staff"). */
+/* A reply that asks for a stall someone already keeps gets the nearest free game stall on the map (owner, 2026-12-15).
+   Floor numbers are the forum thread's; the roster keeps them too. */
+NM.EXTRA = {
+  "屋大维": { "staff": "photo" },     /* the opening post: walks the street and takes the group photo */
+  "yxqs": { "stall": "chestnut" },     /* floor 8 */
+  "B1gCAt": { "stall": "jiaozi" },     /* floor 12 */
+  "Jeyha": { "stall": "counter" },     /* floor 15 */
+  "qironghua": { "stall": "rc" },      /* floor 17 */
+  "admin01": { "stall": "claw" },      /* floor 20 */
+  "Bo0o": { "stall": "film" },         /* floor 26 */
+  "huojianyjy": { "stall": "haws" },   /* floor 28 */
+  "foreverkeo": { "stall": "fortune" },   /* floor 29, which replaces the same person's floor 27 (that one asked for the prize counter, already kept) */
+  "iamark": { "stall": "balloon" },    /* floor 30 */
+  "zhukerberg": { "stall": "marble" },   /* floor 33 */
+  "弱水": { "stall": "boat" },          /* floor 34 */
+  "seaman321": { "stall": "train" },   /* floor 39 */
+  "ruxpin": { "stall": "seeds" },      /* floor 41 */
+  "lovinglonely": { "stall": "hoop" },   /* floor 43 */
+  "mountaintop": { "stall": "fish" },  /* floor 51 */
+  /* floor 60, typed Coolvv: asked for the goldfish (floor 51 has them); the skates at first, then oden, whose fish
+     balls suit the lines better (owner, 2026-12-17) */
+  "coolvv": { "stall": "oden" },
+  /* floor 61: asked for fortunes (floor 29 has them); the coin pusher at first, then cotton candy (owner, 2026-12-17) */
+  "甜蚂蚁": { "stall": "floss" },
+  "ayang": { "stall": "pets" }         /* floor 63: asked for balloons (floor 30 has them), gets the pet stall */
+};
+/* the roster's people the game may draw, in join order, each with its Night Market extras; none on a runtime before
+   the roster (only seeded passers-by then). The game's code and tests read NM.FORUM; it may be swapped whole. */
+NM.forumOf = function (roster) {
+  var out = [];
+  for (var i = 0; roster && i < roster.length; i++) {
+    var e = {}, x = roster[i], k, more = Object.prototype.hasOwnProperty.call(NM.EXTRA, x.id) ? NM.EXTRA[x.id] : null;
+    for (k in x) e[k] = x[k];
+    for (k in more) e[k] = more[k];
+    out.push(e);
+  }
+  return out;
+};
+NM.FORUM = NM.forumOf(typeof PAD !== "undefined" && PAD && PAD.roster);
 NM.PEOPLE = 200;   /* forum people and seeded passers-by together */
 /* what a seeded passer-by says: two of these each, picked by the seed, said in turn like a forum person's lines */
 NM.CHAT = [

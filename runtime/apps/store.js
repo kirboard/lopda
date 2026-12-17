@@ -62,6 +62,7 @@ var regLoading=null;
 function loadRegistry(force){
   if(regLoading && !force) return regLoading;
   $("store-state").textContent=tr("store.fetching");
+  loadRoster();
   regLoading=fetch(REGISTRY+"index.json",{cache:"no-cache"}).then(function(r){
     if(!r.ok) throw new Error("HTTP "+r.status);
     return r.json();
@@ -85,6 +86,26 @@ function loadRegistry(force){
     if(!$("v-store").hidden) toast(tr("store.cantreach",{msg:netMsg(e)}));
   }).then(function(){ regLoading=null; });
   return regLoading;
+}
+/* The forum residents' roster, registry/roster.json (SPEC.md 6.11, decisions.md section 111): read once a session
+   and again with every new look at the store's index. The service worker answers from its copy at once and fetches
+   the new one behind it, so an app start never waits on the network and new people arrive by the next one. */
+var rosterDoc=null, rosterLoading=null;
+function loadRoster(){
+  if(rosterLoading) return rosterLoading;
+  rosterLoading=fetch(REGISTRY+"roster.json").then(function(r){
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    return r.json();
+  }).then(function(d){ if(d && d.v===1 && Array.isArray(d.people)) rosterDoc=d; },function(){})
+    .then(function(){ rosterLoading=null; return rosterDoc; });
+  return rosterLoading;
+}
+/* go() once the roster is read, or after ROSTER_WAIT ms without it: an app starts with the people it may see */
+var ROSTER_WAIT=2500;
+function withRoster(go){
+  if(rosterDoc){ go(); return; }
+  var done=false, t=setTimeout(function(){ if(!done){ done=true; go(); } },ROSTER_WAIT);
+  loadRoster().then(function(){ if(!done){ done=true; clearTimeout(t); go(); } });
 }
 /* a registry entry's cheats (SPEC.md 2.1) when every rule holds, else null */
 function cheatsOf(r){
@@ -595,7 +616,12 @@ function runApp(a){
   show("run");
   showPad(!!a.buttons);
   LP.keepAwake(true);   /* a running app keeps the screen on */
-  var start=function(h){ freshRunFrame(lopdaWrapApp(h,{lang:I18N.lang, music:true, ambience:true, sensors:true, notes:true, say:true, camera:true, dict:true, link:true})); };
+  /* PAD.roster: the forum people this app may show, everyone who said yes to other apps and those who signed up in it */
+  var start=function(h){ withRoster(function(){
+    if(S.running!==a) return;
+    var people=window.LopdaRoster ? window.LopdaRoster.forApp(rosterDoc,a.id) : [];
+    freshRunFrame(lopdaWrapApp(h,{lang:I18N.lang, music:true, ambience:true, sensors:true, notes:true, say:true, camera:true, dict:true, link:true, roster:people}));
+  }); };
   if(a.html){ start(a.html); return; }
   freshRunFrame('<body style="margin:0;height:100%;display:flex;align-items:center;justify-content:center;background:#a3ad7e;color:#1f2a14;font:16px monospace">'+tr("run.loading")+'</body>');
   loadHtml(a).then(function(h){

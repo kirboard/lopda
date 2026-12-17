@@ -117,6 +117,7 @@
 <script src="pad-shim.js"></script>
 <!-- the runtime's sound chip, so music, custom sounds and ambience sound here as they do on the handheld -->
 <script src="../runtime/chip.js"></script>
+<script src="../runtime/roster.js"></script>
 <!-- the runtime's StarDict reader and word list, so PAD.dict here answers from the same ECDICT as the handheld -->
 <script src="../runtime/inflate.js"></script>
 <script src="../runtime/stardict.js"></script>
@@ -160,14 +161,19 @@
     }
   });
   var dictLimit = null;   /* PAD.dict's 10 calls a second, like the handheld: a new one for every app start */
+  var rosterDoc = null, rosterAt = 0;
 
   function load() {
     runToken++;
     wbGranted = false; wbAsk = null;
     document.getElementById("wordbookbox").hidden = true;
     var base = document.getElementById("path").value.replace(/\/+$/, "");
+    /* the forum residents' roster, read again with every load like the handheld reads it each session (SPEC.md 6.11) */
+    var roster = fetch("../registry/roster.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { rosterDoc = d; }, function () { rosterDoc = null; });
     Promise.all([fetch("../" + base + "/manifest.json").then(function (r) { return r.json(); }),
-                 fetch("../" + base + "/index.html").then(function (r) { return r.text(); })])
+                 fetch("../" + base + "/index.html").then(function (r) { return r.text(); }),
+                 roster])
       .then(function (res) {
         var m = res[0]; html = res[1]; appId = m.id || "dev";
         /* empty framework blocks and data-src blocks are filled from sdk/ and the app's src/ folder,
@@ -234,6 +240,8 @@
     dictLimit = WL.limiter();
     var l = document.getElementById("lang").value, o = { music: !!chip, ambience: !!chip, sensors: true, notes: true, say: true, camera: true, dict: true, link: true };
     if (l) o.lang = l;
+    o.roster = window.LopdaRoster ? LopdaRoster.forApp(rosterDoc, appId) : [];
+    if (rosterAt !== runToken) { rosterAt = runToken; log("PAD.roster: " + o.roster.length + " people"); }
     frame.srcdoc = lopdaWrapApp(html, o);
   }
   document.getElementById("lang").onchange = function () { log("PAD.lang = " + (this.value || "undefined")); run(); };

@@ -22,7 +22,8 @@ the save's metadata and schema (`PAD.saveInfo`, `PAD.setSchema`), see sections 6
 ⋯ menu (`PAD.on("help")`, runtime 1.8.0), see section 6.9; the runtime's ◂ as the app's back key and HOME held while
 progress would be lost (`PAD.on("back")`, `PAD.guard`, runtime 1.9.0), see section 6.10. One more is **experimental**:
 a message link to another handheld (`"permissions": ["link"]`, `PAD.link`), see section 6.8. It is part of `lopda/1`
-but not frozen with it, and may still change.
+but not frozen with it, and may still change. So is the forum residents' roster (`PAD.roster`, runtime 1.21.3), see
+section 6.11.
 
 A Lo-PDA app is one self-contained HTML file plus a small manifest. The runtime
 installs it from the registry, pins it to an exact version, and runs it inside
@@ -269,6 +270,9 @@ PAD.on("help", fn)                    // fn() when the player picks 说明 / Hel
 // lopda/1, optional, runtime 1.9.0 and later (section 6.10); check typeof PAD.guard === "function"
 PAD.on("back", fn)                    // while listening, the runtime's ◂ calls fn() instead of closing the app
 PAD.guard(text)                       // text: a string while progress would be lost (HOME must be held), null to end
+
+// lopda/1, experimental, no permission (section 6.11); undefined on runtimes before 1.21.3
+PAD.roster                            // frozen array of {v, id, look, lines, npc?, k}, in the order people joined
 ```
 
 Sounds, roughly: `tap` key click, `tick` short tick (timers), `move` cursor step,
@@ -821,6 +825,35 @@ the app's bottom key can land on HOME. Two optional hooks fix both. Added in run
 - A new run starts unguarded and not listening; the state ends with the app.
 - In `sdk/dev.html` the **◂ Back** button sends the same event while the app listens, and the guard's state is shown
   beside it.
+
+### 6.11 The roster
+
+People who sign up on a character page (the first is `special/floor-market/`, for 地板夜市 / Night Market) can turn up
+inside Lo-PDA apps. Their replies are copied by hand into one shared file, `registry/roster.json`, in the order they
+joined; the runtime reads it and hands each app the people that app may show. Added in runtime 1.21.3, experimental:
+check that `PAD.roster` exists, and treat `undefined` as nobody.
+
+- **`PAD.roster`** is a frozen array, there from the app's first line (no promise, no event). Each entry is the reply
+  as the person wrote it: `{v: 1, id, look, lines, npc?, k}`. `id` is their forum ID, `look` the character code,
+  `lines` up to three short lines they want to say, `k` a 4-digit key over the rest.
+- **Who is in it.** Everyone who signed up in this app (their `home` in the roster file is this app's id), and anyone
+  from anywhere who ticked the page's yes to other Lo-PDA apps (`npc: true`). The yes is inside the key, so it cannot
+  be added by hand without the key breaking; the runtime drops an entry whose key is wrong. Nobody else reaches the
+  app, and nothing but the reply's own fields: the roster's notes (`home`, the forum floor) stay with the runtime.
+- **Order** is join order, one entry per ID. Show people in it when "first come" matters (a stall, a place in a line).
+- **Check again with your own rules.** The runtime checks shapes, lengths and the key, not that a look parses or that
+  every character is in your font: decode the look with the people engine (`registry/apps/night-market/src/60-people.js`,
+  MIT, `NMPeople.checkEntry`) and skip anyone you cannot draw.
+- **Your own data about a person stays in your app**, keyed by `id`: a stall, a role, a score. The roster file holds
+  only the replies.
+- **Fonts.** An app that draws the roster in a `data-lo-font` block gets the characters of everyone it may see:
+  `tools/bundle-app.mjs` adds them when the app's code mentions `PAD.roster`, and `tools/check-app.mjs` fails an app whose
+  block is behind the roster, so bundle the app again after a roster change. A character missing on the phone (an app
+  older than the roster) is drawn in the phone's own font by lo-game, not left blank.
+- **Offline.** The runtime keeps the roster file with the rest of the shell, answers from that copy and fetches a new
+  one behind it, so a new person shows up once the handheld has fetched them, usually from its next start. The first
+  time, an app may wait up to 2.5 s for the file, and starts with an empty roster when there is none.
+- `sdk/dev.html` reads the same file and logs how many people the app was given.
 
 ## 7. Size and quality
 

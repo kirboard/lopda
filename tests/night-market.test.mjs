@@ -11,12 +11,16 @@ import { createRequire } from "node:module";
 
 const APP = join(ROOT, "registry/apps/night-market/index.html");
 const TONES = new Set(["31,42,20", "74,90,50", "125,138,88", "163,173,126"]);
+const requireCjs = createRequire(import.meta.url);
+const LopdaRoster = requireCjs(join(ROOT, "runtime/roster.js"));
+// What the runtime hands the night market as PAD.roster (sdk/pad-shim.js), from the shared roster in the registry.
+const ROSTER = LopdaRoster.forApp(JSON.parse(read("registry/roster.json")), "night-market");
 const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r)); };
 
 function start(stage, lang = "zh", store = {}) {
   const on = { press: [], release: [] };
   const pad = {
-    lang, spec: "lopda/1",
+    lang, spec: "lopda/1", roster: ROSTER,
     on(type, f) { (on[type] = on[type] || []).push(f); },
     off(type, f) { const a = on[type] || []; const i = a.indexOf(f); if (i >= 0) a.splice(i, 1); },
     isDown() { return false; }, sfx() {}, exit() {}, guard() {}, setSchema() {}, ambience() {},
@@ -193,6 +197,18 @@ test("night-market: forum people pass the character page's rules in the game's f
   for (const st of stalls) assert.ok(ok.includes(st), `${st} is a stall`);
   assert.equal(new Set(stalls).size, stalls.length, "one owner a stall");
   assert.equal(Object.keys(NM.claims()).length, stalls.length, "every claim holds");
+});
+
+test("night-market: NM.FORUM is PAD.roster with NM.EXTRA merged; NM.EXTRA names roster people only", () => {
+  const NM = start({ w: 331, h: 359 }).get("NM");
+  const ids = ROSTER.map((e) => e.id);
+  for (const id of Object.keys(NM.EXTRA)) assert.ok(ids.includes(id), `${id} is in the roster`);
+  assert.deepEqual(NM.FORUM.map((e) => e.id), ids, "everyone the roster gives, in join order");
+  for (const e of NM.FORUM) assert.deepEqual(JSON.parse(JSON.stringify(e)), Object.assign({}, ROSTER[ids.indexOf(e.id)], NM.EXTRA[e.id] || {}));
+  assert.equal(NM.FORUM.find((e) => e.id === "yxqs").stall, "chestnut");
+  assert.equal(NM.FORUM[0].staff, "photo");
+  assert.deepEqual(NM.forumOf(undefined), [], "a runtime before the roster: seeded passers-by only");
+  assert.ok(ROSTER.every((e) => !("home" in e) && !("floor" in e)), "the app gets the replies, not the roster's notes");
 });
 
 test("night-market: each open picks a new cast, forum people first, seeded passers-by for the rest", () => {

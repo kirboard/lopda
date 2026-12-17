@@ -46,6 +46,7 @@ runtime/        the PWA: index.html, bootguard.js (loaded first, ES3: if boot.js
                 notetext.js (notes: tags, search and snippets, the diary title, the diaries by day, front matter, export names, the rules for app notes; pure functions),
                 appsaves.js (an app save document: legacy/new shape, size, schema, damage and newer-format checks, the app snapshot kept after removal; pure functions),
                 cheats.js (an app's declared cheats, SPEC.md 2.1: save paths, validation, args and the atomic apply; shared by the store, the Terminal's `cheat` and tools/check-app.mjs; pure functions),
+                roster.js (the forum residents' roster, registry/roster.json: what one app may see as PAD.roster, those who said yes to other apps and those who signed up in it, key checked; shared by the store, sdk/dev.html and tools/lo-game-lib.mjs; pure functions, decisions.md section 111),
                 homeorder.js (the home screen's order: `data/users/local/home-order` {v:1, order}, a default once, then new built-ins and installs only at the end, decisions.md section 71; pure functions),
                 petsim.js (the built-in pet's rules: catch-up, sleep, hunger and joy, growth, the day's outing, souvenir checks; pure functions),
                 petstate.js (a souvenir's item state: grow on the shelf, match by night / weather / season / lunar day / grow stage; pure functions),
@@ -68,6 +69,8 @@ sdk/            MIT. pad-shim.js (PAD bridge; reports an app's real error and st
                 dev.html (app harness), template/, template-game/, template-vn/ (visual novel),
                 examples/ (save-book, sound-board, sensor-desk, blow-candles: working examples kept out of the store, `dev.html?app=sdk/examples/<id>`; decisions.md section 72), fonts/ (lopix12, OFL)
 registry/       index.json (generated; its order is the store order inside each category, from order.json, unlisted apps after by id) + apps/<id>/{manifest.json,index.html,src/ (optional sources)}
+                + roster.json (the forum residents who signed up on a character page, by hand in join order: each reply as written plus `home` (the app they
+                signed up in) and `floor`; one entry a line; an app that reads PAD.roster is bundled again after a change, the bundler adds their letters to its font)
 tools/          check-app.mjs (also prints each app's size, warns over 450 KB), build-index.mjs (also stamps each app's released/updated dates from git), bundle-app.mjs (+ lo-game.mjs alias), lo-game-lib.mjs, strip-js.mjs (what the bundler ships: every block
                 it fills loses comments and spare whitespace, tokens untouched, licence comments kept; decisions.md section 87), stamp-preview.mjs (Node 20+, no deps); e2e-split.mjs (the per-app browser tests in CI groups of about equal time, from tests/e2e-times.json);
                 ai-review.mjs (the AI pre-review behind .github/workflows/ai-review.yml: the owner's `/review` on a PR; diff as text only,
@@ -230,6 +233,10 @@ node --test                                  # the test suite; must pass
   app's back key while it listens; while guarded, HOME (and a ◂ the app does not take) leaves only when held 0.6 s
   (core.js holdToLeave). `LoLearn.leave` (lo-learn 0.4.0) wires both for learning apps.
 - `"cheats"` (runtime 1.21.0+, SPEC.md 2.1, optional): named changes to the app's own save (`set` / `merge` / `add` / `union` ops, an optional int or choice arg) that the Terminal's `cheat <app> <name> [value] --yes` applies; data, never code; checked by runtime/cheats.js.
+- `PAD.roster` (runtime 1.21.3+, SPEC.md 6.11, experimental, no permission): a frozen array of forum residents' replies
+  `{v, id, look, lines, npc?, k}` in join order, from `registry/roster.json`: everyone who signed up in this app and anyone who said
+  yes to other apps (`npc: true`, inside the key); undefined on older runtimes. App-only data about a person stays in the app by id
+  (the Night Market's stalls in `NM.EXTRA`). decisions.md section 111.
 - `PAD.say(text, {lang})` (runtime 0.26.0+, no permission, SPEC.md 6.5): the phone's voice through `runtime/speech.js` (shared with
   the dictionary's 发音), follows the volume, ≤ 200 characters, once a second, stops on HOME or a hidden page.
 - `PAD.dict` (runtime 0.36.0+, no permission, SPEC.md 6.7): `PAD.dict.words({len, pattern, letters, level, max, offset})` ->

@@ -5,14 +5,14 @@
  * so a first start without network can still install them.
  * The cache is named after this worker's scope as well as its version: GitHub Pages PR previews (pr/<n>/runtime/)
  * share Cache Storage with the real site, and each worker only ever deletes its own scope's old caches. */
-var VERSION = "lopda-v1.21.2";
+var VERSION = "lopda-v1.21.3";
 var CACHE = VERSION + " " + self.registration.scope;
-var SHELL = ["./", "index.html", "bootguard.js", "lopda.css", "strings.js", "platform.js", "lunar.js", "usholidays.js", "inflate.js", "stardict.js", "wordlist.js", "bookparse.js", "textsel.js", "chip.js", "sensors.js", "speech.js", "lenses.js", "finder.js", "negative.js", "exif.js", "geotag.js", "develop.js", "notetext.js", "petsim.js", "petstate.js", "petsouv.js", "petart.js", "petplay.js", "zip.js", "vendor/fzstd/fzstd.js", "sqlite-read.js", "apkg.js", "cardtext.js", "cardbox.js", "backup.js", "ai.js", "ailines.js", "score-pages.js", "studio-song.js", "studio-synth.js", "studio-tape.js", "studio-edit.js", "studio-styles.js", "studio-score.js", "studio-tools.js", "studio-theory.js", "studio-critic.js", "studio-prompts.js", "studio-ai.js", "studio-harness.js", "wav.js", "midi.js", "stations.js", "vendor/qrcode-generator/qrcode.js", "qr.js", "appsaves.js", "cheats.js", "homeorder.js", "acoustic.js", "acoustic-link.js", "acoustic-rx.js", "acoustic-session.js", "core.js", "terminal/term-registry.js", "terminal/term-lexer.js", "terminal/term-parser.js", "terminal/term-stream.js", "terminal/term-paths.js", "terminal/term-vfs.js", "terminal/term-providers.js", "terminal/term-commands-fs.js", "terminal/term-commands-common.js", "terminal/term-commands-text.js", "terminal/term-commands-json.js", "terminal/term-commands-util.js", "terminal/term-commands-system.js", "terminal/term-commands-saves.js", "terminal/term-commands-shell.js", "terminal/term-commands-cheat.js", "terminal/term-exec.js", "terminal/term-engine.js", "terminal/term-commands-basic.js", "terminal/terminal.css", "link.js",
+var SHELL = ["./", "index.html", "bootguard.js", "lopda.css", "strings.js", "platform.js", "lunar.js", "usholidays.js", "inflate.js", "stardict.js", "wordlist.js", "bookparse.js", "textsel.js", "chip.js", "sensors.js", "speech.js", "lenses.js", "finder.js", "negative.js", "exif.js", "geotag.js", "develop.js", "notetext.js", "petsim.js", "petstate.js", "petsouv.js", "petart.js", "petplay.js", "zip.js", "vendor/fzstd/fzstd.js", "sqlite-read.js", "apkg.js", "cardtext.js", "cardbox.js", "backup.js", "ai.js", "ailines.js", "score-pages.js", "studio-song.js", "studio-synth.js", "studio-tape.js", "studio-edit.js", "studio-styles.js", "studio-score.js", "studio-tools.js", "studio-theory.js", "studio-critic.js", "studio-prompts.js", "studio-ai.js", "studio-harness.js", "wav.js", "midi.js", "stations.js", "vendor/qrcode-generator/qrcode.js", "qr.js", "appsaves.js", "cheats.js", "roster.js", "homeorder.js", "acoustic.js", "acoustic-link.js", "acoustic-rx.js", "acoustic-session.js", "core.js", "terminal/term-registry.js", "terminal/term-lexer.js", "terminal/term-parser.js", "terminal/term-stream.js", "terminal/term-paths.js", "terminal/term-vfs.js", "terminal/term-providers.js", "terminal/term-commands-fs.js", "terminal/term-commands-common.js", "terminal/term-commands-text.js", "terminal/term-commands-json.js", "terminal/term-commands-util.js", "terminal/term-commands-system.js", "terminal/term-commands-saves.js", "terminal/term-commands-shell.js", "terminal/term-commands-cheat.js", "terminal/term-exec.js", "terminal/term-engine.js", "terminal/term-commands-basic.js", "terminal/terminal.css", "link.js",
   "apps/terminal.js", "apps/notes.js", "apps/calendar.js", "apps/dict.js", "apps/reader.js", "apps/camera.js", "apps/darkroom.js", "apps/studio.js", "apps/cart.js", "apps/radio.js", "apps/tuner.js", "apps/cardbox.js", "apps/pet.js", "apps/snap.js", "apps/store.js", "apps/scripts-templates.js", "apps/scripts.js", "apps/settings.js", "gamepad.js", "boot.js", "../sdk/pad-shim.js",
   "fonts/fonts.css", "vendor/holiday-cn/2026.json",
   "vendor/ecdict/ecdict.ifo", "vendor/ecdict/ecdict.idx", "vendor/ecdict/ecdict.dict.dz", "vendor/ecdict/ecdict.lemma.gz", "vendor/ecdict/ecdict.words.gz",
   "books/lunyu.txt", "books/alice.txt", "samples/cardbox-sample.apkg",
-  "../registry/index.json", "../registry/apps/calculator/index.html", "../registry/apps/paint/index.html",
+  "../registry/index.json", "../registry/roster.json", "../registry/apps/calculator/index.html", "../registry/apps/paint/index.html",
   "manifest.webmanifest", "vendor/binjgb/binjgb.js", "vendor/binjgb/binjgb.wasm", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", function (e) {
@@ -45,6 +45,15 @@ self.addEventListener("fetch", function (e) {
   if (url.origin !== location.origin) return;
   if (url.pathname.endsWith("/registry/index.json")) {
     e.respondWith(fetch(req).then(function (res) { if (res.ok) keep(req, res); return res; }).catch(function () { return cached(req); }));
+    return;
+  }
+  /* the forum residents' roster: the copy at once, the new one fetched behind it for the next app start */
+  if (url.pathname.endsWith("/registry/roster.json")) {
+    e.respondWith(cached(req).then(function (hit) {
+      var fresh = fetch(req).then(function (res) { if (res.ok) keep(req, res); return res; });
+      if (hit) { fresh.catch(function () {}); return hit; }
+      return fresh.catch(function () { return Response.error(); });
+    }));
     return;
   }
   if (url.pathname.indexOf("/registry/apps/") >= 0) {

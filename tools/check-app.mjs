@@ -5,7 +5,7 @@ import { readFileSync, existsSync, statSync, readdirSync } from "node:fs";
 import { join, basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { sha, fontBlock, fillSrc, released, FONT_BLOCK, LIB_BLOCK, LIB3D_BLOCK, LIBT_BLOCK, LIBL_BLOCK, LIBC_BLOCK, SRC_BLOCK } from "./lo-game-lib.mjs";
+import { sha, fontBlock, appIdOf, fillSrc, released, FONT_BLOCK, LIB_BLOCK, LIB3D_BLOCK, LIBT_BLOCK, LIBL_BLOCK, LIBC_BLOCK, SRC_BLOCK } from "./lo-game-lib.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
 /* the runtime's own cheat rules (runtime/cheats.js), so the checker and the store never disagree */
@@ -207,7 +207,7 @@ export function checkApp(dir) {
   /* the font block must be exactly what the tool builds from this app's text: data, no code */
   const fb = html.match(FONT_BLOCK);
   if ((hit || hitT) && fb) {
-    if (fb[0].replace(/^\n/, "") !== fontBlock(html)) errors.push("the lo-font block is out of date or was edited: run node tools/bundle-app.mjs " + dir);
+    if (fb[0].replace(/^\n/, "") !== fontBlock(html, appIdOf(dir))) errors.push("the lo-font block is out of date or was edited: run node tools/bundle-app.mjs " + dir);
     else info.push("lo-font verified (" + (fb[0].match(/"glyphs":\{/) ? Object.keys(JSON.parse(fb[0].match(/(?:LoGame\.font\(|LO_FONT = |LoTitle\.font\()(\{.*\})\)?;/)[1]).glyphs).length : 0) + " glyphs)");
   }
   /* "1.5.0 min (sdk)" -> "1.5.0 verified (stripped)" */
