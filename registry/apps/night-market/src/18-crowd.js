@@ -38,7 +38,9 @@ NM.EXTRA = {
   "smilebean": { "stall": "skate" },
   /* floor 70: asked for fortunes too; no game stall was left, so a dish: tea eggs */
   "jacop": { "stall": "teaegg" },
-  "ujin": { "stall": "cases" }         /* floor 71, typed x_ujin */
+  "ujin": { "stall": "cases" },        /* floor 71, typed x_ujin */
+  /* floor 75 asked for tea eggs (floor 70 has them); floor 79, the same person, picked the egg waffles instead */
+  "styeath": { "stall": "waffle" }
 };
 /* the roster's people the game may draw, in join order, each with its Night Market extras; none on a runtime before
    the roster (only seeded passers-by then). The game's code and tests read NM.FORUM; it may be swapped whole. */
