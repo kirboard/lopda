@@ -70,7 +70,7 @@ test("registry apps use an allowed licence", () => {
 });
 
 test("every registry app sits in one of the store's categories", () => {
-  const cats = ["game", "productivity", "education", "create", "story", "life"];
+  const cats = ["game", "simulator", "productivity", "education", "create", "story", "life"];
   const index = readJSON("registry/index.json");
   for (const id of APP_IDS) {
     const m = readJSON(`registry/apps/${id}/manifest.json`);

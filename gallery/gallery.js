@@ -137,6 +137,22 @@ window.LOPDA_GALLERY = [
     }
   },
   {
+    id: "midlife",
+    title: { en: "Middle age, one free slot at a time", zh: "人到中年，一个空档一个空档地修炼" },
+    note: {
+      en: "Three free slots a day and a list of hobbies to fill them: fishing, tea, prayer beads, then golf, a marathon, a clear-out, and at the top doing nothing at all. Every hobby is a small game, every tier unlocks new ones, and the family group keeps buzzing in between.",
+      zh: "一天三个空档，一张爱好清单：钓鱼、喝茶、盘串，再到高尔夫、马拉松、断舍离，修到最高一级就是什么都不做。每个爱好都是一个小游戏，升一级解锁一批新的，家庭群在中间一直响。"
+    },
+    uses: ["lo-game", "music", "save", "buttons", "touch"],
+    scene: {
+      /* the first films were drawn in Node by the app's own frames (tests/app-vm.mjs: the title, home, fishing, golf, a
+         marathon, the shrug game, then the ending's river and the family group) where no browser ran; these steps film
+         the title and the first morning in Chromium. */
+      setup: [["wait", 2400], ["cover"]],
+      clip: [["key", "x", 80], ["wait", 1600], ["key", "x", 80], ["wait", 2600], ["still"], ["key", "x", 80], ["wait", 4000]]
+    }
+  },
+  {
     id: "chord-book",
     kind: "music",
     title: { en: "A guitar chord dictionary that plays", zh: "会出声的吉他和弦字典" },

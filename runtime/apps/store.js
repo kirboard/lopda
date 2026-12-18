@@ -45,7 +45,7 @@ function permRow(perms){
   return row;
 }
 /* store sections, in the order the catalogue shows them; an app without a known category goes last */
-var CATEGORIES=["game","productivity","education","create","story","life"];
+var CATEGORIES=["game","simulator","productivity","education","create","story","life"];
 function validPerms(x){ return Array.isArray(x) ? PERMISSIONS.filter(function(p){ return x.indexOf(p)>=0; }) : []; }
 function allowed(a,perm){ return !!(a && a.permissions && a.permissions.indexOf(perm)>=0); }
 function categoryOf(r){ return r && CATEGORIES.indexOf(r.category)>=0 ? r.category : "other"; }

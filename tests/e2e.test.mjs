@@ -408,8 +408,8 @@ test("store: category filters split the catalogue, and one button updates every 
   await p.locator("#home .app.builtin", { hasText: "应用商店" }).click();
   await p.waitForSelector("#store-list .store-item");
 
-  assert.equal(await p.locator(".store-filter").count(), 7, "all + six categories");
-  assert.equal(await p.locator("#store-list .store-cat").count(), 6, "one section per category");
+  assert.equal(await p.locator(".store-filter").count(), 8, "all + seven categories");
+  assert.equal(await p.locator("#store-list .store-cat").count(), 7, "one section per category");
   assert.match(await p.locator("#store-updates").innerText(), /2 个程序有新版本/);
   await p.locator(".store-filter", { hasText: "游戏" }).click();
   /* counted from the index, so adding a game does not touch this shared file */
@@ -604,7 +604,7 @@ test("store: search finds an app by either language, ignores case, and clearing 
 
   await p.click("#store-q-clear");
   assert.equal(await p.locator("#store-list .store-item").count(), total, "clearing shows the whole catalogue");
-  assert.equal(await p.locator(".store-filter").count(), 7);
+  assert.equal(await p.locator(".store-filter").count(), 8);
   assert.equal(await p.locator("#store-filters").isHidden(), false);
   assert.deepEqual(errors.filter((e) => !SW_NOISE.test(e)), []);
 });

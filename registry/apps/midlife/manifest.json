@@ -1,0 +1,242 @@
+{
+  "spec": "lopda/1",
+  "id": "midlife",
+  "name": "中年修炼手册",
+  "glyph": "茶",
+  "category": "simulator",
+  "version": "0.13.1",
+  "description": "人到中年，一天三个空档：钓鱼喝茶盘串，白酒高尔夫，软路由抚摸旧手机，最后修到什么都不做。七十个爱好，几个群一直在聊。",
+  "i18n": {
+    "zh": {
+      "name": "中年修炼手册",
+      "description": "人到中年，一天三个空档：钓鱼喝茶盘串，白酒高尔夫，软路由抚摸旧手机，最后修到什么都不做。七十个爱好，几个群一直在聊。"
+    },
+    "en": {
+      "name": "MidLife",
+      "description": "Three free slots a day: fishing, golf, soft routers, 70 hobbies."
+    }
+  },
+  "author": "Haowei Wu",
+  "license": "MIT",
+  "permissions": [],
+  "buttons": true,
+  "cheats": [
+    {
+      "id": "fresh-day",
+      "zh": "今天的三个空档重新空出来",
+      "en": "Give back today's three free slots",
+      "ops": [
+        {
+          "op": "set",
+          "path": "save.slot",
+          "value": 0
+        },
+        {
+          "op": "set",
+          "path": "save.today",
+          "value": []
+        }
+      ]
+    },
+    {
+      "id": "day",
+      "zh": "跳到第 N 天",
+      "en": "Jump to day N",
+      "arg": {
+        "type": "int",
+        "min": 1,
+        "max": 9999
+      },
+      "ops": [
+        {
+          "op": "set",
+          "path": "save.day",
+          "value": "$arg"
+        },
+        {
+          "op": "set",
+          "path": "save.slot",
+          "value": 0
+        },
+        {
+          "op": "set",
+          "path": "save.today",
+          "value": []
+        }
+      ]
+    },
+    {
+      "id": "stars",
+      "zh": "已经能玩的爱好全部三星",
+      "en": "Three stars on every hobby you can play",
+      "ops": [
+        {
+          "op": "merge",
+          "path": "save.xp",
+          "value": {
+            "fish": 18,
+            "tea": 18,
+            "foot": 18,
+            "beads": 18,
+            "cup": 18,
+            "quit": 18,
+            "baijiu": 18,
+            "watch": 18,
+            "golf": 18,
+            "photo": 18,
+            "drive": 18,
+            "lure": 18,
+            "teapet": 18,
+            "offroad": 18,
+            "lecture": 18,
+            "review": 18,
+            "gym": 18,
+            "marathon": 18,
+            "cycle": 18,
+            "mba": 18,
+            "declutter": 18,
+            "silence": 18,
+            "chess": 18,
+            "stargaze": 18,
+            "garden": 18,
+            "tea2": 18,
+            "shrug": 18,
+            "video": 18,
+            "gacha": 18,
+            "novel": 18,
+            "veg": 18,
+            "cook": 18,
+            "dishes": 18,
+            "moto": 18,
+            "camp": 18,
+            "stock": 18,
+            "coffee": 18,
+            "cocktail": 18,
+            "earbuds": 18,
+            "charger": 18,
+            "cable": 18,
+            "hifi": 18,
+            "nas": 18,
+            "router": 18,
+            "wire": 18,
+            "wood": 18,
+            "fix": 18,
+            "reno": 18,
+            "plane": 18,
+            "forum": 18,
+            "code": 18,
+            "lang": 18,
+            "instr": 18,
+            "brush": 18,
+            "draw": 18,
+            "dance": 18,
+            "taichi": 18,
+            "aquarium": 18,
+            "bird": 18,
+            "gecko": 18,
+            "bugs": 18,
+            "sun": 18,
+            "philo": 18,
+            "zen": 18,
+            "quantum": 18,
+            "oldphone": 18,
+            "cloud": 18,
+            "flea": 18,
+            "vibe": 18,
+            "solar": 18
+          }
+        }
+      ]
+    },
+    {
+      "id": "gloss",
+      "zh": "手串包浆设为 N（0 到 100）",
+      "en": "Set the beads' patina to N (0 to 100)",
+      "arg": {
+        "type": "int",
+        "min": 0,
+        "max": 100
+      },
+      "ops": [
+        {
+          "op": "set",
+          "path": "save.gloss",
+          "value": "$arg"
+        }
+      ]
+    },
+    {
+      "id": "tier",
+      "zh": "跳到第 N 级（0 入门 到 4 神级）",
+      "en": "Jump to tier N (0 Novice to 4 Sage)",
+      "arg": {
+        "type": "int",
+        "min": 0,
+        "max": 4
+      },
+      "ops": [
+        {
+          "op": "set",
+          "path": "save.tier",
+          "value": "$arg"
+        }
+      ]
+    },
+    {
+      "id": "group",
+      "zh": "家庭群里多出 N 条消息",
+      "en": "N more messages in the family group",
+      "arg": {
+        "type": "int",
+        "min": 1,
+        "max": 200
+      },
+      "ops": [
+        {
+          "op": "add",
+          "path": "save.group.n",
+          "value": "$arg"
+        }
+      ]
+    },
+    {
+      "id": "teapet",
+      "zh": "茶宠包浆设为 N（0 到 100）",
+      "en": "Set the tea pet's patina to N (0 to 100)",
+      "arg": {
+        "type": "int",
+        "min": 0,
+        "max": 100
+      },
+      "ops": [
+        {
+          "op": "set",
+          "path": "save.best.tpet",
+          "value": "$arg"
+        }
+      ]
+    },
+    {
+      "id": "garden",
+      "zh": "菜地长到第 N 天，今天还能再去",
+      "en": "Set the garden to day N, and free today's visit",
+      "arg": {
+        "type": "int",
+        "min": 0,
+        "max": 999
+      },
+      "ops": [
+        {
+          "op": "set",
+          "path": "save.best.garden",
+          "value": "$arg"
+        },
+        {
+          "op": "set",
+          "path": "save.garden.seen",
+          "value": 0
+        }
+      ]
+    }
+  ]
+}

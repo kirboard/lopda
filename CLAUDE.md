@@ -19,7 +19,8 @@ and origin lines;
 `guitar-strum.md`, the guitar strumming course (0.1.0 is a judging prototype: three lessons, calibration, scored practice);
 `tape4-import.md`, MIDI import into Tape4, after 1.0;
 `tape4-music.md`, Tape4 songs in apps through `PAD.music.play(tape)`, album files and a built-in player, after 1.0;
-`floor-market.md`, 地板夜市 / Night Market: the bigger market, its forum people and the shared people engine `registry/apps/night-market/src/60-people.js`).
+`floor-market.md`, 地板夜市 / Night Market: the bigger market, its forum people and the shared people engine `registry/apps/night-market/src/60-people.js`;
+`midlife.md`, 中年修炼手册 / MidLife, a draft store game of middle-aged hobbies in five tiers, built in seven slices, decisions.md section 112).
 
 ## Layout
 
