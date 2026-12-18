@@ -112,6 +112,12 @@ the last pick.
 - **0.13.1**: the forum people come from the shared roster the runtime hands every app (`PAD.roster`,
   registry/roster.json), as in the Night Market, not from a copy of our own; the store files the game under a new
   category, 模拟器 / Simulators (`simulator`, runtime 1.21.4). Released.
+- **0.13.2**: the gallery film shot again with the fun moments (a fish, the cloud drive filling up, an app coded
+  until the credits run out, the chargers with a wrong first try, the balcony panels and their card); the cover is the
+  full cloud drive. Fixes seen while filming: the chargers' verdict stays put between the device and the chargers
+  instead of floating over the device's line; the out-of-credits line sits in the key row, not over the message; the cloud
+  drive's "full" line sits under the grid; the quitting offer box is tall enough for two lines and above the cigarette,
+  the one from above inside the screen; the cigarette in the mouth is outlined; the English "Posting it!" tag was empty.
 ## Size
 
 About 452 KB bundled (0.13.0), just over the 450 KB warning line (the hard limit is 512 KB). Most of it is the hobby scenes; the people engine is about 60 KB.

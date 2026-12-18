@@ -140,14 +140,16 @@ window.LOPDA_GALLERY = [
     id: "midlife",
     title: { en: "Middle age, one free slot at a time", zh: "人到中年，一个空档一个空档地修炼" },
     note: {
-      en: "Three free slots a day and a list of hobbies to fill them: fishing, tea, prayer beads, then golf, a marathon, a clear-out, and at the top doing nothing at all. Every hobby is a small game, every tier unlocks new ones, and the family group keeps buzzing in between.",
-      zh: "一天三个空档，一张爱好清单：钓鱼、喝茶、盘串，再到高尔夫、马拉松、断舍离，修到最高一级就是什么都不做。每个爱好都是一个小游戏，升一级解锁一批新的，家庭群在中间一直响。"
+      en: "Seventy hobbies in five tiers and three free slots a day to fit them in: fishing and tea, hoarding films on a cloud drive that keeps filling up, coding an app until the credits run out, matching chargers to phones by port, watts and protocol, solar panels on the balcony that pay back in a hundred years, and at the top doing nothing at all. Every hobby is a small game, and the family group keeps buzzing in between.",
+      zh: "七十个爱好分五个段位，一天三个空档：钓鱼喝茶、网盘囤片囤到续费扩容、手搓 App 搓到额度用完、充电头对口子对瓦数对协议、阳台光伏一百年回本，修到最高一级就是什么都不做。每个爱好都是一个小游戏，家庭群在中间一直响。"
     },
     uses: ["lo-game", "music", "save", "buttons", "touch"],
     scene: {
-      /* the first films were drawn in Node by the app's own frames (tests/app-vm.mjs: the title, home, fishing, golf, a
-         marathon, the shrug game, then the ending's river and the family group) where no browser ran; these steps film
-         the title and the first morning in Chromium. */
+      /* the films are drawn in Node by the app's own frames (tests/app-vm.mjs, where no browser ran): home, a fish on the
+         river (the long wait cut), the cloud drive filling up, the app coded until the credits run out (a message about every second, slow enough to read), the chargers with a
+         wrong first try on each device, then the balcony panels and their result card; the cover is the full cloud drive
+         ("full, pay for more space", seen 0) with the title in the bands. These steps film the title and the first morning
+         in Chromium. */
       setup: [["wait", 2400], ["cover"]],
       clip: [["key", "x", 80], ["wait", 1600], ["key", "x", 80], ["wait", 2600], ["still"], ["key", "x", 80], ["wait", 4000]]
     }

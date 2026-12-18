@@ -1543,7 +1543,7 @@
       "glyph": "茶",
       "category": "simulator",
       "buttons": true,
-      "version": "0.13.1",
+      "version": "0.13.2",
       "released": "2026-12-16",
       "updated": "2026-12-17",
       "description": "人到中年，一天三个空档：钓鱼喝茶盘串，白酒高尔夫，软路由抚摸旧手机，最后修到什么都不做。七十个爱好，几个群一直在聊。",
@@ -1779,8 +1779,8 @@
         }
       ],
       "path": "apps/midlife/index.html",
-      "sha256": "6b9b8d72d423b9941150e2c7d4b6f47deb4d6496a566d47db5c442088784647f",
-      "bytes": 461840
+      "sha256": "002782aba3cbc7b70ae4b6ecbe2b7a17cecd308236de697d5b36bda7cab70e5a",
+      "bytes": 462215
     }
   ]
 }

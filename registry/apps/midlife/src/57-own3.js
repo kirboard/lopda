@@ -35,9 +35,10 @@
       R.want = R.cr < 10 || (R.p >= 100 && R.bug < 1) ? "up" : R.bug >= 3 ? "down" : R.ctx >= 3 ? "b" : "a";
       var k = null;
       for (var i = 0; i < 4; i++) if (game.pressed(VK[i])) k = VK[i];
-      k = k || tapKey(VK);
+      /* out of credits the key row is one line, and a tap anywhere on it posts */
+      k = k || (R.cr < 10 ? (ML.worldTap() && game.pointer.y >= 112 ? "up" : null) : tapKey(VK));
       if (!k) return;
-      if (k === "up") { sfx("ok"); R.wait = 0.6; R.me = [t("发帖！", "Posting it!"), ""]; return; }
+      if (k === "up") { sfx("ok"); R.wait = 0.6; R.me = ["发帖！", "Posting it!"]; return; }
       if (R.cr < 10) return;
       R.cr -= 10; sfx("tap");
       if (k === "a") {
@@ -51,7 +52,6 @@
         R.ctx = 0; R.p = Math.max(0, R.p - 4);
         R.me = ["新对话", "New chat"]; R.say = ["你好！想做点什么？", "Hi! What shall we build?"];
       }
-      if (R.cr < 10) ML.pop(t("额度用完了", "Out of credits"), 80, 60);
     },
     draw: function (g, R) {
       g.clear(INK);
@@ -63,7 +63,11 @@
       g.text("bug", 6, 96, { color: MID });
       for (var i = 0; i < Math.min(R.bug, 9); i++) { g.rect(42 + i * 12, 99, 6, 5, PAPER); g.rect(41 + i * 12, 101, 8, 1, PAPER); }
       if (R.bug > 9) g.text("+" + (R.bug - 9), 154, 96, { align: "right", color: PAPER });
-      keys(g, [t("A 再改改", "A more"), t("↓ 修 bug", "↓ fix"), t("B 新对话", "B new chat"), t("↑ 发帖", "↑ post")]);
+      if (R.cr < 10) {
+        g.rect(0, 112, 160, 32, INK);
+        g.text(t("额度用完了", "Out of credits"), 80, 114, { align: "center", color: PAPER });
+        g.text(t("↑ 发帖", "↑ post"), 80, 128, { align: "center", color: MID });
+      } else keys(g, [t("A 再改改", "A more"), t("↓ 修 bug", "↓ fix"), t("B 新对话", "B new chat"), t("↑ 发帖", "↑ post")]);
     },
     end: function (R) {
       var n = Math.max(0, R.p - R.bug * 10);
@@ -160,7 +164,7 @@
   }
   function cloudNext(R) {
     R.s = pick(SHAPES); R.c = R.s[1]; R.r = 0; R.x = 2; R.y = 0; R.fall = 0;
-    if (!fits(R, R.c, R.x, R.y)) { R.drives += 1; R.buy = 1.2; sfx("err"); ML.pop(t("满了，续费扩容", "Full. Pay for more space."), 80, 60); R.g = []; }
+    if (!fits(R, R.c, R.x, R.y)) { R.drives += 1; R.buy = 1.2; sfx("err"); R.g = []; }
     R.aim = plan(R);
   }
   ML.round("cloud", {
@@ -195,7 +199,9 @@
       if (R.buy <= 0) R.c.forEach(function (q) { var x = GX + (R.x + q[0]) * CS, y = GY + (R.y + q[1]) * CS; g.rect(x, y, CS - 1, CS - 1, PAPER); g.frame(x, y, CS - 1, CS - 1, INK); });
       g.text(L(R.s[0]), 4, GY, { color: PAPER });
       g.text(t("看过 0", "Seen 0"), 156, GY, { align: "right", color: MID });
-      if (R.drives) g.text(t("续费 {n} 次", "Renewed {n}x", { n: R.drives }), 80, 124, { align: "center", color: MID });
+      /* under the drive, not over it: the empty grid is the joke */
+      if (R.buy > 0) g.text(t("满了，续费扩容", "Full. Pay for more space."), 80, 113, { align: "center", color: PAPER });
+      if (R.drives) g.text(t("续费 {n} 次", "Renewed {n}x", { n: R.drives }), 80, 128, { align: "center", color: MID });
     },
     end: function (R) {
       return out("cloud", R, R.saved, [0, 14, 22], [t("存了 {n} 部，续费 {d} 次", "{n} saved, {d} renewals", { n: R.saved, d: R.drives }),

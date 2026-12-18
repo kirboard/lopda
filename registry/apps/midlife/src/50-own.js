@@ -564,13 +564,14 @@
       return [t("桌上四个充电头。家里的东西排着队要充电。", "Four chargers on the desk, and the house's things queue up."),
         t("口要对，瓦数够，协议对上才快充。小的会烫。A 开始", "Right port, enough watts, the right protocol for speed. Small ones get hot. A to start")];
     },
-    start: function (R) { R.heat = [0, 0, 0, 0]; R.c = 2; R.pts = 0; R.full = 0; R.miss = 0; R.gap = 0; R.d = Math.floor(ML.rnd.next() * DEV.length); R.left = 4; R.say = ""; },
+    start: function (R) { R.heat = [0, 0, 0, 0]; R.c = 2; R.pts = 0; R.full = 0; R.miss = 0; R.gap = 0; R.d = Math.floor(ML.rnd.next() * DEV.length); R.left = 4; R.say = ""; R.sayT = 0; },
     hud: function (R) { return t("充电头 · {n} 分", "Chargers · {n} pts", { n: R.pts }); },
     update: function (R, dt) {
+      R.sayT = Math.max(0, R.sayT - dt);
       for (var i = 0; i < 4; i++) R.heat[i] = Math.max(0, R.heat[i] - dt * 0.35);
       if (R.gap > 0) { R.gap -= dt; R.want = null; if (R.gap <= 0) { var n = Math.floor(ML.rnd.next() * (DEV.length - 1)); R.d = n >= R.d ? n + 1 : n; R.left = 4; } return; }
       R.left -= dt;
-      if (R.left <= 0) { R.miss += 1; sfx("miss"); ML.pop(t("没等到，关机了", "It gave up and died"), 80, 44); R.gap = 0.5; return; }
+      if (R.left <= 0) { R.miss += 1; sfx("miss"); R.say = t("没等到，关机了", "It gave up and died"); R.sayT = 1.1; R.gap = 0.5; return; }
       var b = chgBest(R);
       R.want = b < 0 ? null : R.c === b ? "a" : b > R.c ? "right" : "left";
       if (game.pressed("left")) { R.c = (R.c + 3) % 4; sfx("move"); }
@@ -578,13 +579,13 @@
       var pick = game.pressed("a") ? R.c : -1;
       if (ML.worldTap()) { var p = game.pointer; if (p.y > 60 && p.y < 126) { R.c = Math.max(0, Math.min(3, Math.floor(p.x / 40))); pick = R.c; } }
       if (pick < 0) return;
-      if (R.heat[pick] >= 1) { R.miss += 1; sfx("err"); ML.pop(t("烫手，换一个", "Too hot. Another one."), 80, 44); return; }
+      if (R.heat[pick] >= 1) { R.miss += 1; sfx("err"); R.say = t("烫手，换一个", "Too hot. Another one."); R.sayT = 1.1; return; }
       var r = chgTry(pick, R.d);
-      if (r.p < 0) { R.miss += 1; sfx("err"); ML.pop(t("插不进去", "Doesn't go in"), 80, 44); return; }
+      if (r.p < 0) { R.miss += 1; sfx("err"); R.say = t("插不进去", "Doesn't go in"); R.sayT = 1.1; return; }
       R.pts += r.p; if (r.p === 2) R.full += 1;
       R.heat[pick] = Math.min(1.6, R.heat[pick] + r.w / 30 * CHG[pick][4]);
       sfx(r.p === 2 ? "ok" : r.p ? "tap" : "miss");
-      ML.pop(r.p === 2 ? t("满速快充", "Full speed") : r.p ? t("能充，慢", "Charging, slowly") : t("协议不对，只有 5W", "No handshake: 5 W"), 80, 44);
+      R.say = r.p === 2 ? t("满速快充", "Full speed") : r.p ? t("能充，慢", "Charging, slowly") : t("协议不对，只有 5W", "No handshake: 5 W"); R.sayT = 1.1;
       R.gap = 0.5;
     },
     draw: function (g, R) {
@@ -609,6 +610,8 @@
         g.rect(x + 4, 119, 28, 3, DARK); g.rect(x + 4, 119, Math.round(28 * Math.min(1, R.heat[i])), 3, hot ? PAPER : INK);
         if (i === R.c) g.frame(x - 1, 61, 38, 64, PAPER);
       }
+      /* the verdict stays put in the gap between the spec line and the chargers: a floating pop crossed both */
+      if (R.sayT > 0 && (R.sayT > 0.2 || Math.floor(R.sayT * 20) % 2)) ML.word(g, R.say, 80, 46);
       g.text(L(CHG[R.c][0]) + (R.heat[R.c] >= 1 ? t(" · 烫", " · hot") : ""), 80, 128, { align: "center", color: PAPER });
     },
     end: function (R) {

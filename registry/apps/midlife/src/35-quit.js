@@ -49,8 +49,9 @@
       var mood = R.took ? "cold" : R.no > 4 ? "proud" : "calm";
       ML.stand(g, ML.me("full", 0, 0, mood), 80, 140);
       if (R.smoke > 0) {
-        g.rect(91, 92, 8, 2, PAPER); g.pixel(99, 92, DARK);
-        for (var s = 0; s < 4; s++) g.pixel(98 + Math.round(Math.sin(game.time * 3 + s) * 2), 88 - s * 4, s % 2 ? MID : PAPER);
+        /* in the mouth, outlined: paper on the paper shirt vanished */
+        g.frame(81, 83, 12, 4, INK); g.rect(82, 84, 10, 2, PAPER); g.rect(90, 84, 2, 2, DARK);
+        for (var s = 0; s < 4; s++) g.pixel(92 + Math.round(Math.sin(game.time * 3 + s) * 2), 79 - s * 4, s % 2 ? MID : PAPER);
       }
       var o = R.o;
       if (o) {
@@ -62,10 +63,11 @@
         g.rect(x - 4, y - 3, 8, 7, PAPER); g.frame(x - 4, y - 3, 8, 7, INK);
         g.rect(x - 1, y - 9, 2, 7, PAPER); g.rect(x - 1, y - 9, 2, 2, DARK); g.frame(x - 2, y - 10, 4, 9, INK);
         if (!o.gone) {
-          var bx = o.d === "left" ? 4 : o.d === "right" ? 82 : 92, by = o.d === "up" ? HUD + 6 : 46;
-          g.window(bx, by, 74, 26);
-          g.text(t(o.who[0], o.who[1]), bx + 37, by + 2, { align: "center", color: DARK });
-          g.text(t(o.ask[0], o.ask[1]), bx + 37, by + 13, { align: "center", color: INK });
+          /* two 12-dot lines need 30 rows; the box sits above the cigarette and inside the screen */
+          var bx = o.d === "left" ? 4 : o.d === "right" ? 82 : 86, by = o.d === "up" ? HUD + 6 : 33;
+          g.window(bx, by, 74, 30);
+          g.text(t(o.who[0], o.who[1]), bx + 37, by + 3, { align: "center", color: DARK });
+          g.text(t(o.ask[0], o.ask[1]), bx + 37, by + 16, { align: "center", color: INK });
         }
       }
       if (R.took) g.text(t("接了 {n} 根", "took {n}", { n: R.took }), 156, 130, { color: PAPER, align: "right" });
