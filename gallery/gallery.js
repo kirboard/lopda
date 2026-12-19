@@ -112,6 +112,14 @@ var NM_CLAW = "(function(){var c=NM.clawState(),t=c.toys.slice().sort(function(a
 /* every first-time tip already seen, so the film shows play */
 var NM_KV = { save: { v: 1, night: 1, tips: { hoop: 1, claw: 1, pusher: 1, candy: 1 } } };
 
+/* 劲肛团 staging: the save `cheat kegel-crew sessions 26` leaves (save.days.total), on 1 号楼 9 层 · 研发部 with two of its
+   three classes done (cls 2: four of five already in), so this class is the one where the floor's crew is complete.
+   KC_SKIP(f, sec) moves the song's clock (the app's own P.start) to fraction f of the class plus sec seconds: the fifth coworker joins at half
+   way (src/40-game.js tick), the class ends at 1. The film is silent, so the music running on behind does not matter. */
+var KC_KV = { save: { v: 1, runs: { standup: 6, cubicle: 6, report: 5, commute: 5, overtime: 4 }, last: 1, floor: 9, cls: 2, members: 44,
+  days: { last: "", streak: 0, today: 0, total: 26 } } };
+var KC_SKIP = function (f, sec) { return "P.start-=(P.end*" + f + "+(" + sec + "))-songNow()"; };
+
 window.LOPDA_GALLERY = [
   {
     id: "night-market",
@@ -247,6 +255,24 @@ window.LOPDA_GALLERY = [
          that comes up to pitch, then an A; the app's sound listener is already on the real PAD, so the readings reach it */
       setup: [["wait", 1500], ["cover"], ["eval", "window.PAD=Object.assign({},PAD,{mic:{start:function(){return Promise.resolve('on')},stop:function(){}}})"], ["tap", 0.5, 0.716], ["wait", 800]],
       clip: [["hear", 79.5, 500], ["hear", 81.2, 400], ["hear", 82.41, 1100], ["still"], ["wait", 600], ["hear", 108.6, 500], ["hear", 110, 1000]]
+    }
+  },
+  {
+    id: "kegel-crew",
+    title: { en: "Kegels at your desk, and the office joins in", zh: "工位上悄悄提肛，整栋楼跟着练" },
+    note: {
+      en: "Coach Lift calls every squeeze like a spin-class instructor over five original dance tracks: quick squeezes on the kick, slow lifts, holds and letting go, each with a soft cue sound, so nothing needs a tap. Class by class the coworkers behind the partitions join in, one department a floor, and the office tower never tops out.",
+      zh: "提教练像动感单车教练一样喊口令，配五首原创舞曲：踩着鼓点快收，慢慢提、保持、放松，每一下都有轻轻的提示音，不用按屏幕。一节一节练下去，隔板后面的同事一个个跟上，一层一个部门，这栋写字楼永远盖不到顶。"
+    },
+    uses: ["lo-game", "music", "save"],
+    scene: {
+      /* the title (the cover: Coach Lift and the whole crew; clean since 0.1.1, which paints its 240-row picture in full),
+         a track, the class under way with four of R&D in, then a jump to the fifth joining: 劲肛团 成团！ over the office
+         and the coach's "研发部全员到齐！", then the class's end card */
+      kv: KC_KV,
+      setup: [["wait", 2400], ["cover"], ["tap", 0.27, 0.773], ["wait", 900], ["eval", "SEL.i=1;newPlay(1);game.go('play')"], ["wait", 900],
+        ["tap", 0.5, 0.5], ["wait", 1500], ["eval", KC_SKIP(0.3, 0)], ["wait", 300]],
+      clip: [["wait", 2200], ["eval", KC_SKIP(0.5, -1.2)], ["wait", 2000], ["still"], ["wait", 1600], ["eval", KC_SKIP(1, -0.3)], ["wait", 3000]]
     }
   },
   {

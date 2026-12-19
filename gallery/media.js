@@ -14,6 +14,7 @@ window.LOPDA_GALLERY_MEDIA = {
   "guitar-strum": {"en":{"stills":1},"zh":{"stills":1}},
   "japanese-travel": {"en":{"stills":1},"zh":{"stills":1}},
   "kana-cards": {"zh":{"stills":1},"en":{"stills":1}},
+  "kegel-crew": {"en":{"stills":1},"zh":{"stills":1}},
   "klotski": {"en":{"stills":1},"zh":{"stills":1}},
   "lao-zhang": {"en":{"stills":1},"zh":{"stills":1}},
   "lost-deck": {"en":{"stills":1},"zh":{"stills":1}},
