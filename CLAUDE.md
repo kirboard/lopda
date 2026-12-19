@@ -13,6 +13,7 @@ and its virtual filesystem, with `terminal-progress.md` as its project ledger (M
 and its grow / match layers, with cycle deferred; `pet-souvenirs-100.md`, the souvenir catalogue, picking
 and origin lines;
 `metronome.md`, the Beat Grid metronome app (built as `registry/apps/metronome`);
+`ear-drills.md`, 金耳朵 / Gold Ear, ear training: chords, intervals and scale degrees after a cadence (built as `registry/apps/ear-drills`);
 `chord-book.md`, the guitar chord dictionary (version 1 built as `registry/apps/chord-book`; later versions: progressions with Tape4 export, naming an arpeggio by ear, tab phrases);
 `english-travel.md`, the English travel course app and the shared learning kit `sdk/lo-learn.js`;
 `algo-see.md`, 算法看得见 / Seeing Algorithms, the algorithms course (0.1.0 has units 0-7, 27 lessons; units 3-7 built from the brief kept in the doc);
