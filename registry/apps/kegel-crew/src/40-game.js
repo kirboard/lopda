@@ -221,20 +221,30 @@ function titleUnmount() {
   if (titleCanvas && titleCanvas.parentNode) titleCanvas.parentNode.removeChild(titleCanvas);
   titleCanvas = null;
 }
+/* the title's picture is 160 x 240 but the world buffer it is drawn in is 160 x 216: rows 216-239 read back as null,
+   which came out as a solid ink bar under the buttons (owner, 2026-12-19). So it is painted in passes, the origin
+   moved up one world height each time, and each pass copies only the rows that landed in the buffer. */
+function paintCover(out) {
+  var g = game.g, cw = ART.COVER_W, ch = ART.COVER_H;
+  g.clip();
+  for (var top = 0; top < ch; top += H) {
+    g.origin(0, -top);
+    ART.cover(g, game.time);
+    for (var y = top; y < Math.min(ch, top + H); y++) for (var x = 0; x < cw; x++) out[y * cw + x] = 3 - g.get(x, y);
+  }
+  g.origin(0, 0);
+}
 function titleMount() {
   titleUnmount();
   if (typeof LoTitle === "undefined") return;
   titleCanvas = document.createElement("canvas");
   titleCanvas.className = "lotitle";
   document.body.appendChild(titleCanvas);
-  ART.cover(game.g, game.time);
   var px = new Uint8Array(ART.COVER_W * ART.COVER_H);
   titleMenu = LoTitle.mount(titleCanvas, {
     menu: "buttons", theme: "light", base: "none",
     art: { w: ART.COVER_W, h: ART.COVER_H, px: px, fps: 12, focus: 110, calm: 160,
-      paint: function (out) {
-        for (var y = 0; y < ART.COVER_H; y++) for (var x = 0; x < ART.COVER_W; x++) out[y * ART.COVER_W + x] = 3 - game.g.get(x, y);
-      } },
+      paint: paintCover },
     title: { text: L("劲肛团", "KEGELUP"), sub: L("提教练带你悄悄提肛", "Coach Lift's desk class"), y: 14, w: 150 },
     items: titleItems(), index: 0, note: saveNote || crewLine(),
     hint: L("A 确定", "A picks"),
