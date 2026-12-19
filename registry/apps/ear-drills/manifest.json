@@ -4,7 +4,7 @@
   "name": "金耳朵",
   "glyph": "耳",
   "category": "education",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "练耳：听和弦、找和弦、听音程、找音程，定调后听级数。三和弦到爵士延伸，每轮十题。",
   "i18n": {
     "zh": {

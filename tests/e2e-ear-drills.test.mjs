@@ -50,6 +50,10 @@ async function open(t, lang, [w, h] = [331, 473]) {
   }
   assert.ok(frame, `${lang}: the app frame loads`);
   await frame.waitForFunction((l) => document.documentElement.lang === l, lang, { timeout: 5000 });
+  /* it opens on the title; Start slides the cover up off the menu */
+  assert.equal(await frame.evaluate(() => window.__ear.title()), true);
+  await frame.evaluate(() => window.__ear.enter());
+  await frame.waitForFunction(() => document.getElementById("title").classList.contains("gone"), null, { timeout: 3000 });
   return { p, frame, errors };
 }
 

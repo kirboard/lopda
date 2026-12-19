@@ -170,7 +170,26 @@ test("ear-drills: ◂ during a round asks first, and HOME is guarded only while 
   a.E().quit();
   assert.equal(a.E().screen(), "menu");
   assert.equal(a.guard.at(-1), null);
-  assert.equal((a.on.back || []).length, 0, "the menu does not take ◂");
+  assert.equal((a.on.back || []).length, 1, "the menu takes ◂: it goes back to the title");
+  a.E().back();
+  assert.equal(a.E().title(), true);
+  assert.equal((a.on.back || []).length, 0, "the title does not take ◂, so it leaves the app");
+});
+
+test("ear-drills: it opens on the title, Start shows the menu, and keys reach the title's menu", async () => {
+  const a = boot("en");
+  await settle();
+  assert.equal(a.E().title(), true);
+  assert.equal((a.on.back || []).length, 0);
+  for (const f of a.on.press || []) f("a");          /* A on the title's one button is Start */
+  assert.equal(a.E().title(), false);
+  assert.equal(a.E().screen(), "menu");
+  a.E().open("chordHear");
+  a.E().back();
+  a.E().back();
+  assert.equal(a.E().title(), true, "◂ from the menu shows the title again");
+  a.E().enter();
+  assert.equal(a.E().title(), false);
 });
 
 test("ear-drills: an old or broken save opens at the defaults; level, direction and sound come back", async () => {
