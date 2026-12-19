@@ -1,0 +1,56 @@
+{
+  "spec": "lopda/1",
+  "id": "kegel-crew",
+  "name": "劲肛团",
+  "glyph": "提",
+  "category": "life",
+  "version": "0.1.0",
+  "description": "工位上悄悄提肛：跟着五首原创曲子，看提示、听提示音，快收、慢收、保持、放松，不用按屏幕。练得越久，加入你的同事越多。",
+  "i18n": {
+    "zh": {
+      "name": "劲肛团",
+      "description": "工位上悄悄提肛：跟着五首原创曲子，看提示、听提示音，快收、慢收、保持、放松，不用按屏幕。练得越久，加入你的同事越多。"
+    },
+    "en": {
+      "name": "KegelUp",
+      "description": "Kegels at your desk to five original tunes. Follow the cues; coworkers join in."
+    }
+  },
+  "author": "Haowei Wu",
+  "license": "MIT",
+  "permissions": [],
+  "icon": [
+    "................",
+    ".......00.......",
+    "......0110......",
+    ".....011110.....",
+    "....01111110....",
+    "...0000110000...",
+    "......0110......",
+    "......0110......",
+    "......0000......",
+    "................",
+    "..0..........0..",
+    "..0..........0..",
+    "..000000000000..",
+    "..011111111110..",
+    ".......00.......",
+    ".....000000....."
+  ],
+  "cheats": [
+    {
+      "id": "sessions",
+      "zh": "累计练习次数设为 N（决定职级）",
+      "en": "Set finished sessions to N (sets the rank)",
+      "arg": { "type": "int", "min": 0, "max": 99999 },
+      "ops": [{ "op": "set", "path": "save.days.total", "value": "$arg" }]
+    },
+    {
+      "id": "streak",
+      "zh": "连续天数设为 N",
+      "en": "Set the day streak to N",
+      "arg": { "type": "int", "min": 0, "max": 99999 },
+      "ops": [{ "op": "set", "path": "save.days.streak", "value": "$arg" }]
+    }
+  ]
+}
