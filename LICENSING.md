@@ -76,6 +76,11 @@ See `CONTRIBUTING.md`.
   no Anki code is in the repository, and the fixtures' words and pictures are self-made.
   Anki is a trademark of Ankitects Pty Ltd; Lo-PDA is not affiliated with it and only
   reads its documented export format.
+- Ink stories (the theater, 剧场): inkjs 2.4.0 by inkle Ltd and the inkjs contributors (npm inkjs), MIT
+  License, `dist/ink-full.js` (the story engine with its compiler) copied unchanged into `runtime/vendor/inkjs/`
+  with its license file. It is loaded only when the theater opens (docs/design/theater.md). Stories that players
+  import are theirs; Lo-PDA ships only its own. The test story `tests/fixtures/ink/TheIntercept.ink` is
+  "The Intercept" by inkle Ltd, MIT License, copied unchanged with its notice in `tests/fixtures/ink/LICENSE`.
 - Almanac auspicious/inauspicious-day table: lunar-javascript by 6tail, MIT
   License; the 宜忌 table and lookup data are ported into
   `registry/apps/luck-compass/src/almanac.js` (see its

@@ -21,6 +21,7 @@ and origin lines;
 `tape4-import.md`, MIDI import into Tape4, after 1.0;
 `tape4-music.md`, Tape4 songs in apps through `PAD.music.play(tape)`, album files and a built-in player, after 1.0;
 `floor-market.md`, 地板夜市 / Night Market: the bigger market, its forum people and the shared people engine `registry/apps/night-market/src/60-people.js`;
+`theater.md`, 剧场 / Theater, the built-in Ink story player (step 1 of 5 in 1.21.6: inkjs, tag rules, import checks; decisions.md section 115);
 `midlife.md`, 中年修炼手册 / MidLife, a draft store game of middle-aged hobbies in five tiers, built in seven slices, decisions.md section 112).
 Store app without a design draft: `registry/apps/kegel-crew`, 劲肛团 / KegelUp, a follow-along pelvic floor class to five original
 four-on-the-floor songs on its own Web Audio sequencer, with Coach Lift and an endless office tower (decisions.md section 113).
@@ -59,7 +60,7 @@ runtime/        the PWA: index.html, bootguard.js (loaded first, ES3: if boot.js
                 petplay.js (the pet's play packs: run and climb, deterministic 50 ms ticks over the standard 32 x 32 poses and the 162 x 120 tone buffer; pure functions),
                 inflate.js (gzip and deflate-raw decoding for older Safari),
                 sqlite-read.js (a read-only SQLite file reader, no SQL), apkg.js (flashcard packages in the .apkg format Anki exports, read a slice at a time; not affiliated with Anki),
-                cardtext.js (a card's two faces from its note type's templates, cleaned to plain tags), cardbox.js (the card box's Leitner schedule and re-import merge by guid; pure functions),
+                cardtext.js (a card's two faces from its note type's templates, cleaned to plain tags), inktags.js (the theater's Ink tags, speakers and inline text; pure functions), storypack.js (finding and checking an Ink story in an import, its compatibility report; pure functions), cardbox.js (the card box's Leitner schedule and re-import merge by guid; pure functions),
                 zip.js (stored zips written, stored and deflated zips read, also from a Blob a slice at a time; pure functions, CRC from negative.js), wav.js (a mono 16-bit WAV writer for the tape machine's export; pure functions),
                 stations.js (the tuner's station list: clean names and links, parse M3U / PLS / XSPF / JSON, merge without duplicates, export M3U; pure functions),
                 studio-song.js (Tape4's song format, validate, swing scheduling, scale degrees, chords and the chain; pure functions), studio-synth.js (its drum kits and melodic voices), studio-tape.js (its tape colour: lowpass, crush, wow, hiss and crackle), studio-edit.js (the AI/local edit ops, validated atomically), studio-styles.js (style cards, grooves, bass rhythms), studio-tools.js (the AI's local tools: grooves, chords, bass, stops...), studio-theory.js (which chords and notes stay in the key), studio-critic.js (the AI melody's development moves and a critic), studio-prompts.js (each harness step's words), studio-ai.js (JSON extract, the song overview), studio-harness.js (the AI step runner: plan, lay, melodies, listen; the edit loop; retries), midi.js (one tape as a MIDI file),
@@ -67,7 +68,7 @@ runtime/        the PWA: index.html, bootguard.js (loaded first, ES3: if boot.js
                 books/ (the reader's two public-domain sample books), samples/ (Card Box's sample deck), sw.js (offline cache),
                 fonts/ (DotGothic16, VT323, OFL), vendor/binjgb/ (Game Boy core, MIT), vendor/holiday-cn/ (China days off, MIT),
                 vendor/ecdict/ (abridged ECDICT in StarDict format, MIT + WordNet licence),
-                vendor/qrcode-generator/ (the share page's QR encoder, MIT), vendor/fzstd/ (zstd decoding for .apkg, MIT)
+                vendor/qrcode-generator/ (the share page's QR encoder, MIT), vendor/fzstd/ (zstd decoding for .apkg, MIT), vendor/inkjs/ (the Ink story engine and compiler, unchanged, MIT; loaded only by the theater)
 sdk/            MIT. pad-shim.js (PAD bridge; reports an app's real error and stack where Safari masks it as "Script error.", decisions.md section 110), lo-game.js (game framework), LO-GAME.md, lo-3d.js (3D), LO-3D.md, lo-title.js (the shared title screen: the cover picture edge to edge, the menu as words over it; theme dark | light, base fog | short | band | plate | none, menu drum | list), LO-TITLE.md, PROMPT.md, UI.md (app layout rules),
                 lo-course.js (the scene-course player on lo-learn: LoCourse.app with a language profile and per-course ext hooks; english-travel runs on it; decisions.md section 92), LO-COURSE.md,
                 dev.html (app harness), template/, template-game/, template-vn/ (visual novel),

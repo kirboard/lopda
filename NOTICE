@@ -16,6 +16,7 @@ Third-party parts keep their own licenses:
   runtime/vendor/holiday-cn/  China holiday data, MIT, NateScarlet — see its LICENSE
   runtime/vendor/qrcode-generator/  QR Code Generator for JavaScript, MIT, Kazuhiko Arase  — see its LICENSE
   runtime/vendor/fzstd/    fzstd 0.1.1, Zstandard decoder, MIT, Arjun Barrett — see its LICENSE
+  runtime/vendor/inkjs/    inkjs 2.4.0, the Ink story engine and compiler, MIT, inkle Ltd and inkjs contributors — see its LICENSE
   registry/apps/luck-compass/src/almanac.js  lunar-javascript 宜忌 table, MIT, 6tail
                            — see src/LICENSE-lunar-javascript
   runtime/vendor/ecdict/   English-Chinese dictionary (abridged ECDICT), MIT, Linwei (skywind3000)

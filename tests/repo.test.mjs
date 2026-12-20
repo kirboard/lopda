@@ -174,7 +174,7 @@ test("third-party code keeps its licence file and is listed in NOTICE and LICENS
   for (const [dir, licence] of [["runtime/vendor/binjgb", "LICENSE"], ["sdk/fonts", "LICENSE-lopix12.txt"],
     ["runtime/fonts", "OFL-DotGothic16.txt"], ["runtime/fonts", "OFL-VT323.txt"],
     ["runtime/vendor/holiday-cn", "LICENSE"], ["runtime/vendor/qrcode-generator", "LICENSE"],
-    ["runtime/vendor/fzstd", "LICENSE"]]) {
+    ["runtime/vendor/fzstd", "LICENSE"], ["runtime/vendor/inkjs", "LICENSE"]]) {
     assert.ok(existsSync(join(ROOT, dir, licence)), `${dir}/${licence}`);
     assert.ok(read("NOTICE").includes(dir), "NOTICE lists " + dir);
     assert.ok(read("LICENSING.md").includes(dir), "LICENSING.md lists " + dir);
