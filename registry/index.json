@@ -1,6 +1,6 @@
 {
   "spec": "lopda/1",
-  "generated": "2026-12-19",
+  "generated": "2026-12-20",
   "apps": [
     {
       "spec": "lopda/1",
@@ -1928,6 +1928,47 @@
       "path": "apps/midlife/index.html",
       "sha256": "002782aba3cbc7b70ae4b6ecbe2b7a17cecd308236de697d5b36bda7cab70e5a",
       "bytes": 462215
+    },
+    {
+      "spec": "lopda/1",
+      "id": "receipt-ledger",
+      "name": "小票账本",
+      "glyph": "账",
+      "category": "productivity",
+      "icon": [
+        "................",
+        "...0000000000...",
+        "...0333333330...",
+        "...0300033330...",
+        "...0333333330...",
+        "...0300003030...",
+        "...0333333330...",
+        "...0300003030...",
+        "...0333333330...",
+        "...0300003030...",
+        "...0333333330...",
+        "...0300000030...",
+        "...0333333330...",
+        "...0030030030...",
+        "...0..0..0..0...",
+        "................"
+      ],
+      "version": "0.1.0",
+      "description": "离线记收入和支出，查看日月合计，用冲销更正小票。",
+      "i18n": {
+        "en": {
+          "name": "Ledger",
+          "description": "Track income and spending offline; correct entries with reversals."
+        }
+      },
+      "author": "kirboard",
+      "license": "MIT",
+      "permissions": [
+        "files"
+      ],
+      "path": "apps/receipt-ledger/index.html",
+      "sha256": "8b8bc9347350ba014cd5263737d7af02cdba4b19dcef7a7abe2afe98b485da34",
+      "bytes": 15256
     }
   ]
 }

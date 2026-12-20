@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>小票账本</title>
+<style>
+* { box-sizing: border-box; }
+html,body { margin:0; height:100%; overflow:hidden; background:#a3ad7e; color:#1f2a14; font:15px monospace; }
+body { display:flex; flex-direction:column; }
+header { flex:none; border-bottom:2px solid #1f2a14; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+header strong { font-size:19px; }
+main { flex:1; min-height:0; overflow-y:auto; padding:12px; -webkit-overflow-scrolling:touch; overflow-wrap:anywhere; }
+button,input,select,textarea { font:inherit; min-height:44px; border:1px solid #1f2a14; background:#a3ad7e; color:#1f2a14; padding:8px; border-radius:0; }
+input,select,textarea { font-size:16px; width:100%; }
+textarea { resize:vertical; }
+::placeholder { color:#4a5a32; }
+button { touch-action:manipulation; cursor:pointer; text-align:center; }
+button:disabled { border-color:#4a5a32; color:#4a5a32; cursor:default; }
+.primary { background:#1f2a14; color:#a3ad7e; }
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible { outline:2px dashed #1f2a14; outline-offset:2px; }
+.stack { display:grid; gap:8px; }
+.pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
+.paper { margin-bottom:8px; border:1px solid #1f2a14; border-bottom:3px dashed #4a5a32; padding:10px; }
+.small { color:#4a5a32; font-size:14px; }
+.amount { font-size:22px; font-weight:bold; }
+h2 { font-size:17px; margin:12px 0 8px; }
+p { margin:0; }
+label { display:grid; gap:4px; }
+.line { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+.line > * { min-width:0; }
+.entry { text-align:left; width:100%; }
+.bars { display:grid; gap:8px; }
+.bar { height:9px; background:#1f2a14; }
+.track { height:9px; background:#7d8a58; }
+#status { padding:6px 12px; border-top:1px solid #4a5a32; color:#1f2a14; font-size:14px; }
+#status:empty { display:none; }
+[hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header><strong id="title"></strong><span id="month" class="small"></span></header>
+<main id="main"></main>
+<div id="status" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+const strings = {
+  en:{title:"Receipt ledger",intro:"Track cash offline. Correct mistakes with a reversing receipt.",start:"Open ledger",today:"Today",month:"This month",income:"Income",expense:"Expense",net:"Net",add:"New receipt",history:"Receipt roll",empty:"No receipts yet.",categories:"Monthly spending",food:"Food",transport:"Transport",home:"Home",fun:"Fun",other:"Other",amount:"Amount (CNY)",category:"Category",date:"Date",note:"Note (optional)",type:"Type",save:"Print receipt",back:"Back",reverse:"Reverse receipt",confirm:"Print an equal and opposite entry on the same date? The original stays in the roll.",yes:"Print reversal",cancel:"Cancel",reversed:"Reversed",reversal:"Reversal",files:"Backup / export",csv:"Export CSV",backup:"Export backup",restore:"Import backup",restoreConfirm:"Replace this ledger with the validated backup? Export your current backup first to keep a copy.",replace:"Replace ledger",invalid:"Check amount, date, and note.",unreadable:"Save cannot be read. Data is protected; check Settings → App saves.",newer:"This save needs a newer version. Nothing was overwritten.",full:"Ledger is full. Export a backup before adding more.",saved:"Receipt saved.",imported:"Backup imported.",badImport:"Invalid or unsupported backup. Nothing changed.",fileError:"File operation failed.",noFiles:"File tools are not available in this runtime.",loading:"Reading ledger…",printed:"Receipt printed",done:"Done",large:"Too many entries to display at once.",more:"Earlier receipts",help:"Help"},
+  zh:{title:"小票账本",intro:"离线记录收支。记错可用冲销小票更正。",start:"打开账本",today:"今日",month:"本月",income:"收入",expense:"支出",net:"结余",add:"新小票",history:"小票卷",empty:"暂无小票。",categories:"本月分类支出",food:"餐饮",transport:"交通",home:"居家",fun:"娱乐",other:"其他",amount:"金额（元）",category:"分类",date:"日期",note:"备注（选填）",type:"类型",save:"打印小票",back:"返回",reverse:"冲销小票",confirm:"在原日期打印一笔金额相反的小票？原记录保留。",yes:"打印冲销",cancel:"取消",reversed:"已冲销",reversal:"冲销",files:"备份与导出",csv:"导出 CSV",backup:"导出备份",restore:"导入备份",restoreConfirm:"用已校验备份替换账本？请先导出当前备份以保留副本。",replace:"替换账本",invalid:"请检查金额、日期和备注。",unreadable:"无法读取存档。数据未覆盖，请查看设置中的应用存档。",newer:"需要更新版本读取此存档，数据未覆盖。",full:"账本已满，请先导出备份。",saved:"小票已保存。",imported:"已导入备份。",badImport:"备份无效或版本不支持，数据未改变。",fileError:"文件操作失败。",noFiles:"此版本不支持文件操作。",loading:"读取账本中…",printed:"已打印小票",done:"完成",large:"小票过多，分批显示。",more:"更早小票",help:"帮助"}
+};
+const lang = PAD.lang === "en" ? "en" : "zh", t = strings[lang];
+document.documentElement.lang = lang;
+const cats = ["food","transport","home","fun","other"];
+const main = document.getElementById("main"), status = document.getElementById("status");
+document.getElementById("title").textContent=t.title;
+let ledger = {schema:1,currency:"CNY",entries:[]}, ready=false, screen="intro", shown=30, backBound=false, printTimer=null;
+const LIMIT = 240*1024, MAX = 99999999, MAX_ENTRIES=4000;
+function dayNow(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function validDay(s){if(typeof s!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(s))return false; const d=new Date(s+"T12:00:00Z"); return !isNaN(d) && d.toISOString().slice(0,10)===s && s.slice(0,4)!=="0000";}
+function minor(s){const m=/^(\d{1,6})(?:\.(\d{1,2}))?$/.exec(s.trim()); if(!m)return null; const n=Number(m[1])*100+Number((m[2]||"").padEnd(2,"0"));return n>0&&n<=MAX?n:null;}
+function money(n){return (n<0?"-":"")+"¥"+Math.floor(Math.abs(n)/100)+"."+String(Math.abs(n)%100).padStart(2,"0");}
+function bytes(v){return new TextEncoder().encode(JSON.stringify({ledger:v})).length;}
+function validate(v){
+  if(!v || v.schema!==1 || v.currency!=="CNY" || !Array.isArray(v.entries)||v.entries.length>MAX_ENTRIES||bytes(v)>LIMIT)return false;
+  const seen=new Map(), reversed=new Set();
+  for(const e of v.entries){
+    if(!e||typeof e.id!=="string"||!/^[-a-z0-9]{1,64}$/.test(e.id)||seen.has(e.id)||!Number.isSafeInteger(e.amountMinor)||e.amountMinor===0||Math.abs(e.amountMinor)>MAX||!cats.includes(e.category)||typeof e.note!=="string"||e.note.length>120||!validDay(e.day)||!Number.isSafeInteger(e.created)||e.created<0||!Number.isSafeInteger(e.updated)||e.updated<e.created||!["income","expense"].includes(e.type))return false;
+    if(e.reversalOf!==undefined){
+      const old=seen.get(e.reversalOf);
+      if(!old||old.reversalOf!==undefined||reversed.has(old.id)||e.amountMinor!==-old.amountMinor||e.type!==old.type||e.category!==old.category||e.day!==old.day)return false;
+      reversed.add(old.id);
+    } else if(e.type==="income"?e.amountMinor<0:e.amountMinor>0)return false;
+    seen.set(e.id,e);
+  }
+  return true;
+}
+function uid(){let id;do{id=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,12);}while(ledger.entries.some(e=>e.id===id));return id;}
+function flash(s){status.textContent=s;}
+function sound(s){if(typeof PAD.sfx==="function")PAD.sfx(s);}
+function make(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
+function add(parent,...children){parent.append(...children);return parent;}
+function button(label,fn,primary=false){const b=make("button",label,primary?"primary":"");b.type="button";b.addEventListener("click",fn);return b;}
+function page(name){if(printTimer!==null){clearTimeout(printTimer);printTimer=null;}screen=name;main.replaceChildren();main.scrollTop=0;flash("");document.getElementById("month").textContent=dayNow().slice(0,7);
+  if(name==="home"||name==="intro"){if(backBound&&typeof PAD.off==="function"){PAD.off("back",home);backBound=false;}}
+  else if(!backBound&&typeof PAD.on==="function"){PAD.on("back",home);backBound=true;}
+}
+function totals(prefix){let income=0,expense=0;const by=Object.fromEntries(cats.map(c=>[c,0]));for(const e of ledger.entries){if(!e.day.startsWith(prefix))continue;if(e.type==="income")income+=e.amountMinor;else{expense-=e.amountMinor;by[e.category]-=e.amountMinor;}}return {income,expense,net:income-expense,by};}
+function card(label,sum){const p=make("section",undefined,"paper stack");add(p,make("strong",label),make("div",money(sum.net),"amount"),make("p",t.net,"small"),make("div",t.income+" "+money(sum.income)),make("div",t.expense+" "+money(sum.expense)));return p;}
+function home(){page("home");const day=dayNow(), m=totals(day.slice(0,7));const top=make("div",undefined,"stack");add(top,button(t.add,form,true),make("div",undefined,"pair"),button(t.files,files));top.children[1].append(card(t.today,totals(day)),card(t.month,m));main.append(top,make("h2",t.categories));
+ const chart=make("div",undefined,"bars"), high=Math.max(1,...Object.values(m.by)); for(const c of cats){const line=make("div",undefined,"line");add(line,make("span",t[c]),make("span",money(m.by[c])));const track=make("div",undefined,"track"),bar=make("div",undefined,"bar");bar.style.width=Math.max(0,m.by[c])/high*100+"%";track.append(bar);add(chart,line,track);}main.append(chart,make("h2",t.history));
+ const list=make("div",undefined,"stack"), rev=new Set(ledger.entries.map(e=>e.reversalOf)); const latest=ledger.entries.slice().reverse();
+ if(!latest.length)list.append(make("p",t.empty,"small"));
+ for(const e of latest.slice(0,shown)){const b=button(e.day+" · "+t[e.category]+" · "+money(e.amountMinor)+(e.reversalOf?" · "+t.reversal:rev.has(e.id)?" · "+t.reversed:""),()=>detail(e.id));b.className="entry";list.append(b);}
+ if(latest.length>shown)list.append(button(t.more,()=>{const oldScroll=main.scrollTop;shown+=30;home();main.scrollTop=oldScroll;}));main.append(list);
+}
+function field(label,el){return add(make("label"),make("span",label),el);}
+function select(values){const el=make("select");for(const v of values){const o=make("option",t[v]);o.value=v;el.append(o);}return el;}
+function form(){if(!ready)return;page("form");
+ const type=select(["expense","income"]), category=select(cats), amt=make("input"), date=make("input"), note=make("input");
+ amt.inputMode="decimal";amt.placeholder="0.00";date.type="date";date.value=dayNow();note.maxLength=120;
+ const f=make("form",undefined,"stack"), submit=make("button",t.save,"primary");submit.type="submit";
+ add(f,field(t.type,type),field(t.amount,amt),field(t.category,category),field(t.date,date),field(t.note,note),submit,button(t.cancel,home));
+ f.addEventListener("submit",ev=>{ev.preventDefault();const n=minor(amt.value);if(n===null||!validDay(date.value)){flash(t.invalid);sound("err");return;}const now=Date.now();const e={id:uid(),amountMinor:type.value==="expense"?-n:n,type:type.value,category:category.value,note:note.value,day:date.value,created:now,updated:now};if(append(e))print(e);});main.append(f);
+}
+function commit(next){if(!ready)return false;if(!validate(next)){flash(t.full);sound("err");return false;}PAD.save("ledger",next);ledger=next;return true;}
+function append(e){return commit({...ledger,entries:[...ledger.entries,e]});}
+function receipt(e){return [e.day,t[e.category]+" / "+t[e.type],money(e.amountMinor),e.note||"—",e.reversalOf?t.reversal:""].filter(Boolean);}
+function print(e){page("print");main.append(make("h2",t.printed));const p=make("div",undefined,"paper stack");main.append(p);const lines=receipt(e), end=button(t.done,home,true);main.append(end);
+  let i=0;function tick(){if(screen!=="print")return;if(i<lines.length){p.append(make("p",lines[i++]));sound("tick");printTimer=setTimeout(tick,100);}else{printTimer=null;flash(t.saved);}}tick();
+}
+function detail(id){const e=ledger.entries.find(x=>x.id===id);if(!e){home();return;}page("detail");const p=make("div",undefined,"paper stack");for(const line of receipt(e))p.append(make("p",line));const rev=ledger.entries.some(x=>x.reversalOf===id);if(rev)p.append(make("strong",t.reversed));main.append(p);const actions=make("div",undefined,"stack");if(!rev&&!e.reversalOf)actions.append(button(t.reverse,()=>reverse(e)));actions.append(button(t.back,home));main.append(actions);}
+function reverse(e){page("confirm");main.append(make("p",t.confirm));const row=make("div",undefined,"stack");row.append(button(t.yes,()=>{if(ledger.entries.some(x=>x.reversalOf===e.id)){home();return;}const now=Date.now(), r={...e,id:uid(),amountMinor:-e.amountMinor,reversalOf:e.id,created:now,updated:now};if(append(r))print(r);},true),button(t.cancel,()=>detail(e.id)));main.append(row);}
+function csvCell(v){let s=String(v);if(/^[=+@\-\t\r]/.test(s)&&typeof v!=="number")s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
+function csvText(){const keys=["id","day","type","category","amountMinor","note","reversalOf","created","updated"];return [keys.join(","),...ledger.entries.map(e=>keys.map(k=>csvCell(e[k]??"")).join(","))].join("\r\n");}
+let fileBusy=false;
+async function exportData(kind){if(fileBusy)return;if(typeof PAD.exportFile!=="function"){flash(t.noFiles);return;}fileBusy=true;try{const csv=kind==="csv";await PAD.exportFile({name:"receipt-ledger-"+dayNow()+(csv?".csv":".json"),type:csv?"text/csv":"application/json",data:csv?csvText():JSON.stringify(ledger,null,2)});}catch{flash(t.fileError);}finally{fileBusy=false;}}
+async function importData(){if(fileBusy)return;if(typeof PAD.importFile!=="function"){flash(t.noFiles);return;}fileBusy=true;try{const f=await PAD.importFile({accept:["application/json",".json"]});if(!f||screen!=="files")return;const next=JSON.parse(f.data);if(!validate(next)){flash(t.badImport);return;}page("restore");main.append(make("p",t.restoreConfirm),add(make("div",undefined,"stack"),button(t.replace,()=>{if(commit(next)){home();flash(t.imported);}},true),button(t.cancel,files)));}catch{flash(t.badImport);}finally{fileBusy=false;}}
+function files(){page("files");main.append(add(make("div",undefined,"stack"),button(t.csv,()=>exportData("csv")),button(t.backup,()=>exportData("json")),button(t.restore,importData),button(t.back,home)));}
+function intro(){page("intro");main.append(add(make("div",undefined,"paper stack"),make("p",t.intro),button(t.start,()=>{if(ready)home();},true)));main.querySelector("button").disabled=!ready;}
+async function init(){intro();flash(t.loading);try{const info=typeof PAD.saveInfo==="function"?await PAD.saveInfo():null;const old=await PAD.load("ledger");if((info&&info.schema>1)||(old&&old.schema>1)){flash(t.newer);return;}if(old!==null&&!validate(old)){flash(t.unreadable);return;}if(old!==null)ledger=old;if(typeof PAD.setSchema==="function")PAD.setSchema(1);ready=true;intro();}catch{flash(t.unreadable);}}
+init();
+</script>
+</body>
+</html>
