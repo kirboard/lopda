@@ -296,8 +296,9 @@
 
       "set.title": "设置", "set.on": "开", "set.off": "关", "set.volume": "音量",
       "set.voldown": "调小音量", "set.volup": "调大音量",
-      "set.soundnote": "外放跟随静音键；耳机只看这里，不打断音乐。",
       "set.ui": "系统声音", "set.uinote": "按键和提示音；游戏、应用照常。",
+      "set.loud": "静音时外放", "set.loudnote.on": "静音时喇叭也响；会停掉别的 app 的音乐。",
+      "set.loudnote.off": "喇叭跟随静音键；不打断别的 app 的音乐。",
       "set.dev": "开发者模式", "set.devnote": "打开后桌面出现终端（实验）。",
       "set.lang": "语言", "set.about": "关于", "set.version": "Lo-PDA {v} · 规范 lopda/1",
       "set.backup": "备份与恢复", "set.saves": "程序存档", "set.saves.none": "没有", "set.saves.nodb": "存储打不开",
@@ -1373,8 +1374,9 @@
 
       "set.title": "Settings", "set.on": "On", "set.off": "Off", "set.volume": "Volume",
       "set.voldown": "Volume down", "set.volup": "Volume up",
-      "set.soundnote": "The speaker follows the silent switch; headphones follow only this volume. Music from other apps keeps playing.",
       "set.ui": "System sounds", "set.uinote": "Keys and prompts; games and apps keep theirs.",
+      "set.loud": "Sound on silent", "set.loudnote.on": "Plays with the silent switch on; stops other apps' music.",
+      "set.loudnote.off": "Follows the silent switch; other apps' music keeps playing.",
       "set.dev": "Developer mode", "set.devnote": "Shows the Terminal on the home screen (experimental).",
       "set.lang": "Language", "set.about": "About", "set.version": "Lo-PDA {v} · spec lopda/1",
       "set.backup": "Backup and restore", "set.saves": "App saves", "set.saves.none": "None", "set.saves.nodb": "No storage",

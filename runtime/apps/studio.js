@@ -1075,6 +1075,8 @@ function setBpm(bpm){
   renderNav();
 }
 function hushTip(){
+  /* only where the speaker follows the silent switch (Settings → 静音时外放 off) */
+  if(LP.SND.loud) return;
   if(!T.meta) T.meta={toured:{},hushTip:false};
   if(T.meta.hushTip) return;
   T.meta.hushTip=true;

@@ -189,7 +189,8 @@ function prime(){
   if(E.primed || (E.state!=="off" && E.state!=="nosignal")) return;
   var a=player(), url=silence(); if(!url) return;
   E.primed=true;
-  /* "ambient" first, so this silence never stops the user's own podcast */
+  /* the resting session first ("ambient" unless 静音时外放 is on), so this silence stops the user's own podcast only
+     where the player chose sound over the silent switch */
   LP.setSession(LP.SND.session);
   a.src=url;
   var p=null; try{ p=a.play(); }catch(e){}

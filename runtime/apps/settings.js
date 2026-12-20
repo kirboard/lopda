@@ -22,13 +22,14 @@ var ROW_ICONS={
   backup:["............","......0.....",".....000....","....00000...","......0.....","......0.....",".0000000000.",".0........0.",".0........0.",".0........0.",".0000000000.","............"],
   saves:["............","..00000000..","..0......0..","..0.0..0.0..","..0......0..","..0.0000.0..","..0......0..","..0......0..","..00000000..","...0....0...","..00000000..","............"],
   key:["............","..000.......",".0...0......",".0...0......","..000.......","....0000000.",".........0..",".........0..",".........00.","............","............","............"],
+  loud:["............",".....00.....","....0000....","...0....0...","...0....0...","...0....0...","..0......0..","..0......0..",".0000000000.",".....00.....","............","............"],
   sounds:["............","....0000....","...0....0...","...0....0...","..0......0..","..0......0..","..0......0..",".0........0.",".0........0.","000000000000","....0000....",".....00....."],
   pad:["............","............","..00000000..",".0........0.","0..0.....0.0","0.000...0.00","0..0..0...00","0.......0..0",".0........0.","..00....00..","............","............"],
   share:["............","........000.","........000.",".......0....","......0.....",".000.0......",".0000.......",".000.0......","......0.....",".......0....","........000.","........000."],
   about:["....0000....","..00....00..",".0...00...0.",".0...00...0.","0..........0","0...000....0","0....00....0","0....00....0",".0...00...0.",".0..0000..0.","..00....00..","....0000...."]
 };
 function drawRowIcons(){
-  [["set-vol-ico","volume"],["set-ui-ico","sounds"],["set-lang-ico","language"],["set-sys-ico","system"],["set-sense-ico","permissions"],
+  [["set-vol-ico","volume"],["set-ui-ico","sounds"],["set-loud-ico","loud"],["set-lang-ico","language"],["set-sys-ico","system"],["set-sense-ico","permissions"],
    ["set-ai-ico","ai"],["set-backup-ico","backup"],["set-saves-ico","saves"],["set-key-ico","key"],["set-pad-ico","pad"],["set-share-ico","share"],["set-about-ico","about"]].forEach(function(p){
     var host=$(p[0]), rows=ROW_ICONS[p[1]];
     if(host && rows){ host.textContent=""; host.appendChild(LP.iconCanvas(rows)); }
@@ -45,6 +46,10 @@ function renderSettings(){
   /* the runtime's and the built-ins' clicks and prompts: off on its own, apps and games unchanged */
   $("set-ui").textContent=tr(SND.uiOn?"set.on":"set.off");
   $("set-ui").setAttribute("aria-pressed",SND.uiOn?"true":"false");
+  /* the silent switch: sound anyway (playback), or follow it and mix with other apps (ambient); decisions.md section 114 */
+  $("set-loud").textContent=tr(SND.loud?"set.on":"set.off");
+  $("set-loud").setAttribute("aria-pressed",SND.loud?"true":"false");
+  $("set-loud-note").textContent=tr(SND.loud?"set.loudnote.on":"set.loudnote.off");
   $("set-dev").textContent=tr(S.devMode?"set.on":"set.off");
   $("set-dev").setAttribute("aria-pressed",S.devMode?"true":"false");
   $("set-version").textContent=tr("set.version",{v:RUNTIME_VERSION});
@@ -924,7 +929,7 @@ LP.builtin({id:"set-key", view:"set-key",
 function saveSettings(){
   renderSettings();
   if(S.db){
-    var data={sound:SND.vol>0, volume:SND.vol, ui:SND.uiOn, lang:I18N.lang};
+    var data={sound:SND.vol>0, volume:SND.vol, ui:SND.uiOn, loud:SND.loud, lang:I18N.lang};
     if(S.homeTipDismissed) data.homeTipDismissed=true;
     if(S.devMode) data.dev=true;
     put(S.refs.settings,data);
@@ -938,6 +943,7 @@ $("set-vol-down").onclick=function(){ if(SND.vol>0) setVol(SND.vol-1); };
 $("set-vol-up").onclick=function(){ if(SND.vol<LP.VOL_MAX) setVol(SND.vol+1); };
 /* turning the clicks off is itself silent, like a real volume control; turning them back on gives the click */
 $("set-ui").onclick=function(){ SND.uiOn=!SND.uiOn; LP.applyLevel(); saveSettings(); sfx("tap"); };
+$("set-loud").onclick=function(){ LP.setLoud(!SND.loud); saveSettings(); sfx("tap"); };
 /* developer mode: the experimental built-ins (the terminal) get their home tiles; nothing else changes
    (decisions.md section 106). Switching it off hides the tiles and keeps every program's data. */
 $("set-dev").onclick=function(){ S.devMode=!S.devMode; saveSettings(); sfx("tap"); };

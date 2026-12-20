@@ -311,13 +311,15 @@ document.addEventListener("visibilitychange",function(){
 });
 
 /* ---------- sound: tiny chip sounds through Web Audio (the named sounds themselves are in chip.js) ---------- */
-var RUNTIME_VERSION="1.21.4";   /* keep in step with VERSION in sw.js */
+var RUNTIME_VERSION="1.21.5";   /* keep in step with VERSION in sw.js */
 /* One volume, five steps, 0 is off (decisions.md section 10). It sets the master gain and nothing else does.
    Under the master: `ui` for the runtime's own clicks and the built-ins' prompts, held at a fraction so they stay as
    quiet as they always were (step 2 gives them 0.11, their level before 0.12.0), and `app` for apps, music and the
    cartridge at the full step. `uiOn` switches the `ui` bus off on its own (Settings → 系统声音), so the clicks can go
    while games and apps keep their sound; it changes nothing else (decisions.md section 41). */
-var SND={ctx:null, vol:2, uiOn:true, gain:null, ui:null, app:null, stale:false, session:"ambient", hold:false};
+/* `loud` (Settings → 静音时外放, on unless the player turns it off): the speaker plays with the phone's silent switch on,
+   at the cost of stopping a podcast or music another app is playing (decisions.md section 114) */
+var SND={ctx:null, vol:2, uiOn:true, gain:null, ui:null, app:null, stale:false, session:"ambient", hold:false, loud:true};
 var VOL_GAIN=[0,0.12,0.25,0.42,0.6], VOL_MAX=4, UI_LEVEL=0.44;
 function applyLevel(){
   if(SND.ui) SND.ui.gain.value=SND.uiOn?UI_LEVEL:0;
@@ -327,8 +329,8 @@ function applyLevel(){
 function audio(){
   if(SND.ctx) return SND.ctx;
   var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null;
-  /* "ambient": the speaker follows the ring/silent switch (headphones do not, that is iOS), and it mixes with a podcast
-     or music instead of stopping it */
+  /* the session is set before the context exists: "playback" (the default, Settings → 静音时外放) or "ambient" (the
+     speaker follows the ring/silent switch and mixes with a podcast instead of stopping it) */
   setSession(SND.session);
   var ac=SND.ctx=new AC();
   SND.gain=ac.createGain(); SND.gain.connect(ac.destination);
@@ -337,8 +339,11 @@ function audio(){
   SND.stale=false; applyLevel();
   return ac;
 }
-/* navigator.audioSession.type (iOS 17+): "ambient" always, except while an app has the microphone on, when iOS needs
+/* navigator.audioSession.type (iOS 16.4+): "ambient" at rest, except while an app has the microphone on, when iOS needs
    "play-and-record" (runtime/sensors.js sets that, and sets "ambient" back on every way out; decisions.md section 23).
+   "ambient" is what the programs ask for; applySession turns it into "playback" when the player wants sound with the
+   silent switch on (SND.loud) or the radio is playing (SND.hold). The type belongs to the whole page in Safari, so an
+   app's own Web Audio inside its sandbox (劲肛团, the metronome) follows it too.
    Remembered, so a context made again meanwhile keeps the session the microphone needs */
 function setSession(type){
   var was=SND.session;
@@ -348,12 +353,15 @@ function setSession(type){
   if(type==="play-and-record" && was!=="play-and-record") claimAudio("mic");
 }
 /* the radio (apps/tuner.js) holds "playback" while it plays, so the stream goes on with the screen locked and is not
-   muted by the silent switch: "ambient" asked for meanwhile is "playback" (decisions.md section 69) */
+   muted by the silent switch: "ambient" asked for meanwhile is "playback" (decisions.md section 69). With SND.loud on,
+   "ambient" is always "playback": Web Audio in Safari is otherwise muted by the silent switch, and players took a
+   silent app for a broken one (decisions.md section 114) */
 function applySession(){
-  var t=SND.session==="ambient" && SND.hold ? "playback" : SND.session;
+  var t=SND.session==="ambient" && (SND.hold || SND.loud) ? "playback" : SND.session;
   try{ if(navigator.audioSession) navigator.audioSession.type=t; }catch(e){}
 }
 function holdPlayback(on){ SND.hold=!!on; applySession(); }
+function setLoud(on){ SND.loud=!!on; applySession(); }
 /* another program is about to make music (Tape4's transport, an app's PAD.music or ambience, the cartridge) or open the
    microphone: the radio steps aside, like a real handheld with one speaker */
 function claimAudio(who){ LP.each("claim",who); }
@@ -777,7 +785,7 @@ var share={
   /* {want, calls}: what was asked last and how many asks so far, so an overlay that borrows the lock (the snap
      viewfinder over a built-in) can hand back what it found, unless the view under it asked meanwhile */
   awakeState:function(){ return {want:AWAKE.want, calls:AWAKE.calls}; },
-  RUNTIME_VERSION:RUNTIME_VERSION, SND:SND, VOL_MAX:VOL_MAX, VOL_GAIN:VOL_GAIN, audio:audio, wake:wake, setSession:setSession, holdPlayback:holdPlayback, claimAudio:claimAudio, micRoute:micRoute, sfx:sfx, appSfx:appSfx, APP_SFX:APP_SFX, chip:chip, sfxCustom:sfxCustom, applyLevel:applyLevel, speech:speech,
+  RUNTIME_VERSION:RUNTIME_VERSION, SND:SND, VOL_MAX:VOL_MAX, VOL_GAIN:VOL_GAIN, audio:audio, wake:wake, setSession:setSession, holdPlayback:holdPlayback, setLoud:setLoud, claimAudio:claimAudio, micRoute:micRoute, sfx:sfx, appSfx:appSfx, APP_SFX:APP_SFX, chip:chip, sfxCustom:sfxCustom, applyLevel:applyLevel, speech:speech,
   setLang:setLang, UPD:UPD, renderUpdate:renderUpdate,
   validIcon:validIcon, iconCanvas:iconCanvas, fillTile:fillTile, appName:appName, appDesc:appDesc, renderHome:renderHome,
   resetConfirm:resetConfirm, padRoute:padRoute, setButton:setButton, releaseButtons:releaseButtons, showPad:showPad

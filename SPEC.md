@@ -169,7 +169,7 @@ save the app can load; when a save has a version field, keep the shape the curre
   (a compass, a level): it may say so and guide the player with `flat` (`sdk/UI.md`).
 - `alert`, `confirm` and `prompt` are unavailable. Build confirmations into the UI.
 - Prefer `PAD.sfx` for sound effects, `PAD.music` for music and `PAD.ambience` for background sound (section 6.3): the runtime plays
-  them, so they follow the user's volume (volume 0 is off) and the phone's silent switch, stop
+  them, so they follow the user's volume (volume 0 is off) and the user's choice about the phone's silent switch, stop
   when the app closes and pause when the phone locks. Your own Web Audio is allowed but ignores
   all of that, so keep it quiet and start it only after a user gesture.
 
@@ -354,7 +354,7 @@ if (PAD.exportFile) {   // runtimes before 0.5.0 have neither method
 
 The runtime has a small sound chip: four music channels (two pulse waves, a triangle, a noise
 channel), two sound-effect voices and one ambience. The app writes the notes; the runtime plays them, so the
-volume, the phone's silent switch, locking the phone and leaving the app are all
+volume, the user's choice about the phone's silent switch, locking the phone and leaving the app are all
 handled for it. Design notes: `docs/design/pad-audio.md`.
 
 ```js
